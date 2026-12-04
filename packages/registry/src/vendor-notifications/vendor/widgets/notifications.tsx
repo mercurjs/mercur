@@ -191,7 +191,7 @@ const Notification = ({
               </Text>
               {unread && (
                 <div
-                  className="bg-ui-bg-interactive h-2 w-2 rounded"
+                  className="bg-ui-bg-interactive h-2 w-2 rounded-sm"
                   // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
                   role="status"
                 />

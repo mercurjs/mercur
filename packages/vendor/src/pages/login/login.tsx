@@ -177,7 +177,7 @@ const LoginFooter = () => {
             <Link
               key="reset-password-link"
               to="/reset-password"
-              className="text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-none"
+              className="text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-hidden"
             />,
           ]}
         />
@@ -191,7 +191,7 @@ const LoginFooter = () => {
               <Link
                 key="register-link"
                 to="/register"
-                className="text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-none"
+                className="text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-hidden"
               />,
             ]}
           />

@@ -150,7 +150,7 @@ export const DataTableRoot = <TData,>({
         ref={scrollableRef}
         onScroll={handleHorizontalScroll}
         className={clx("w-full", {
-          "min-h-0 flex-grow overflow-auto": layout === "fill",
+          "min-h-0 grow overflow-auto": layout === "fill",
           "overflow-x-auto": layout === "fit",
         })}
       >
@@ -303,7 +303,7 @@ export const DataTableRoot = <TData,>({
                           {shouldRenderAsLink ? (
                             <Link
                               to={to}
-                              className="size-full outline-none"
+                              className="size-full outline-hidden"
                               data-row-link
                               tabIndex={isTabableLink ? 0 : -1}
                             >
@@ -402,7 +402,7 @@ const Pagination = (props: PaginationProps) => {
 
   return (
     <Table.Pagination
-      className="flex-shrink-0"
+      className="shrink-0"
       {...props}
       translations={translations}
     />

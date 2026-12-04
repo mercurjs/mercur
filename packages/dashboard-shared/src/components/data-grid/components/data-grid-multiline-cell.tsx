@@ -86,7 +86,7 @@ const Inner = ({
   return (
     <textarea
       className={clx(
-        "txt-compact-small text-ui-fg-subtle flex w-full cursor-pointer bg-transparent outline-none",
+        "txt-compact-small text-ui-fg-subtle flex w-full cursor-pointer bg-transparent outline-hidden",
         "focus:cursor-text",
         "resize-none overflow-hidden py-2"
       )}

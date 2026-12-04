@@ -284,7 +284,7 @@ const MediaGridItem = ({
   const { t } = useTranslation()
 
   return (
-    <div className="shadow-elevation-card-rest hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus bg-ui-bg-subtle-hover group relative aspect-square h-auto max-w-full overflow-hidden rounded-lg outline-none">
+    <div className="shadow-elevation-card-rest hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus bg-ui-bg-subtle-hover group relative aspect-square h-auto max-w-full overflow-hidden rounded-lg outline-hidden">
       {isThumbnail && (
         <div className="absolute left-2 top-2">
           <Tooltip content={t("products.media.thumbnailTooltip")}>
@@ -325,7 +325,7 @@ const UnassociatedImageItem = ({
     <button
       type="button"
       aria-label="Variant media file input"
-      className="shadow-elevation-card-rest hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus bg-ui-bg-subtle-hover group relative aspect-square h-auto max-w-full cursor-pointer overflow-hidden rounded-lg outline-none"
+      className="shadow-elevation-card-rest hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus bg-ui-bg-subtle-hover group relative aspect-square h-auto max-w-full cursor-pointer overflow-hidden rounded-lg outline-hidden"
       onClick={onAdd}
     >
       <div className="transition-fg absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 group-focus:opacity-100">

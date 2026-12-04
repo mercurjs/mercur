@@ -191,7 +191,7 @@ const SortableRankingItem = ({
         <div className="flex size-7 items-center justify-center">
           <TagIllustration />
         </div>
-        <div className="txt-compact-small text-ui-fg-subtle flex-grow truncate">
+        <div className="txt-compact-small text-ui-fg-subtle grow truncate">
           {value}
         </div>
       </div>

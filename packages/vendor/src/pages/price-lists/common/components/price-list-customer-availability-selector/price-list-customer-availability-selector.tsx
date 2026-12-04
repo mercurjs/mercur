@@ -73,7 +73,7 @@ export const PriceListCustomerAvailabilitySelector = <T extends FieldValues>({
           <StackedFocusModal.Trigger asChild>
             <button
               type="button"
-              className="bg-ui-bg-field-component hover:bg-ui-bg-field-component-hover shadow-borders-base txt-compact-small text-ui-fg-muted transition-fg focus-visible:shadow-borders-interactive-with-active flex flex-1 items-center gap-x-2 rounded-md px-2 py-1.5 outline-none"
+              className="bg-ui-bg-field-component hover:bg-ui-bg-field-component-hover shadow-borders-base txt-compact-small text-ui-fg-muted transition-fg focus-visible:shadow-borders-interactive-with-active flex flex-1 items-center gap-x-2 rounded-md px-2 py-1.5 outline-hidden"
             >
               <MagnifyingGlass />
               {t("priceLists.fields.customerAvailability.placeholder")}

@@ -114,7 +114,7 @@ const OrderSidebar = ({
             {orders.slice(0, 5).map((order: any) => (
               <div
                 key={order.id}
-                className="flex items-center justify-between rounded border border-ui-border-base px-3 py-2"
+                className="flex items-center justify-between rounded-sm border border-ui-border-base px-3 py-2"
               >
                 <div>
                   <Text size="small" leading="compact">
