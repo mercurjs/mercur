@@ -54,7 +54,7 @@ const Inner = ({
   return (
     <input
       className={clx(
-        "txt-compact-small text-ui-fg-subtle flex size-full cursor-pointer bg-transparent outline-none",
+        "txt-compact-small text-ui-fg-subtle flex size-full cursor-pointer bg-transparent outline-hidden",
         "focus:cursor-text",
         "items-center justify-center"
       )}

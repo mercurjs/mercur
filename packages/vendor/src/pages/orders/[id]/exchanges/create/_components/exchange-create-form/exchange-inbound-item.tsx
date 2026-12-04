@@ -101,7 +101,7 @@ function ExchangeInboundItem({
         <div className="flex flex-1 items-center gap-x-3">
           <Thumbnail src={item.thumbnail} />
 
-          <div className="flex flex-grow flex-col">
+          <div className="flex grow flex-col">
             <div>
               <Text className="txt-small" as="span" weight="plus">
                 {item.title}{" "}
@@ -115,14 +115,14 @@ function ExchangeInboundItem({
           </div>
           {appliedPromoCodes.length > 0 && (
             <div
-              className="flex flex-shrink"
+              className="flex shrink"
               title={appliedPromoCodes.join(", ")}
             />
           )}
         </div>
 
         <div className="flex flex-1 justify-between">
-          <div className="flex flex-grow items-center gap-2">
+          <div className="flex grow items-center gap-2">
             <Form.Field
               control={form.control}
               name={`inbound_items.${index}.quantity`}
@@ -159,7 +159,7 @@ function ExchangeInboundItem({
             </Text>
           </div>
 
-          <div className="text-ui-fg-subtle txt-small mr-2 flex flex-shrink-0">
+          <div className="text-ui-fg-subtle txt-small mr-2 flex shrink-0">
             <MoneyAmountCell
               currencyCode={currencyCode}
               amount={previewItem?.return_requested_total ?? 0}
@@ -213,7 +213,7 @@ function ExchangeInboundItem({
           </div>
 
           <div className="flex items-center gap-1">
-            <div className="flex-grow">
+            <div className="grow">
               <Form.Field
                 control={form.control}
                 name={`inbound_items.${index}.reason_id`}
@@ -251,7 +251,7 @@ function ExchangeInboundItem({
             </div>
             <IconButton
               type="button"
-              className="flex-shrink"
+              className="shrink"
               variant="transparent"
               onClick={() => {
                 form.setValue(`inbound_items.${index}.reason_id`, null)
@@ -275,7 +275,7 @@ function ExchangeInboundItem({
           </div>
 
           <div className="flex items-center gap-1">
-            <div className="flex-grow">
+            <div className="grow">
               <Form.Field
                 control={form.control}
                 name={`inbound_items.${index}.note`}
@@ -304,7 +304,7 @@ function ExchangeInboundItem({
 
             <IconButton
               type="button"
-              className="flex-shrink"
+              className="shrink"
               variant="transparent"
               onClick={() => {
                 form.setValue(`inbound_items.${index}.note`, null)

@@ -216,7 +216,7 @@ const Header = () => {
         to={from ?? landing}
         replace
         className={clx(
-          "bg-ui-bg-subtle transition-fg flex items-center rounded-md outline-none",
+          "bg-ui-bg-subtle transition-fg flex items-center rounded-md outline-hidden",
           "hover:bg-ui-bg-subtle-hover",
           "focus-visible:shadow-borders-focus",
         )}

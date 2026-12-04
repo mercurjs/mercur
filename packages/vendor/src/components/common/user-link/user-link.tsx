@@ -24,7 +24,7 @@ export const UserLink = ({
   return (
     <Link
       to={link}
-      className="flex items-center gap-x-2 w-fit transition-fg hover:text-ui-fg-subtle outline-none focus-visible:shadow-borders-focus rounded-md"
+      className="flex items-center gap-x-2 w-fit transition-fg hover:text-ui-fg-subtle outline-hidden focus-visible:shadow-borders-focus rounded-md"
     >
       <Avatar size="2xsmall" fallback={fallback.toUpperCase()} />
       <Text size="small" leading="compact" weight="regular">

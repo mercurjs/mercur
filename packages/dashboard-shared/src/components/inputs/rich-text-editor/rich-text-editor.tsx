@@ -89,7 +89,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(
         attributes: {
           class: clx(
             richTextContentClasses,
-            "text-ui-fg-base min-h-[120px] px-3 py-2 outline-none",
+            "text-ui-fg-base min-h-[120px] px-3 py-2 outline-hidden",
             contentClassName
           ),
           ...(name ? { "data-name": name } : {}),
