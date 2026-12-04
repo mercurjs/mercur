@@ -31,14 +31,15 @@ function resolveTabMeta<T extends FieldValues>(
 ): TabDefinition<T> | null {
   const type = child.type as any
   const meta: TabDefinition<T> | undefined = type?._tabMeta
+  const props = (child.props ?? {}) as Partial<TabDefinition<T>>
 
-  if (!meta && !child.props?.id) {
+  if (!meta && !props.id) {
     return null
   }
 
-  const id = child.props?.id ?? meta?.id ?? ""
+  const id = props.id ?? meta?.id ?? ""
   const labelKey = meta?.labelKey ?? ""
-  const label = child.props?.label
+  const label = props.label
 
   if (process.env.NODE_ENV !== "production") {
     if (!id) {
@@ -58,8 +59,8 @@ function resolveTabMeta<T extends FieldValues>(
     id,
     labelKey,
     label,
-    validationFields: child.props?.validationFields ?? meta?.validationFields,
-    isVisible: child.props?.isVisible ?? meta?.isVisible,
+    validationFields: props.validationFields ?? meta?.validationFields,
+    isVisible: props.isVisible ?? meta?.isVisible,
   }
 }
 
