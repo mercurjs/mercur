@@ -1,6 +1,6 @@
 {
   "name": "@acme/api",
-  "version": "2.4.2-canary.9",
+  "version": "2.4.2-canary.10",
   "description": "A starter for Medusa projects.",
   "author": "Medusa (https://medusajs.com)",
   "license": "MIT",
@@ -37,10 +37,10 @@
     "@medusajs/admin-shared": "2.23.2",
     "@medusajs/medusa": "2.23.2",
     "@medusajs/draft-order": "2.23.2",
-    "@mercurjs/core": "2.4.2-canary.9",
-    "@mercurjs/types": "2.4.2-canary.9",
+    "@mercurjs/core": "2.4.2-canary.10",
+    "@mercurjs/types": "2.4.2-canary.10",
     "http-proxy-middleware": "3.0.7",
-    "@mercurjs/cli": "2.4.2-canary.9"
+    "@mercurjs/cli": "2.4.2-canary.10"
   },
   "devDependencies": {
     "@acme/admin": "*",
