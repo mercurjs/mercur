@@ -362,13 +362,13 @@ const MediaGridItem = ({
 
   return (
     <div
-      className="group bg-ui-bg-subtle-hover shadow-elevation-card-rest hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus relative aspect-square h-auto max-w-full overflow-hidden rounded-lg outline-none"
+      className="group bg-ui-bg-subtle-hover shadow-elevation-card-rest hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus relative aspect-square h-auto max-w-full overflow-hidden rounded-lg outline-hidden"
       style={style}
       ref={setNodeRef}
     >
       <RoleBadges media={media} />
       <div
-        className={clx("absolute inset-0 cursor-grab touch-none outline-none", {
+        className={clx("absolute inset-0 cursor-grab touch-none outline-hidden", {
           "cursor-grabbing": isDragging,
         })}
         ref={setActivatorNodeRef}
@@ -399,7 +399,7 @@ const MediaGridItem = ({
 
 const MediaGridItemOverlay = ({ media }: { media: MediaField }) => {
   return (
-    <div className="group bg-ui-bg-subtle-hover shadow-elevation-card-rest relative aspect-square h-auto max-w-full cursor-grabbing overflow-hidden rounded-lg outline-none">
+    <div className="group bg-ui-bg-subtle-hover shadow-elevation-card-rest relative aspect-square h-auto max-w-full cursor-grabbing overflow-hidden rounded-lg outline-hidden">
       <RoleBadges media={media} />
       <img
         src={media.url}

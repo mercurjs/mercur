@@ -78,7 +78,7 @@ const Inner = ({
       <Select.Trigger
         ref={combinedRefs}
         className={clx(
-          "txt-compact-small h-full w-full rounded-none border-none bg-transparent px-0 py-2.5 shadow-none outline-none",
+          "txt-compact-small h-full w-full rounded-none border-none bg-transparent px-0 py-2.5 shadow-none outline-hidden",
           "hover:bg-transparent focus:shadow-none data-[state=open]:!shadow-none"
         )}
         onPointerDown={

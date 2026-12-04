@@ -30,7 +30,7 @@ export const DataGridCellContainer = ({
     <div className={clx("group/container relative h-full w-full")}>
       <div
         className={clx(
-          "bg-ui-bg-base group/cell relative flex h-full w-full gap-x-2 px-4 py-2.5 outline-none",
+          "bg-ui-bg-base group/cell relative flex h-full w-full gap-x-2 px-4 py-2.5 outline-hidden",
           {
             "items-center": !isMultiLine,
             "items-start": isMultiLine,
