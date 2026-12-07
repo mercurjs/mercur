@@ -91,7 +91,20 @@ export const getSellerProductVisibility = async (
     }),
   ])
 
-  const ownSubmissions = ownProductIds.length ? [{ id: ownProductIds }] : []
+  const ownSubmissions = ownProductIds.length
+    ? [
+        {
+          id: ownProductIds,
+          status: {
+            $in: [
+              ProductStatus.DRAFT,
+              ProductStatus.PROPOSED,
+              ProductStatus.REJECTED,
+            ],
+          },
+        },
+      ]
+    : []
   const allowlistedIds = (allowlistLinks as { product_id: string | null }[])
     .map((link) => link.product_id)
     .filter((id): id is string => !!id)
