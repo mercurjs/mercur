@@ -214,36 +214,36 @@ type StoreRequestWithContext = MedusaStoreRequest<unknown> & {
   }
 }
 
+type OfferLocationLevel = {
+  location_id: string
+  stocked_quantity?: number | null
+  reserved_quantity?: number | null
+}
+
+export type OfferInventoryLink = {
+  required_quantity?: number | null
+  inventory_item?: {
+    location_levels?: OfferLocationLevel[] | null
+  } | null
+}
+
 type OfferPriceRow = {
   id: string
   variant_id: string
   product_variant?: { price_set?: { id?: string } | null } | null
   prices?: { id?: string }[] | null
-  inventory_item_link?:
-    | {
-        required_quantity?: number | null
-        inventory_item?: {
-          location_levels?:
-            | {
-                location_id: string
-                stocked_quantity?: number | null
-                reserved_quantity?: number | null
-              }[]
-            | null
-        } | null
-      }[]
-    | null
+  inventory_item_link?: OfferInventoryLink[] | null
 }
 
-const getSalesChannelLocationIds = async (
-  req: StoreRequestWithContext
+export const getSalesChannelStockLocationIds = async (
+  scope: MedusaContainer,
+  salesChannelIds: string[]
 ): Promise<Set<string>> => {
-  const salesChannelIds = req.publishable_key_context?.sales_channel_ids ?? []
   if (!salesChannelIds.length) {
     return new Set()
   }
 
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data: channels } = await query.graph(
     {
       entity: "sales_channel",
@@ -253,6 +253,7 @@ const getSalesChannelLocationIds = async (
     {
       cache: {
         enable: true,
+        // Linking a location to the channel only clears this link tag.
         tags: ["LinkSalesChannelStockLocation:list:*"],
         computeAutomaticTags: true,
       },
@@ -270,16 +271,17 @@ const getSalesChannelLocationIds = async (
   )
 }
 
-const isOfferInStock = (
-  offer: OfferPriceRow,
+export const getOfferInventoryQuantity = (
+  offer: { inventory_item_link?: OfferInventoryLink[] | null },
   locationIds: Set<string>
-): boolean => {
+): number => {
   const links = offer.inventory_item_link ?? []
   if (!links.length) {
-    return false
+    return 0
   }
 
-  return links.every((link) => {
+  let offerAvailability = Number.POSITIVE_INFINITY
+  for (const link of links) {
     const requiredQuantity = link.required_quantity ?? 1
     const available = (link.inventory_item?.location_levels ?? [])
       .filter((level) => locationIds.has(level.location_id))
@@ -292,8 +294,12 @@ const isOfferInStock = (
           ),
         0
       )
-    return requiredQuantity > 0 && available >= requiredQuantity
-  })
+    const itemAvailability =
+      requiredQuantity > 0 ? Math.floor(available / requiredQuantity) : 0
+    offerAvailability = Math.min(offerAvailability, itemAvailability)
+  }
+
+  return Number.isFinite(offerAvailability) ? offerAvailability : 0
 }
 
 type PriceableVariant = {
@@ -309,12 +315,12 @@ type PriceableProduct = {
 
 /**
  * Sets each variant's cheapest in-stock offer (cheapest overall when none is
- * in stock) as `variant.offer_id` + its
- * `variant.calculated_price`, in place. Offer prices share the variant price
- * set scoped by an `offer_id` rule, so passing the union of offer ids as the
- * pricing context lets one batched `calculatePrices` return the lowest matching
- * price per price set; `offer_id` is recovered from the winning price row via a
- * `price.id → offer.id` map. Variants without an offer get `null` for both.
+ * in stock) as `variant.offer_id` + its `variant.calculated_price`, in place.
+ * Offer prices share the variant price set scoped by an `offer_id` rule, so
+ * passing the union of offer ids as the pricing context lets one batched
+ * `calculatePrices` return the lowest matching price per price set; `offer_id`
+ * is recovered from the winning price row via a `price.id → offer.id` map.
+ * Variants without an offer get `null` for both.
  * No-ops without a pricing context (caller did not request calculated prices).
  */
 export const wrapProductVariantsWithOfferPrice = async (
@@ -351,7 +357,10 @@ export const wrapProductVariantsWithOfferPrice = async (
     return
   }
 
-  const locationIds = await getSalesChannelLocationIds(req)
+  const locationIds = await getSalesChannelStockLocationIds(
+    req.scope,
+    req.publishable_key_context?.sales_channel_ids ?? []
+  )
 
   const priceSetToVariant = new Map<string, string>()
   const priceIdToOffer = new Map<string, string>()
@@ -370,7 +379,7 @@ export const wrapProductVariantsWithOfferPrice = async (
       inStock: [],
     }
     variantOffers.all.push(offer.id)
-    if (isOfferInStock(offer, locationIds)) {
+    if (getOfferInventoryQuantity(offer, locationIds) > 0) {
       variantOffers.inStock.push(offer.id)
     }
     offersByVariant.set(offer.variant_id, variantOffers)
@@ -385,8 +394,6 @@ export const wrapProductVariantsWithOfferPrice = async (
     return
   }
 
-  // Mirrors the storefront buybox: in-stock offers win, and a variant with
-  // nothing in stock still shows its cheapest offer.
   const offerIds = Array.from(offersByVariant.values()).flatMap(
     ({ all, inStock }) => (inStock.length ? inStock : all)
   )

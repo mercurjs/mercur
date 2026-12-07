@@ -19,18 +19,11 @@ import {
   resolveLeadtimeToShip,
 } from "@mercurjs/types"
 
-type OfferLocationLevel = {
-  location_id: string
-  stocked_quantity: number
-  reserved_quantity?: number | null
-}
-
-type OfferInventoryLink = {
-  required_quantity?: number | null
-  inventory_item?: {
-    location_levels?: OfferLocationLevel[] | null
-  } | null
-}
+import {
+  getOfferInventoryQuantity,
+  getSalesChannelStockLocationIds,
+  type OfferInventoryLink,
+} from "../../utils/offers"
 
 export type EnrichableOffer = {
   id: string
@@ -240,58 +233,12 @@ export const wrapOffersWithInventoryQuantityForSalesChannel = async (
     )
   }
 
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const { data: channels } = await query.graph(
-    {
-      entity: "sales_channel",
-      fields: ["stock_locations.id"],
-      filters: { id: channelToUse },
-    },
-    {
-      cache: {
-        enable: true,
-        // Linking a location to the channel only clears this link tag.
-        tags: ["LinkSalesChannelStockLocation:list:*"],
-        computeAutomaticTags: true,
-      },
-    }
-  )
-
-  const channelLocationIds = new Set<string>(
-    (channels[0]?.stock_locations ?? [])
-      .map((l: { id?: string }) => l.id)
-      .filter((id: string | undefined): id is string => Boolean(id))
-  )
+  const channelLocationIds = await getSalesChannelStockLocationIds(req.scope, [
+    channelToUse,
+  ])
 
   for (const offer of offers) {
-    const links = offer.inventory_item_link ?? []
-    if (!links.length) {
-      offer.inventory_quantity = 0
-      offer.in_stock = false
-      continue
-    }
-
-    let offerAvailability = Number.POSITIVE_INFINITY
-    for (const link of links) {
-      const requiredQuantity = link.required_quantity ?? 1
-      const levels = link.inventory_item?.location_levels ?? []
-      const available = levels
-        .filter((level) => channelLocationIds.has(level.location_id))
-        .reduce(
-          (sum, level) =>
-            sum +
-            Math.max(
-              0,
-              (level.stocked_quantity ?? 0) - (level.reserved_quantity ?? 0)
-            ),
-          0
-        )
-      const itemAvailability =
-        requiredQuantity > 0 ? Math.floor(available / requiredQuantity) : 0
-      offerAvailability = Math.min(offerAvailability, itemAvailability)
-    }
-
-    const quantity = Number.isFinite(offerAvailability) ? offerAvailability : 0
+    const quantity = getOfferInventoryQuantity(offer, channelLocationIds)
     offer.inventory_quantity = quantity
     offer.in_stock = quantity > 0
   }
