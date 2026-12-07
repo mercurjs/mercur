@@ -36,3 +36,51 @@ export const validateSellerCustomer = async (
     )
   }
 }
+
+type CustomerWithGroups = {
+  groups?: ({ id: string } | null)[] | null
+}
+
+export const filterSellerCustomerGroups = async <T extends CustomerWithGroups>(
+  scope: MedusaContainer,
+  sellerId: string,
+  customers: T[]
+): Promise<T[]> => {
+  const groupIds = [
+    ...new Set(
+      customers.flatMap((customer) =>
+        (customer.groups ?? []).flatMap((group) => (group ? [group.id] : []))
+      )
+    ),
+  ]
+
+  if (groupIds.length === 0) {
+    return customers
+  }
+
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+
+  const { data: ownedLinks } = await query.graph({
+    entity: "customer_group_seller",
+    fields: ["customer_group_id"],
+    filters: {
+      seller_id: sellerId,
+      customer_group_id: groupIds,
+    },
+  })
+
+  const ownedGroupIds = new Set(
+    ownedLinks.map((link) => link.customer_group_id)
+  )
+
+  return customers.map((customer) =>
+    customer.groups
+      ? {
+          ...customer,
+          groups: customer.groups.filter(
+            (group) => !!group && ownedGroupIds.has(group.id)
+          ),
+        }
+      : customer
+  )
+}
