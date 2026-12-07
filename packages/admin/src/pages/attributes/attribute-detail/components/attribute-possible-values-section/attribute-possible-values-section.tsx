@@ -66,7 +66,7 @@ const PossibleValueActions = ({
       ) {
         setInUseOpen(true)
       } else {
-        toast.error(err instanceof Error ? err.message : String(err))
+        toast.error(err instanceof Error ? err.message : t("general.unknownError"))
       }
     }
   }
