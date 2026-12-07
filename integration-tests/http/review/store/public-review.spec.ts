@@ -386,6 +386,10 @@ medusaIntegrationTestRunner({
             customer_id: customer.id,
             items: [{ title: "Test Item", quantity: 1, unit_price: 100 }],
           })
+          await appContainer.resolve(ContainerRegistrationKeys.LINK).create({
+            [Modules.ORDER]: { order_id: order.id },
+            [MercurModules.SELLER]: { seller_id: seller.id },
+          })
 
           const created = waitForEvent(appContainer, ReviewWorkflowEvents.CREATED)
 
