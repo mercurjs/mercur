@@ -77,7 +77,7 @@ describe("applyGridExtension", () => {
     expect(columns.map((c) => c.id)).not.toContain("erp_id")
   })
 
-  test("allowAdd: false keeps overrides but drops added columns", () => {
+  test("allowAdd: false keeps overrides but drops added editable columns", () => {
     const readOnly = applyGridExtension<Row>(registry, {
       model: "offer",
       zone: "create",
@@ -88,6 +88,77 @@ describe("applyGridExtension", () => {
       createColumn: ({ id }) => ({ id }) as ColumnDef<Row, unknown>,
     })
     expect(readOnly.map((c) => c.id)).toEqual([])
+  })
+
+  test("allowAdd: false still adds columns with a component", () => {
+    const Payout = () => null
+    const componentRegistry = new ExtensionRegistry({
+      customFields: {
+        configs: [
+          {
+            model: "offer",
+            forms: [
+              {
+                zone: "pricing",
+                fields: {
+                  payout: { validation: {}, component: Payout },
+                  note: { validation: {}, type: "text" },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    })
+    const readOnly = applyGridExtension<Row>(componentRegistry, {
+      model: "offer",
+      zone: "pricing",
+      columns: [column("title")],
+      allowAdd: false,
+      createColumn: ({ id, getFieldName }) =>
+        ({ id, meta: { field: getFieldName } }) as ColumnDef<Row, unknown>,
+    })
+    expect(readOnly.map((c) => c.id)).toEqual(["title", "payout"])
+    const meta = readOnly[1].meta as {
+      field: (ctx: CellContext<Row, unknown>) => string | null
+    }
+    expect(meta.field(contextFor({ id: "p", index: 0 }))).toBeNull()
+  })
+
+  describe("a grid without a tab", () => {
+    const untabbedRegistry = new ExtensionRegistry({
+      customFields: {
+        configs: [
+          {
+            model: "offer",
+            forms: [
+              {
+                zone: "pricing",
+                fields: { region_prices: null, note: { validation: {}, type: "text" } },
+              },
+              { zone: "pricing", tab: "other", fields: { title: null } },
+            ],
+          },
+        ],
+      },
+    })
+    const grid = (allowAdd: boolean) =>
+      applyGridExtension<Row>(untabbedRegistry, {
+        model: "offer",
+        zone: "pricing",
+        columns: [column("title"), column("prices.eur"), column("region_prices.reg_eu")],
+        allowAdd,
+        getRowPath: (row) => `prices.${row.index}`,
+        createColumn: ({ id }) => ({ id }) as ColumnDef<Row, unknown>,
+      }).map((c) => c.id)
+
+    test("untabbed entries of the zone apply", () => {
+      expect(grid(true)).toEqual(["title", "prices.eur", "note"])
+    })
+
+    test("entries aimed at a tab don't reach it", () => {
+      expect(grid(false)).toEqual(["title", "prices.eur"])
+    })
   })
 
   describe("hidden columns and column groups", () => {

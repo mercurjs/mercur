@@ -105,12 +105,12 @@ export function getRouteMap({
                 },
                 children: [
                   {
-                    path: "inbox",
+                    path: "requests",
                     handle: {
-                      breadcrumb: () => t("products.inbox.domain"),
+                      breadcrumb: () => t("products.requests.domain"),
                       permissions: ["product_changes:view", "products:view"],
                     },
-                    lazy: () => import("./pages/products/product-inbox"),
+                    lazy: () => import("./pages/products/product-requests"),
                   },
                   {
                     path: "",
@@ -258,6 +258,18 @@ export function getRouteMap({
                                 handle: { permissions: "products:edit" },
                                 lazy: () =>
                                   import("./pages/product-variants/product-variant-metadata"),
+                              },
+                              {
+                                path: "attributes/add",
+                                handle: { permissions: "products:edit" },
+                                lazy: () =>
+                                  import("./pages/product-variants/product-variant-add-attributes"),
+                              },
+                              {
+                                path: "attributes/:attribute_id/edit",
+                                handle: { permissions: "products:edit" },
+                                lazy: () =>
+                                  import("./pages/product-variants/product-variant-edit-attribute"),
                               },
                             ],
                           },

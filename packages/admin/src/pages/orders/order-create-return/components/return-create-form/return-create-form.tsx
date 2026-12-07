@@ -449,7 +449,7 @@ export const ReturnCreateForm = ({
               <Heading level="h2" data-testid="order-create-return-inbound-heading">{t("orders.returns.inbound")}</Heading>
               <StackedFocusModal id="items" data-testid="order-create-return-add-items-modal">
                 <StackedFocusModal.Trigger asChild>
-                  <button type="button" className="focus-visible:shadow-borders-focus transition-fg txt-compact-small-plus cursor-pointer text-blue-500 outline-none hover:text-blue-400" data-testid="order-create-return-add-items-button">
+                  <button type="button" className="focus-visible:shadow-borders-focus transition-fg txt-compact-small-plus cursor-pointer text-blue-500 outline-hidden hover:text-blue-400" data-testid="order-create-return-add-items-button">
                     {t("actions.addItems")}
                   </button>
                 </StackedFocusModal.Trigger>

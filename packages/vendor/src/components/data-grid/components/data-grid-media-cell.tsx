@@ -95,7 +95,7 @@ const OuterComponent = ({
         ref={buttonRef}
         type="button"
         onClick={onOpenMediaModal}
-        className="txt-compact-small-plus flex items-center justify-center rounded-[4px] p-1 text-ui-fg-interactive outline-none transition-fg hover:text-ui-fg-interactive-hover focus-visible:shadow-borders-focus disabled:cursor-not-allowed disabled:opacity-50"
+        className="txt-compact-small-plus flex items-center justify-center rounded-[4px] p-1 text-ui-fg-interactive outline-hidden transition-fg hover:text-ui-fg-interactive-hover focus-visible:shadow-borders-focus disabled:cursor-not-allowed disabled:opacity-50"
         disabled={!onOpenMediaModal || disabled}
       >
         <Plus
@@ -179,7 +179,7 @@ const Inner = ({
                 </div>
               ))}
             {localValue.length > MAX_VISIBLE_THUMBNAILS && (
-              <div className="flex h-5 w-4 shrink-0 items-center justify-center rounded border border-ui-border-base bg-ui-bg-component text-[10px] font-medium text-ui-fg-subtle">
+              <div className="flex h-5 w-4 shrink-0 items-center justify-center rounded-sm border border-ui-border-base bg-ui-bg-component text-[10px] font-medium text-ui-fg-subtle">
                 +{localValue.length - MAX_VISIBLE_THUMBNAILS}
               </div>
             )}

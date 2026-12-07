@@ -124,7 +124,7 @@ export const SelectFilter = ({
             sideOffset={8}
             collisionPadding={8}
             className={clx(
-              "bg-ui-bg-base text-ui-fg-base shadow-elevation-flyout z-[1] h-full max-h-[200px] w-[300px] overflow-hidden rounded-lg outline-none"
+              "bg-ui-bg-base text-ui-fg-base shadow-elevation-flyout z-[1] h-full max-h-[200px] w-[300px] overflow-hidden rounded-lg outline-hidden"
             )}
             onInteractOutside={(e) => {
               if (e.target instanceof HTMLElement) {
@@ -146,7 +146,7 @@ export const SelectFilter = ({
                       ref={setSearchRef}
                       value={search}
                       onValueChange={handleSearchChange}
-                      className="txt-compact-small placeholder:text-ui-fg-muted bg-transparent outline-none"
+                      className="txt-compact-small placeholder:text-ui-fg-muted bg-transparent outline-hidden"
                       placeholder={t("general.search")}
                     />
                     <div className="flex h-5 w-5 items-center justify-center">
@@ -154,7 +154,7 @@ export const SelectFilter = ({
                         disabled={!search}
                         onClick={handleClearSearch}
                         className={clx(
-                          "transition-fg text-ui-fg-muted focus-visible:bg-ui-bg-base-pressed rounded-md outline-none",
+                          "transition-fg text-ui-fg-muted focus-visible:bg-ui-bg-base-pressed rounded-md outline-hidden",
                           {
                             invisible: !search,
                           }
@@ -173,7 +173,7 @@ export const SelectFilter = ({
                     : t("general.noResultsTitle")}
                 </span>
               </Command.Empty>
-              <Command.List className="h-full max-h-[163px] min-h-[0] overflow-auto p-1 outline-none">
+              <Command.List className="h-full max-h-[163px] min-h-[0] overflow-auto p-1 outline-hidden">
                 {options.map((option) => {
                   const isSelected = selectedParams
                     .get()
@@ -182,7 +182,7 @@ export const SelectFilter = ({
                   return (
                     <Command.Item
                       key={String(option.value)}
-                      className="bg-ui-bg-base hover:bg-ui-bg-base-hover aria-selected:bg-ui-bg-base-pressed focus-visible:bg-ui-bg-base-pressed text-ui-fg-base data-[disabled=true]:text-ui-fg-disabled txt-compact-small relative flex cursor-pointer select-none items-center gap-x-2 rounded-md px-2 py-1.5 outline-none transition-colors data-[disabled=true]:pointer-events-none"
+                      className="bg-ui-bg-base hover:bg-ui-bg-base-hover aria-selected:bg-ui-bg-base-pressed focus-visible:bg-ui-bg-base-pressed text-ui-fg-base data-[disabled=true]:text-ui-fg-disabled txt-compact-small relative flex cursor-pointer select-none items-center gap-x-2 rounded-md px-2 py-1.5 outline-hidden transition-colors data-[disabled=true]:pointer-events-none"
                       value={option.label}
                       onSelect={() => {
                         handleSelect(option.value)

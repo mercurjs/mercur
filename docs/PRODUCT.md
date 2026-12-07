@@ -57,7 +57,7 @@ The product has three audiences:
 
 ### Catalog & Inventory
 - Marketplace-wide master products, variants, collections, categories, tags, and types; sellers list via offers (see above), which carry vendor-scoped price, inventory, and shipping.
-- **Product attributes** — an operator-managed, typed attribute catalog with five types: `multi_select`, `single_select`, `text`, `unit`, `toggle`. A `multi_select` attribute marked `is_variant_axis` generates product variants (backed by native Medusa `ProductOption`). Attributes can be global (shared catalog) or inline/product-scoped (one-off); an `is_filterable` flag exposes them as storefront filters. Products attach attributes through a single batch endpoint.
+- **Product attributes** — an operator-managed, typed attribute catalog with five types: `multi_select`, `single_select`, `text`, `unit`, `toggle`. A `multi_select` attribute marked `is_variant_axis` generates product variants (backed by native Medusa `ProductOption`). Attributes can be global (shared catalog) or inline/product-scoped (one-off); an `is_filterable` flag exposes them as storefront filters, and an `is_internal` flag keeps an attribute operator-only (hidden from the Vendor and Store APIs, and rejected in vendor writes). Products attach attributes through a single batch endpoint.
 - Price lists and price preferences per vendor and region.
 - Inventory items and stock locations (offer-scoped stock).
 - Bulk product CSV import / export.
@@ -173,8 +173,8 @@ The product has three audiences:
 
 - **Runtime**: Node.js + Bun. The repo enforces `bun` as the only package manager.
 - **Database**: PostgreSQL (Medusa requirement).
-- **Framework lock**: peer-pinned to `@medusajs/framework` `>=2.22.3` across core and providers (the workspace resolves 2.22.3).
-- **Languages**: TypeScript end-to-end; React 18 for the dashboards.
+- **Framework lock**: peer-pinned to `@medusajs/framework` `>=2.22.3 <2.24.0` across core and providers (the workspace resolves 2.23.2). The dashboards need Medusa UI 4.3, so they require 2.23.
+- **Languages**: TypeScript end-to-end; React 19 for the dashboards.
 - **License**: MIT, open-core. No transaction fees, no commercial lock-in, no hosted vendor required.
 - **Payout providers**: only Stripe Connect ships out of the box (in the Stripe connector plugin); others implement `IPayoutProvider` from `@mercurjs/types`.
 

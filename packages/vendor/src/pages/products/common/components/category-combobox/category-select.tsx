@@ -229,7 +229,7 @@ export const CategorySelect = forwardRef<
                     role="option"
                     aria-selected={false}
                     className={clx(
-                      "flex h-full w-full appearance-none items-center gap-2 overflow-hidden rounded-md px-2 py-1.5 text-left outline-none"
+                      "flex h-full w-full appearance-none items-center gap-2 overflow-hidden rounded-md px-2 py-1.5 text-left outline-hidden"
                     )}
                     onMouseEnter={() =>
                       setFocusedIndex(showLevelUp ? index + 1 : index)

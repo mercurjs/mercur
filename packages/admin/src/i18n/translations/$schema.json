@@ -2628,7 +2628,7 @@
           ],
           "additionalProperties": false
         },
-        "inbox": {
+        "requests": {
           "type": "object",
           "properties": {
             "domain": {
@@ -3389,6 +3389,38 @@
                 "toast"
               ],
               "additionalProperties": false
+            },
+            "attributes": {
+              "type": "object",
+              "properties": {
+                "header": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "editHint": {
+                  "type": "string"
+                },
+                "addSuccessToast": {
+                  "type": "string"
+                },
+                "updateSuccessToast": {
+                  "type": "string"
+                },
+                "deleteSuccessToast": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "description",
+                "editHint",
+                "addSuccessToast",
+                "updateSuccessToast",
+                "deleteSuccessToast"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -3399,7 +3431,8 @@
             "tableItemAvailable",
             "tableItem_one",
             "tableItem_other",
-            "inventory"
+            "inventory",
+            "attributes"
           ],
           "additionalProperties": false
         },
@@ -3659,7 +3692,7 @@
         "deleteVariantWarning",
         "productStatus",
         "request",
-        "inbox",
+        "requests",
         "edits",
         "columns",
         "fields",
@@ -6093,6 +6126,12 @@
             "addItems": {
               "type": "string"
             },
+            "offerNoPriceTooltip": {
+              "type": "string"
+            },
+            "offerOutOfStockTooltip": {
+              "type": "string"
+            },
             "amountPaid": {
               "type": "string"
             },
@@ -6177,6 +6216,8 @@
             "currentItemsDescription",
             "addItemsDescription",
             "addItems",
+            "offerNoPriceTooltip",
+            "offerOutOfStockTooltip",
             "amountPaid",
             "newTotal",
             "differenceDue",
@@ -15557,6 +15598,12 @@
         "variant": {
           "type": "string"
         },
+        "offer": {
+          "type": "string"
+        },
+        "variantTitle": {
+          "type": "string"
+        },
         "id": {
           "type": "string"
         },
@@ -15816,6 +15863,8 @@
         "location",
         "quantity",
         "variant",
+        "offer",
+        "variantTitle",
         "id",
         "parent",
         "minSubtotal",

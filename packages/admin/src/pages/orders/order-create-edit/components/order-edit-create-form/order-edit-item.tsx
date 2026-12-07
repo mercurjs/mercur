@@ -175,7 +175,7 @@ function OrderEditItem({ item, currencyCode, orderId }: OrderEditItemProps) {
         </div>
 
         <div className="flex flex-1 justify-between" data-testid={`order-edit-item-${item.id}-actions`}>
-          <div className="flex flex-grow items-center gap-2" data-testid={`order-edit-item-${item.id}-quantity`}>
+          <div className="flex grow items-center gap-2" data-testid={`order-edit-item-${item.id}-quantity`}>
             <Input
               className="bg-ui-bg-base txt-small w-[67px] rounded-lg [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               type="number"
@@ -197,7 +197,7 @@ function OrderEditItem({ item, currencyCode, orderId }: OrderEditItemProps) {
             </Text>
           </div>
 
-          <div className="text-ui-fg-subtle txt-small mr-2 flex flex-shrink-0" data-testid={`order-edit-item-${item.id}-total`}>
+          <div className="text-ui-fg-subtle txt-small mr-2 flex shrink-0" data-testid={`order-edit-item-${item.id}-total`}>
             <MoneyAmountCell currencyCode={currencyCode} amount={item.total} />
           </div>
 

@@ -81,7 +81,7 @@ export const OrderNoteForm = ({ order }: OrderNoteFormProps) => {
                         {...field}
                         ref={textareaRef}
                         onInput={handleResize}
-                        className="txt-small text-ui-fg-base placeholder:text-ui-fg-muted resize-none overflow-hidden bg-transparent outline-none"
+                        className="txt-small text-ui-fg-base placeholder:text-ui-fg-muted resize-none overflow-hidden bg-transparent outline-hidden"
                         placeholder={t("orders.activity.comment.placeholder")}
                         rows={1}
                       />

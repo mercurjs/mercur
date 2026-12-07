@@ -177,7 +177,7 @@ const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events */}
         <div
           ref={triggerRef}
-          className={`relative flex h-8 w-full cursor-pointer items-center justify-between overflow-hidden rounded-md border bg-ui-bg-field text-ui-fg-base shadow-sm transition-colors duration-150 ease-in-out focus-within:ring-1 hover:bg-ui-bg-field-hover ${
+          className={`relative flex h-8 w-full cursor-pointer items-center justify-between overflow-hidden rounded-md border bg-ui-bg-field text-ui-fg-base shadow-xs transition-colors duration-150 ease-in-out focus-within:ring-1 hover:bg-ui-bg-field-hover ${
             disabled
               ? "cursor-not-allowed bg-ui-bg-disabled opacity-50"
               : ariaInvalid
@@ -214,7 +214,7 @@ const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
                         onClick={(e) =>
                           handleRemoveBadge(optionValue, e)
                         }
-                        className="flex flex-shrink-0 items-center self-center"
+                        className="flex shrink-0 items-center self-center"
                         disabled={disabled}
                       >
                         <Badge
@@ -232,7 +232,7 @@ const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
                 {value && value.length > visibleBadgesCount && (
                   <Badge
                     size="small"
-                    className="txt-compact-small-plus w-fit flex-shrink-0 border-none bg-transparent px-0 text-ui-fg-subtle"
+                    className="txt-compact-small-plus w-fit shrink-0 border-none bg-transparent px-0 text-ui-fg-subtle"
                   >
                     +{value.length - visibleBadgesCount}
                   </Badge>
