@@ -58,24 +58,6 @@ type LinkedValue = {
   attribute?: { id?: string; type?: AttributeType }
 }
 
-type IdRef = { id?: string | null }
-
-type AttributeWithCategories = {
-  id: string
-  name: string
-  categories?: IdRef | IdRef[] | null
-}
-
-// The remote joiner returns a single object instead of an array when there is
-// exactly one linked row.
-const toList = <T>(raw: T | T[] | null | undefined): T[] =>
-  Array.isArray(raw) ? raw : raw ? [raw] : []
-
-const idsOf = (raw: IdRef | IdRef[] | null | undefined): string[] =>
-  toList(raw)
-    .map((ref) => ref?.id)
-    .filter((id): id is string => !!id)
-
 const SCALAR_TYPES = [
   AttributeType.TEXT,
   AttributeType.UNIT,
@@ -196,24 +178,27 @@ export const productEditUpdateAttributesWorkflow: ReturnWorkflow<
         { input, touchedAttributes, currentProducts },
         ({ input, touchedAttributes, currentProducts }) => {
           const product = currentProducts?.[0]
-          const held = new Set(
-            toList(product?.product_attribute_values as LinkedValue[] | null)
-              .map((value) => value?.attribute?.id)
-              .filter((id): id is string => !!id),
-          )
-          const addedIds = new Set(
-            (input.add ?? []).flatMap((ref) =>
-              "id" in ref && !held.has(ref.id) ? [ref.id] : [],
+          const linkedAttributeIds = new Set(
+            ((product?.product_attribute_values ?? []) as LinkedValue[]).map(
+              (value) => value?.attribute?.id,
             ),
           )
+          const newAttributeIds = new Set(
+            [
+              ...(input.add ?? []).flatMap((ref) =>
+                "id" in ref ? [ref.id] : [],
+              ),
+              ...(input.update ?? []).map((ref) => ref.id),
+            ].filter((id) => !linkedAttributeIds.has(id)),
+          )
           return {
-            product_category_ids: idsOf(product?.categories as IdRef[] | null),
-            attributes: (touchedAttributes as AttributeWithCategories[])
-              .filter((a) => addedIds.has(a.id))
+            product_category_ids: (product?.categories ?? []).map((c) => c.id),
+            attributes: (touchedAttributes as ProductAttributeDTO[])
+              .filter((a) => newAttributeIds.has(a.id))
               .map((a) => ({
                 id: a.id,
                 name: a.name,
-                category_ids: idsOf(a.categories),
+                category_ids: (a.categories ?? []).map((c) => c.id),
               })),
           }
         },

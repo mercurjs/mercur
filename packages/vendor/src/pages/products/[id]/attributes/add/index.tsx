@@ -105,14 +105,32 @@ const Content = ({ productId }: { productId: string }) => {
     pageSize: PAGE_SIZE,
     prefix: PREFIX,
   })
-  const { product } = useProduct(productId, PRODUCT_DETAIL_QUERY)
+  const {
+    product,
+    isLoading: isProductLoading,
+    isError: isProductError,
+    error: productError,
+  } = useProduct(productId, PRODUCT_DETAIL_QUERY)
   const categoryId = product?.categories?.[0]?.id
 
-  const { product_attributes, count, isLoading, isError, error } =
-    useProductAttributes(
-      { ...searchParams, category_id: categoryId || undefined, scope: "product" },
-      { placeholderData: keepPreviousData, enabled: !!product }
-    )
+  const {
+    product_attributes,
+    count,
+    isLoading: isAttributesLoading,
+    isError: isAttributesError,
+    error: attributesError,
+  } = useProductAttributes(
+    {
+      ...searchParams,
+      category_id: categoryId || undefined,
+      scope: "product",
+    },
+    { placeholderData: keepPreviousData, enabled: !!product }
+  )
+
+  const isLoading = isProductLoading || isAttributesLoading
+  const isError = isProductError || isAttributesError
+  const error = productError ?? attributesError
 
   const assignedIds = useMemo(
     () =>
