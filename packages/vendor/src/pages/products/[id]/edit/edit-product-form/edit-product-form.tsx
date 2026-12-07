@@ -23,7 +23,7 @@ type EditProductFormProps = {
 };
 
 const EditProductSchema = zod.object({
-  title: zod.string().min(1),
+  title: zod.string().trim().min(1),
   subtitle: zod.string().optional(),
   handle: zod.string().min(1),
   description: zod.string().optional(),
