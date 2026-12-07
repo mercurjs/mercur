@@ -1,0 +1,22 @@
+{
+  "issue": {
+    "number": 1421,
+    "title": "bug(core): GET /vendor/stores and GET /vendor/feature-flags are fully anonymous (unauthenticatedRoutes)",
+    "body": "## Summary\n\n`GET /vendor/stores` and `GET /vendor/feature-flags` are exempt from **both** `authenticate` and `ensureSellerMiddleware` via the `unauthenticatedRoutes` regexes in `packages/core/src/api/vendor/middlewares.ts`:\n\n```ts\nconst unauthenticatedRoutes = [\n  /^\\/vendor\\/sellers$/,\n  /^\\/vendor\\/sellers\\/select$/,\n  /^\\/vendor\\/feature-flags$/,\n  /^\\/vendor\\/stores$/,\n  /^\\/vendor\\/members\\/invites\\/accept$/,\n  ...scanUnauthenticatedRoutes(process.cwd()),\n]\n```\n\nUnlike `GET /vendor/sellers` (whose handler 401s when there is no actor), the two routes above perform **no actor check at all**:\n\n- `packages/core/src/api/vendor/stores/route.ts` \u2014 `query.graph({ entity: \"store\", filters: req.filterableFields, ... })` with caller-supplied filters, so a completely unauthenticated request lists the marketplace `store` entity (name, currencies, metadata, \u2026).\n- `packages/core/src/api/vendor/feature-flags/route.ts` \u2014 enumerates the marketplace's enabled feature flags (`featureFlagRouter.listFlags()`) to anyone.\n\n## Reproduction\n\nAgainst any running Medusa instance with the Mercur plugin (verified on `@mercurjs/core@2.3.1` and on current `main`):\n\n```bash\n# No Authorization, no cookies:\ncurl -s http://localhost:9000/vendor/stores | head\ncurl -s http://localhost:9000/vendor/feature-flags\n```\n\nBoth return `200` with full payloads to anonymous callers.\n\n## Impact\n\nSensitivity is arguably low (marketplace-level config, not seller-scoped or customer data), but:\n\n- `/vendor/stores` exposes the store entity with arbitrary caller-supplied filters, and is a trusted-surface API reachable by anyone.\n- `/vendor/feature-flags` lets anonymous callers enumerate which marketplace features are enabled (e.g. `rbac`, `product_request`, `seller_registration`) \u2014 recon-friendly disclosure.\n\n## Suggested fix\n\nWe carry this locally (downstream) as:\n\n1. **`/vendor/stores`** \u2014 remove the exemption so the member `authenticate()` middleware applies (401 for anonymous callers). Keep it exempt from `ensureSellerMiddleware` (it is marketplace-level, not seller-scoped, and is needed during onboarding **before** the member has a seller). As defense in depth, mirror the `GET /vendor/sellers` handler-level actor check:\n   ```ts\n   const memberId = req.auth_context?.actor_id\n   if (!memberId) {\n     throw new MedusaError(MedusaError.Types.UNAUTHORIZED, \"You must be authenticated to access store information.\")\n   }\n   ```\n2. **`/vendor/feature-flags`** \u2014 this one likely needs to stay reachable pre-auth (vendor login/seller-registration screens gate on `seller_registration` before any session exists), so scope the **response** instead: without a server-side seller/auth context (`req.session?.seller_id || req.auth_context?.actor_id`) return only `{ seller_registration }`; return the full set for authenticated members. (Using the session signal, not the spoofable `x-seller-id` header.)\n\nHappy to open a PR if this direction works for you.\n\n## Environment\n\n- `@mercurjs/core` 2.3.1 (npm) and current `main` (checked `packages/core/src/api/vendor/middlewares.ts`, `stores/route.ts`, `feature-flags/route.ts` today)\n- Medusa 2.x\n",
+    "url": "https://github.com/mercurjs/mercur/issues/1421",
+    "author": "jamesdam",
+    "updatedAt": "2026-01-01T00:00:00Z",
+    "state": "OPEN",
+    "labels": [],
+    "isPullRequest": false,
+    "comments": []
+  },
+  "expected": {
+    "type": [
+      "bug",
+      "public-api"
+    ],
+    "actionable": true,
+    "outcome": "wait"
+  }
+}

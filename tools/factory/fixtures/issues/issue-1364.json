@@ -1,0 +1,22 @@
+{
+  "issue": {
+    "number": 1364,
+    "title": "[feat] Introduce a Comprehensive Platform-Wide Audit Log",
+    "body": "## Proposed solution\n\nFirst of all, I may have misunderstood the current implementation. If Mercur already provides a comprehensive Audit Log system and I simply overlooked it, please let me know.\n\nFrom what I have seen, there doesn't appear to be a centralized audit trail that records administrative actions performed throughout the marketplace.\n\nAs a marketplace grows and multiple administrators or staff members manage the platform, being able to track who performed which action becomes increasingly important\u2014not only for troubleshooting, but also for security, accountability, and operational transparency.\n\nI would like to propose introducing a platform-wide **Audit Log** that records significant actions across the system.\n\nEach audit entry could include information such as:\n\n- User who performed the action\n- User role (Admin, Vendor, etc.)\n- Action performed\n- Module or resource affected\n- Timestamp\n- Target entity\n- Previous value\n- New value\n\nFor example, a commission update could be displayed as:\n\n16 August 2026 \u2013 14:32 UTC\n\nUser:\nJohn Smith (Admin)\n\nAction:\nUpdated General Commission\n\nPrevious Value:\n5%\n\nNew Value:\n6%\n\nThe Audit Log could also record events such as:\n\n- Product creation, updates and deletion\n- Store creation and configuration changes\n- Order status changes\n- Commission updates\n- Vendor verification decisions\n- User role and permission changes\n- Payment configuration changes\n- Shipping configuration changes\n- Refund approvals\n- Other important administrative actions\n\n## Additional context\n\nAs marketplaces grow, questions like these inevitably arise:\n\n- Who changed this commission rate?\n- Who cancelled this order?\n- Why was this product unpublished?\n- Who approved this vendor verification?\n- Why was this Store suspended?\n- Who approved this refund?\n- Who modified these payment settings?\n\nWithout a centralized audit trail, investigating these situations becomes significantly more difficult and often results in unnecessary time spent by administrators and support teams.\n\nAn Audit Log is valuable not only for troubleshooting, but also for improving transparency, accountability, and operational confidence across the platform.\n\nTo make the feature even more useful, the Audit Log could support capabilities such as:\n\n- Filtering by user, role, module, action type, Store, Vendor, and date range.\n- Full-text search across audit entries.\n- Exporting audit records (CSV or Excel) for reporting and compliance.\n- A detailed \"before vs. after\" comparison view for modified values.\n\nThese capabilities would transform the Audit Log from a simple history page into a powerful operational and governance tool.\n\nI believe the current Admin Panel is already well designed and easy to use. This proposal is not intended to change existing workflows, but rather to provide better visibility into what happens across the marketplace.\n\nFor marketplaces managed by multiple administrators or teams, a comprehensive Audit Log would significantly improve operational management, security, accountability, and regulatory compliance while making Mercur even more attractive for enterprise use cases.",
+    "url": "https://github.com/mercurjs/mercur/issues/1364",
+    "author": "DenizOner",
+    "updatedAt": "2026-01-01T00:00:00Z",
+    "state": "OPEN",
+    "labels": [],
+    "isPullRequest": false,
+    "comments": []
+  },
+  "expected": {
+    "type": [
+      "feature",
+      "public-api"
+    ],
+    "actionable": true,
+    "outcome": "wait"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "issue": {
+    "number": 1667,
+    "title": "bug: store offers inventory_quantity ignores reserved_quantity",
+    "body": "## Summary\n\n`inventory_quantity` / `in_stock` returned by the store offers API is computed from `stocked_quantity` only and does not subtract `reserved_quantity`. Once orders reserve stock, the storefront keeps showing units that are already committed. Cart validation and completion do subtract reservations (`prepareOfferInventoryInput` uses `stocked \u2212 reserved`), so this doesn't oversell, but the displayed availability is wrong.\n\n## Steps to reproduce\n\n1. Create an offer with one inventory item, `required_quantity: 12`, and `stocked_quantity: 100` at a location in the sales channel.\n2. `GET /store/offers/:id?fields=id,inventory_quantity,inventory_item_link.required_quantity,inventory_item_link.inventory_item.location_levels.location_id,inventory_item_link.inventory_item.location_levels.stocked_quantity` \u2192 `inventory_quantity: 8` (floor(100 / 12)). Correct.\n3. Buy 2 of the offer and complete the cart. The location level now has `reserved_quantity: 24`.\n4. Repeat the GET from step 2.\n\n## Expected result\n\n`inventory_quantity: 6` = floor((100 \u2212 24) / 12). This is the same criterion the cart uses, and the one Medusa uses for variant availability (stocked \u2212 reserved).\n\n## Actual result\n\n`inventory_quantity: 8`. Only `stocked_quantity` is summed:\n\nhttps://github.com/mercurjs/mercur/blob/e63729233941a6ec23711469d69cbac364dc1662/packages/core/src/api/store/offers/helpers.ts#L259-L268\n\n```ts\nconst stocked = levels\n  .filter((level) => channelLocationIds.has(level.location_id))\n  .reduce((sum, level) => sum + (level.stocked_quantity ?? 0), 0)\nconst itemAvailability =\n  requiredQuantity > 0 ? Math.floor(stocked / requiredQuantity) : 0\n```\n\nThe same applies to `GET /store/offers` (list), which uses the same helper.\n\n## Environment\n\n- Version: `@mercurjs/core` 2.3.7, Medusa 2.21.2. The code is unchanged on `main` (e637292) and `canary`.\n- Module or area: core, store offers API (`api/store/offers/helpers.ts`)\n- Runtime: Node, Postgres, Redis (Kubernetes)\n\n## Additional context\n\nPossible fix: subtract `reserved_quantity` per level (`stocked \u2212 reserved`, floored at 0) and make sure the route requests `inventory_item_link.inventory_item.location_levels.reserved_quantity` whenever `inventory_quantity` or `in_stock` is requested, as it already requires `stocked_quantity`.\n\nReproduced on a staging deployment by reserving stock through cart completion and reading the offer before and after.\n\n## Suggested test case\n\n- Offer with `stocked_quantity: 100` and `required_quantity: 12`: complete a cart for 2, then `GET /store/offers/:id` with `inventory_quantity` \u2192 expect `6` (floor((100 \u2212 24) / 12)), not `8`. Same assertion on `GET /store/offers`.\n",
+    "url": "https://github.com/mercurjs/mercur/issues/1667",
+    "author": "rsat",
+    "updatedAt": "2026-01-01T00:00:00Z",
+    "state": "OPEN",
+    "labels": [],
+    "isPullRequest": false,
+    "comments": []
+  },
+  "expected": {
+    "type": "bug",
+    "actionable": true,
+    "outcome": "proceed"
+  }
+}

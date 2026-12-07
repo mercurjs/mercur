@@ -1,0 +1,19 @@
+{
+  "issue": {
+    "number": 1576,
+    "title": "bug: POST /vendor/payout-accounts returns 500 when data is omitted",
+    "body": "## Summary\n\n`POST /vendor/payout-accounts` accepts a body without `data`, but then fails with a generic 500 instead of a validation error.\n\n`VendorCreatePayoutAccount` declares `data` as `.optional()`, while `PayoutAccount.data` (`model.json()`) is required. `PayoutModuleService.createPayoutAccount` inserts the local record with `data: input.data` before calling the provider, so the insert throws. Still present on `main` (`packages/core/src/api/vendor/payout-accounts/validators.ts`, `packages/core/src/modules/payout/services/payout-module-service.ts`).\n\n## Steps to reproduce\n\n1. Configure the payout module with `@mercurjs/payout-stripe-connect`.\n2. Log in as a seller member (`POST /auth/member/emailpass`).\n3. Send the body shape from the API reference example:\n   ```bash\n   curl -X POST localhost:9000/vendor/payout-accounts \\\n     -H \"Authorization: Bearer $TOKEN\" -H \"x-seller-id: $SELLER\" \\\n     -H 'Content-Type: application/json' \\\n     -d '{\"context\":{\"country\":\"DE\"}}'\n   ```\n\n## Expected result\n\nA `400 invalid_data` from request validation, or `data` defaulting to `{}` so the provider can return its own validation error (e.g. Stripe Connect's `\"country\" is required`).\n\n## Actual result\n\nClient receives:\n```json\n{\"code\":\"unknown_error\",\"type\":\"unknown_error\",\"message\":\"An unknown error occurred.\"}\n```\nServer log:\n```\nerror: Value for PayoutAccount.data is required, 'undefined' found\n```\nThe provider is never called.\n\n## Environment\n\n- Branch: npm packages `@mercurjs/core` / `@mercurjs/payout-stripe-connect` 2.3.6-canary.1; also verified in source on `main`\n- Module or area: payout module, Vendor API `/vendor/payout-accounts`\n- Browser/Runtime: Node.js 24.18.0, `@medusajs/*` 2.21.0\n\n## Additional context\n\n- Related: #1262 (same method, different failure path).\n- The API reference examples for `create-payout-account` and `create-onboarding` put provider fields in `context`, while the Stripe Connect provider reads them from `data`. Reported via the docs feedback tool.\n",
+    "url": "https://github.com/mercurjs/mercur/issues/1576",
+    "author": "Bystrol",
+    "updatedAt": "2026-01-01T00:00:00Z",
+    "state": "OPEN",
+    "labels": [],
+    "isPullRequest": false,
+    "comments": []
+  },
+  "expected": {
+    "type": "bug",
+    "actionable": true,
+    "outcome": "proceed"
+  }
+}
