@@ -1,0 +1,24 @@
+{
+  "issue": {
+    "number": 1036,
+    "title": "bug: installation bugs",
+    "body": "\nSomething went wrong. Please check the error below for more details.\nIf the problem persists, please open an issue on GitHub.\n\nCommand failed with ENOENT: yarn --version\nspawn yarn ENOENT\n",
+    "url": "https://github.com/mercurjs/mercur/issues/1036",
+    "author": "Vajid-Arijentek",
+    "updatedAt": "2026-01-01T00:00:00Z",
+    "state": "OPEN",
+    "labels": [
+      "bug"
+    ],
+    "isPullRequest": false,
+    "comments": []
+  },
+  "expected": {
+    "type": [
+      "bug",
+      "unknown"
+    ],
+    "actionable": false,
+    "outcome": "clarify"
+  }
+}
