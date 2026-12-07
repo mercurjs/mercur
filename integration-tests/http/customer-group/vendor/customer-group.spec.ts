@@ -384,6 +384,74 @@ medusaIntegrationTestRunner({
           expect(ids).toContain(ownGroup.id)
           expect(ids).not.toContain(otherGroup.id)
         })
+
+        describe("with a customer shared by both sellers", () => {
+          let ownGroup: any
+          let otherGroup: any
+
+          beforeEach(async () => {
+            await linkSellerCustomer(seller1.id, customer1.id)
+            await linkSellerCustomer(seller2.id, customer1.id)
+
+            ownGroup = await createGroup(seller1Headers, "Seller1 VIP")
+            otherGroup = await createGroup(seller2Headers, "Seller2 VIP")
+
+            await api.post(
+              `/vendor/customer-groups/${otherGroup.id}/customers`,
+              { add: [customer1.id] },
+              seller2Headers
+            )
+          })
+
+          it("does not expose other sellers' groups on the customer list", async () => {
+            await api.post(
+              `/vendor/customer-groups/${ownGroup.id}/customers`,
+              { add: [customer1.id] },
+              seller1Headers
+            )
+
+            const res = await api.get(`/vendor/customers`, seller1Headers)
+
+            expect(res.status).toEqual(200)
+            const customer = res.data.customers.find(
+              (c: any) => c.id === customer1.id
+            )
+            const ids = customer.groups.map((g: any) => g.id)
+            expect(ids).toEqual([ownGroup.id])
+          })
+
+          it("does not expose other sellers' groups when groups are requested explicitly", async () => {
+            const res = await api.get(
+              `/vendor/customers?fields=id,groups.id,groups.name`,
+              seller1Headers
+            )
+
+            const customer = res.data.customers.find(
+              (c: any) => c.id === customer1.id
+            )
+            expect(customer.groups).toEqual([])
+          })
+
+          it("does not expose other sellers' groups in the membership update response", async () => {
+            const res = await api.post(
+              `/vendor/customers/${customer1.id}/customer-groups`,
+              { add: [ownGroup.id] },
+              seller1Headers
+            )
+
+            expect(res.status).toEqual(200)
+            const ids = res.data.customer.groups.map((g: any) => g.id)
+            expect(ids).toEqual([ownGroup.id])
+          })
+
+          it("rejects filtering the customer list by another seller's group", async () => {
+            const res = await api
+              .get(`/vendor/customers?groups=${otherGroup.id}`, seller1Headers)
+              .catch((e) => e.response)
+
+            expect(res.status).toEqual(404)
+          })
+        })
       })
     })
   },
