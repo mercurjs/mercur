@@ -48,6 +48,20 @@ function applySellerStoreSearch(
   next()
 }
 
+// Medusa drops fields outside the allowed list instead of rejecting them, so
+// `fields=email` would reach query.graph as an empty selection.
+function ensureSellerFields(
+  req: MedusaRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction
+) {
+  if (!req.queryConfig.fields.length) {
+    req.queryConfig.fields = ["id"]
+  }
+
+  next()
+}
+
 export const storeSellersMiddlewares: MiddlewareRoute[] = [
   {
     method: ["GET"],
@@ -57,6 +71,7 @@ export const storeSellersMiddlewares: MiddlewareRoute[] = [
         StoreGetSellersParams,
         QueryConfig.listSellerQueryConfig
       ),
+      ensureSellerFields,
       applySellerStoreSearch,
       applySellerOpenFilters,
     ],
@@ -69,6 +84,7 @@ export const storeSellersMiddlewares: MiddlewareRoute[] = [
         StoreGetSellerParams,
         QueryConfig.retrieveSellerQueryConfig
       ),
+      ensureSellerFields,
       applySellerOpenFilters,
     ],
   },

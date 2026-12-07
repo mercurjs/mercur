@@ -312,22 +312,28 @@ medusaIntegrationTestRunner({
           })
         })
 
-        it.each(["email", "phone", "+email", "+phone"])(
-          "should reject the %s contact field",
+        it.each(["email", "phone", "+email", "+phone", "id,email,phone"])(
+          "should drop contact fields requested as %s",
           async (field) => {
-            const list = await api
-              .get(`/store/sellers?fields=${encodeURIComponent(field)}`, storeHeaders)
-              .catch((e) => e.response)
-            expect(list.status).toEqual(400)
+            const list = await api.get(
+              `/store/sellers?fields=${encodeURIComponent(field)}`,
+              storeHeaders
+            )
+            expect(list.status).toEqual(200)
+            expect(list.data.sellers.length).toBeGreaterThan(0)
+            list.data.sellers.forEach((seller: any) => {
+              expect(seller).not.toHaveProperty("email")
+              expect(seller).not.toHaveProperty("phone")
+            })
             expect(JSON.stringify(list.data)).not.toContain("@test.com")
 
-            const detail = await api
-              .get(
-                `/store/sellers/${sellerA.id}?fields=${encodeURIComponent(field)}`,
-                storeHeaders
-              )
-              .catch((e) => e.response)
-            expect(detail.status).toEqual(400)
+            const detail = await api.get(
+              `/store/sellers/${sellerA.id}?fields=${encodeURIComponent(field)}`,
+              storeHeaders
+            )
+            expect(detail.status).toEqual(200)
+            expect(detail.data.seller).not.toHaveProperty("email")
+            expect(detail.data.seller).not.toHaveProperty("phone")
             expect(JSON.stringify(detail.data)).not.toContain("@test.com")
           }
         )
