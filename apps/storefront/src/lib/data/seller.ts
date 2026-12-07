@@ -6,7 +6,7 @@ import { sdk } from '../client';
 import { CACHE_TAGS, cacheFailedRead } from './cache-tags';
 
 const SELLER_FIELDS =
-  'id,name,handle,description,logo,banner,is_premium,metadata,created_at,email,phone';
+  'id,name,handle,description,logo,banner,is_premium,metadata,created_at';
 
 export const getSellerByHandle = async (
   handle: string

@@ -12,8 +12,6 @@ export const storeSellerFields = [
 ]
 
 export const allowedStoreSellerExtraFields = [
-  "email",
-  "phone",
   "website_url",
   "default_leadtime_to_ship",
   "closed_from",

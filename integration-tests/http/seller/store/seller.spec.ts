@@ -311,6 +311,57 @@ medusaIntegrationTestRunner({
             expect(seller).not.toHaveProperty("closed_to")
           })
         })
+
+        it.each(["email", "phone", "+email", "+phone"])(
+          "should reject the %s contact field",
+          async (field) => {
+            const list = await api
+              .get(`/store/sellers?fields=${encodeURIComponent(field)}`, storeHeaders)
+              .catch((e) => e.response)
+            expect(list.status).toEqual(400)
+            expect(JSON.stringify(list.data)).not.toContain("@test.com")
+
+            const detail = await api
+              .get(
+                `/store/sellers/${sellerA.id}?fields=${encodeURIComponent(field)}`,
+                storeHeaders
+              )
+              .catch((e) => e.response)
+            expect(detail.status).toEqual(400)
+            expect(JSON.stringify(detail.data)).not.toContain("@test.com")
+          }
+        )
+
+        it("should not match the seller email with q", async () => {
+          const byDomain = await api.get(`/store/sellers?q=test.com`, storeHeaders)
+          expect(byDomain.status).toEqual(200)
+          expect(byDomain.data.sellers).toHaveLength(0)
+          expect(byDomain.data.count).toEqual(0)
+
+          const byAddress = await api.get(
+            `/store/sellers?q=${encodeURIComponent("alpha@test.com")}`,
+            storeHeaders
+          )
+          expect(byAddress.status).toEqual(200)
+          expect(byAddress.data.sellers).toHaveLength(0)
+        })
+
+        it("should search sellers by handle with q param", async () => {
+          const response = await api.get(`/store/sellers?q=alpha-st`, storeHeaders)
+
+          expect(response.status).toEqual(200)
+          expect(response.data.sellers.map((s: any) => s.id)).toEqual([sellerA.id])
+        })
+
+        it("should treat LIKE wildcards in q literally", async () => {
+          const response = await api.get(
+            `/store/sellers?q=${encodeURIComponent("%")}`,
+            storeHeaders
+          )
+
+          expect(response.status).toEqual(200)
+          expect(response.data.sellers).toHaveLength(0)
+        })
       })
 
       describe("GET /store/sellers/:id", () => {

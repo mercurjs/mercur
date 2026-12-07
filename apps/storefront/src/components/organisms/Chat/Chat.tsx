@@ -39,7 +39,7 @@ export const Chat = ({
     return null;
   }
 
-  if (!user?.id || !user?.email || !seller?.id || !seller?.email) {
+  if (!user?.id || !user?.email || !seller?.id) {
     return null;
   }
 

@@ -26,6 +26,28 @@ function applySellerOpenFilters(
   next()
 }
 
+// The seller model's searchable fields include email and external_id, so the
+// store search is narrowed to the fields the storefront already shows.
+function applySellerStoreSearch(
+  req: MedusaRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction
+) {
+  const { q, ...filters } = req.filterableFields
+
+  if (typeof q === "string" && q.length) {
+    const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`
+    filters.$and = [
+      ...((filters.$and as unknown[] | undefined) ?? []),
+      { $or: [{ name: { $ilike: pattern } }, { handle: { $ilike: pattern } }] },
+    ]
+  }
+
+  req.filterableFields = filters
+
+  next()
+}
+
 export const storeSellersMiddlewares: MiddlewareRoute[] = [
   {
     method: ["GET"],
@@ -35,6 +57,7 @@ export const storeSellersMiddlewares: MiddlewareRoute[] = [
         StoreGetSellersParams,
         QueryConfig.listSellerQueryConfig
       ),
+      applySellerStoreSearch,
       applySellerOpenFilters,
     ],
   },
