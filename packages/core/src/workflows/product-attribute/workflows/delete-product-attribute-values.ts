@@ -18,6 +18,7 @@ import { AttributeType } from "@mercurjs/types"
 import { ProductAttributeValueWorkflowEvents } from "../events"
 import {
   deleteProductAttributeValuesStep,
+  validateProductAttributeValuesNotLinkedStep,
 } from "../steps"
 
 export type DeleteProductAttributeValuesWorkflowInput = {
@@ -57,6 +58,8 @@ export const deleteProductAttributeValuesWorkflow: ReturnWorkflow<
       filters: { id: input.ids },
       fields: ["id", "attribute_id"],
     }).config({ name: "pa-values-to-delete" })
+
+    validateProductAttributeValuesNotLinkedStep(input.ids)
 
     deleteProductAttributeValuesStep(input.ids)
 
