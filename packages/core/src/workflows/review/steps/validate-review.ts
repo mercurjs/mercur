@@ -50,13 +50,15 @@ export const validateReviewStep = createStep(
       },
     })
 
-    const reviews = data.map((relation) => relation.review)
+    const reviews = data
+      .map((relation) => relation.review)
+      .filter((rev): rev is NonNullable<typeof rev> => !!rev)
 
     if (
       reviews.some(
         (rev) =>
           rev.reference === reviewToCreate.reference &&
-          rev[rev.reference].id === reviewToCreate.reference_id
+          rev[rev.reference]?.id === reviewToCreate.reference_id
       )
     ) {
       throw new MedusaError(
