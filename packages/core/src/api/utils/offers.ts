@@ -314,8 +314,8 @@ type PriceableProduct = {
 }
 
 /**
- * Sets each variant's cheapest in-stock offer (cheapest overall when none is
- * in stock) as `variant.offer_id` + its `variant.calculated_price`, in place.
+ * Sets each variant's cheapest priced in-stock offer (cheapest overall when
+ * none is) as `variant.offer_id` + its `variant.calculated_price`, in place.
  * Offer prices share the variant price set scoped by an `offer_id` rule, so
  * passing the union of offer ids as the pricing context lets one batched
  * `calculatePrices` return the lowest matching price per price set; `offer_id`
@@ -394,19 +394,51 @@ export const wrapProductVariantsWithOfferPrice = async (
     return
   }
 
-  const offerIds = Array.from(offersByVariant.values()).flatMap(
-    ({ all, inStock }) => (inStock.length ? inStock : all)
+  const pricingModule = req.scope.resolve(Modules.PRICING)
+  const calculateOfferPrices = (
+    priceSetIdsToPrice: string[],
+    offerIds: string[]
+  ) => {
+    const context: Record<string, unknown> = {
+      ...(req.pricingContext as Record<string, unknown>),
+      offer_id: offerIds,
+    }
+    return pricingModule.calculatePrices(
+      { id: priceSetIdsToPrice },
+      { context: context as Record<string, string | number> }
+    )
+  }
+
+  const calculated = await calculateOfferPrices(
+    Array.from(priceSetIds),
+    Array.from(offersByVariant.values()).flatMap(({ all, inStock }) =>
+      inStock.length ? inStock : all
+    )
   )
 
-  const context: Record<string, unknown> = {
-    ...(req.pricingContext as Record<string, unknown>),
-    offer_id: offerIds,
+  // In-stock offers may have no price in the request currency; those variants
+  // fall back to all of their offers, as the storefront buybox does.
+  const pricedPriceSetIds = new Set(calculated.map((calc) => calc.id))
+  const retryPriceSetIds: string[] = []
+  const retryOfferIds: string[] = []
+  for (const priceSetId of priceSetIds) {
+    const variantId = priceSetToVariant.get(priceSetId)
+    const variantOffers = variantId ? offersByVariant.get(variantId) : undefined
+    if (
+      !variantOffers ||
+      pricedPriceSetIds.has(priceSetId) ||
+      variantOffers.inStock.length === variantOffers.all.length
+    ) {
+      continue
+    }
+    retryPriceSetIds.push(priceSetId)
+    retryOfferIds.push(...variantOffers.all)
   }
-  const pricingModule = req.scope.resolve(Modules.PRICING)
-  const calculated = await pricingModule.calculatePrices(
-    { id: Array.from(priceSetIds) },
-    { context: context as Record<string, string | number> }
-  )
+  if (retryPriceSetIds.length) {
+    calculated.push(
+      ...(await calculateOfferPrices(retryPriceSetIds, retryOfferIds))
+    )
+  }
 
   const byVariant = new Map<
     string,
