@@ -124,7 +124,7 @@ export const CategoryCombobox = forwardRef<
 
   const handleSelect = useCallback(
     (option: ProductCategoryOption) => {
-      return (e: MouseEvent<HTMLButtonElement>) => {
+      return (e: Pick<Event, "preventDefault" | "stopPropagation">) => {
         e.preventDefault()
         e.stopPropagation()
 
@@ -224,7 +224,7 @@ export const CategoryCombobox = forwardRef<
 
         const index = showLevelUp ? focusedIndex - 1 : focusedIndex
 
-        handleSelect(options[index])(e as any)
+        handleSelect(options[index])(e)
       }
     },
     [open, focusedIndex, options, level, handleSelect, searchValue, showLevelUp]
