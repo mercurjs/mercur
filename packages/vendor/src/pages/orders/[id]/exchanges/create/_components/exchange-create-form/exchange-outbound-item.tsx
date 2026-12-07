@@ -67,7 +67,7 @@ function ExchangeOutboundItem({
         <div className="flex flex-1 items-center gap-x-3">
           <Thumbnail src={previewItem.thumbnail ?? undefined} />
 
-          <div className="flex flex-grow flex-col">
+          <div className="flex grow flex-col">
             <div>
               <Text className="txt-small" as="span" weight="plus">
                 {previewItem.title}{" "}
@@ -83,14 +83,14 @@ function ExchangeOutboundItem({
           </div>
           {appliedPromoCodes.length > 0 && (
             <div
-              className="flex flex-shrink"
+              className="flex shrink"
               title={appliedPromoCodes.join(", ")}
             />
           )}
         </div>
 
         <div className="flex flex-1 justify-between">
-          <div className="flex flex-grow items-center gap-2">
+          <div className="flex grow items-center gap-2">
             <Form.Field
               control={form.control}
               name={`outbound_items.${index}.quantity`}
@@ -127,7 +127,7 @@ function ExchangeOutboundItem({
             </Text>
           </div>
 
-          <div className="text-ui-fg-subtle txt-small mr-2 flex flex-shrink-0">
+          <div className="text-ui-fg-subtle txt-small mr-2 flex shrink-0">
             <MoneyAmountCell
               currencyCode={currencyCode}
               amount={previewItem.total ?? 0}

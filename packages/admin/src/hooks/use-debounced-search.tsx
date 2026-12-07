@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 export const useDebouncedSearch = () => {
   const [searchValue, onSearchValueChange] = useState("")
   const [debouncedQuery, setDebouncedQuery] = useState("")
-  const timerRef = useRef<ReturnType<typeof setTimeout>>()
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const debouncedUpdate = useCallback((query: string) => {
     clearTimeout(timerRef.current)

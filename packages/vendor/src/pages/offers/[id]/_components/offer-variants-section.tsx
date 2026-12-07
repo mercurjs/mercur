@@ -118,7 +118,7 @@ const useColumns = ({
         header: t("fields.title"),
         cell: ({ getValue }) => (
           <div className="flex h-full w-full max-w-[250px] items-center gap-x-3 overflow-hidden">
-            <div className="w-fit flex-shrink-0">
+            <div className="w-fit shrink-0">
               <Thumbnail src={thumbnail ?? null} />
             </div>
             {getValue() ? (

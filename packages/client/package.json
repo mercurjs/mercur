@@ -1,6 +1,6 @@
 {
   "name": "@mercurjs/client",
-  "version": "2.4.2-canary.9",
+  "version": "2.4.2-canary.10",
   "repository": {
     "type": "git",
     "url": "https://github.com/mercurjs/mercur",
@@ -40,7 +40,7 @@
     "qs": "^6.12.1"
   },
   "devDependencies": {
-    "@medusajs/framework": "2.22.3",
+    "@medusajs/framework": "2.23.2",
     "@types/qs": "^6.9.18",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",

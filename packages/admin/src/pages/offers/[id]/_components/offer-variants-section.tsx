@@ -118,7 +118,7 @@ const useColumns = ({
           const value = getValue()
           return (
             <div className="flex h-full w-[220px] items-center gap-x-3 overflow-hidden">
-              <div className="w-fit flex-shrink-0">
+              <div className="w-fit shrink-0">
                 <Thumbnail src={thumbnail ?? null} />
               </div>
               {value ? (

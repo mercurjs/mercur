@@ -3,6 +3,8 @@
   "/admin/api-keys/:id": "typeof import(\"@medusajs/medusa/api/admin/api-keys/[id]/route\")",
   "/admin/api-keys/:id/revoke": "typeof import(\"@medusajs/medusa/api/admin/api-keys/[id]/revoke/route\")",
   "/admin/api-keys/:id/sales-channels": "typeof import(\"@medusajs/medusa/api/admin/api-keys/[id]/sales-channels/route\")",
+  "/admin/audit-logs": "typeof import(\"@medusajs/medusa/api/admin/audit-logs/route\")",
+  "/admin/audit-logs/:id": "typeof import(\"@medusajs/medusa/api/admin/audit-logs/[id]/route\")",
   "/admin/campaigns": "typeof import(\"@medusajs/medusa/api/admin/campaigns/route\")",
   "/admin/campaigns/:id": "typeof import(\"@medusajs/medusa/api/admin/campaigns/[id]/route\")",
   "/admin/campaigns/:id/promotions": "typeof import(\"@medusajs/medusa/api/admin/campaigns/[id]/promotions/route\")",

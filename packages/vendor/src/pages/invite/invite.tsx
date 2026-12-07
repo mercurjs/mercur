@@ -190,7 +190,7 @@ const LoginLink = () => {
         {t("invite.alreadyHaveAccount", "Already have an account?")}{" "}
         <Link
           to="/login"
-          className="txt-small text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-none"
+          className="txt-small text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-hidden"
         >
           {t("invite.logIn", "Log in")}
         </Link>

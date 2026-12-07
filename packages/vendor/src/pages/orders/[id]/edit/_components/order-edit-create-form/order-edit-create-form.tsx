@@ -160,7 +160,7 @@ export const OrderEditCreateForm = ({
                           {t("orders.edits.noteHint")}
                         </Form.Hint>
                       </div>
-                      <div className="w-full flex-1 flex-grow">
+                      <div className="w-full flex-1 grow">
                         <Form.Control>
                           <Input {...field} data-testid="edit-internal-note" />
                         </Form.Control>
