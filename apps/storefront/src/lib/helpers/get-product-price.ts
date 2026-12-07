@@ -87,7 +87,8 @@ export function getProductPrice({
           b.calculated_price.calculated_amount_with_tax
           ? a.calculated_price.calculated_amount_with_tax -
               b.calculated_price.calculated_amount_with_tax
-          : a.calculated_amount - b.calculated_amount
+          : a.calculated_price.calculated_amount -
+              b.calculated_price.calculated_amount
       })[0]
   }
 

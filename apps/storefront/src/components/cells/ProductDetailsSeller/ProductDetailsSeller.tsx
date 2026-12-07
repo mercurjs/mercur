@@ -1,4 +1,9 @@
+"use client"
+
+import { HttpTypes } from "@medusajs/types"
 import { SellerInfo } from '@/components/molecules/SellerInfo/SellerInfo';
+import { useBuyboxOffer } from "@/hooks/useBuyboxOffer"
+import { StoreOffer } from "@/lib/helpers/buybox"
 import { SellerDTO } from "@mercurjs/types"
 
 export const ProductDetailsSeller = ({ seller }: { seller?: SellerDTO }) => {
@@ -13,4 +18,16 @@ export const ProductDetailsSeller = ({ seller }: { seller?: SellerDTO }) => {
       </div>
     </div>
   )
+}
+
+export const ProductDetailsBuyboxSeller = ({
+  product,
+  offers,
+}: {
+  product: HttpTypes.StoreProduct
+  offers: StoreOffer[]
+}) => {
+  const { winnerOffer } = useBuyboxOffer(product, offers)
+
+  return <ProductDetailsSeller seller={winnerOffer?.seller} />
 }

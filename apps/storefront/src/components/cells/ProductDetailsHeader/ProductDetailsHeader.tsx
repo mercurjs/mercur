@@ -4,91 +4,49 @@ import { useState } from "react"
 import { Button } from '@/components/atoms/Button/Button';
 import { HttpTypes } from "@medusajs/types"
 import { ProductVariants } from '@/components/molecules/ProductVariants/ProductVariants';
-import useGetAllSearchParams from "@/hooks/useGetAllSearchParams"
+import { useBuyboxOffer } from "@/hooks/useBuyboxOffer"
 import { getProductPrice } from "@/lib/helpers/get-product-price"
 import { convertToLocale } from "@/lib/helpers/money"
 import {
-  getBuyboxWinner,
   getOfferAmount,
   getOfferStock,
-  getVariantOffers,
   StoreOffer,
 } from "@/lib/helpers/buybox"
 import { Chat } from "@/components/organisms/Chat/Chat"
 import { CompareOffersModal } from "@/components/organisms/CompareOffersModal/CompareOffersModal"
-import { SellerDTO } from "@mercurjs/types"
 import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
 import { MinusThinIcon, PlusIcon } from "@/icons"
-
-const optionsAsKeymap = (
-  variantOptions: HttpTypes.StoreProductVariant["options"]
-) => {
-  return variantOptions?.reduce(
-    (
-      acc: Record<string, string>,
-      varopt: HttpTypes.StoreProductOptionValue
-    ) => {
-      acc[varopt.option?.title.toLowerCase() || ""] = varopt.value
-
-      return acc
-    },
-    {}
-  )
-}
 
 export const ProductDetailsHeader = ({
   product,
   locale,
   user,
   offers = [],
-  seller,
 }: {
   product: HttpTypes.StoreProduct
   locale: string
   user: HttpTypes.StoreCustomer | null
   offers?: StoreOffer[]
-  seller?: SellerDTO
 }) => {
   const { addToCart, cart, isAddingItem } = useCartContext()
-  const { allSearchParams } = useGetAllSearchParams()
   const { openDrawer } = useCartDrawer()
   const [isCompareOpen, setIsCompareOpen] = useState(false)
   const [quantity, setQuantity] = useState(1)
 
-  const { cheapestVariant, cheapestPrice } = getProductPrice({
-    product,
-  })
-
-  const hasAnyPrice = cheapestPrice !== null && cheapestVariant !== null
-
-  const selectedVariant = hasAnyPrice
-    ? {
-        ...optionsAsKeymap(cheapestVariant.options ?? null),
-        ...allSearchParams,
-      }
-    : allSearchParams
-
-  const variantId =
-    product.variants?.find(({ options }: { options: any }) =>
-      options?.every((option: any) =>
-        selectedVariant[option.option?.title.toLowerCase() || ""]?.includes(
-          option.value
-        )
-      )
-    )?.id || ""
+  // Buybox: the winning offer for the selected variant sets the price shown,
+  // the seller and the offer that add-to-cart uses. Products are sold through
+  // offers, not the variant's base price.
+  const { hasAnyPrice, selectedVariant, variantId, variantOffers, winnerOffer } =
+    useBuyboxOffer(product, offers)
+  const seller = winnerOffer?.seller
 
   const { variantPrice } = getProductPrice({
     product,
     variantId,
   })
 
-  // Buybox: the winning offer for the selected variant sets the price shown and
-  // the offer that add-to-cart uses. Products are sold through offers, not the
-  // variant's base price.
-  const variantOffers = getVariantOffers(offers, variantId)
-  const winnerOffer = getBuyboxWinner(variantOffers)
   const otherOffersCount = Math.max(variantOffers.length - 1, 0)
 
   const offerAmount = winnerOffer ? getOfferAmount(winnerOffer) : null
