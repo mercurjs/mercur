@@ -50,25 +50,43 @@ export const processPaymentWorkflow = createWorkflow(
             filters: { id: input.data?.session_id },
         }).config({ name: "payment-session-query" })
 
-        const cartPaymentCollection = useQueryGraphStep({
-            entity: "cart_payment_collection",
-            fields: ["cart_id"],
-            filters: {
-                payment_collection_id:
-                    paymentSessionResult.data[0]?.payment_collection_id,
-            },
-        }).config({ name: "cart-payment-query" })
+        const sessionExists = transform(
+            { input, paymentSessionResult },
+            ({ input, paymentSessionResult }) =>
+                !!input.data?.session_id && paymentSessionResult.data.length > 0
+        )
 
-        // An undefined filter value matches every row, so a webhook action
-        // without a session id would otherwise resolve to an arbitrary cart.
+        // An undefined filter value matches every row, so the cart lookup only
+        // runs once the webhook's session is known to exist.
+        const cartPaymentCollection = when(
+            "query-cart-payment-collection",
+            { sessionExists },
+            ({ sessionExists }) => sessionExists
+        ).then(() => {
+            const { data } = useQueryGraphStep({
+                entity: "cart_payment_collection",
+                fields: ["cart_id"],
+                filters: transform(
+                    { paymentSessionResult },
+                    ({ paymentSessionResult }) => ({
+                        payment_collection_id:
+                            paymentSessionResult.data[0].payment_collection_id,
+                    })
+                ),
+            }).config({ name: "cart-payment-query" })
+
+            return data
+        })
+
+        const cartPaymentCollections = transform(
+            { cartPaymentCollection },
+            ({ cartPaymentCollection }) => cartPaymentCollection ?? []
+        )
+
         const cartId = transform(
-            { cartPaymentCollection, input },
-            ({ cartPaymentCollection, input }) => {
-                if (!input.data?.session_id) {
-                    return undefined
-                }
-                return cartPaymentCollection.data[0]?.cart_id
-            }
+            { cartPaymentCollections },
+            ({ cartPaymentCollections }): string | undefined =>
+                cartPaymentCollections[0]?.cart_id
         )
 
         const { data: order } = useQueryGraphStep({
@@ -90,9 +108,9 @@ export const processPaymentWorkflow = createWorkflow(
 
         // A partial capture leaves Medusa's payment without captured_at, so the
         // provider's confirmation of it would otherwise be recorded again.
-        when({ input, paymentData }, ({ input, paymentData }) => {
+        when({ input, paymentData, sessionExists }, ({ input, paymentData, sessionExists }) => {
             const payment = paymentData.data[0]
-            if (!input.data?.session_id || input.action !== PaymentActions.SUCCESSFUL || !payment) {
+            if (!sessionExists || !input.data || input.action !== PaymentActions.SUCCESSFUL || !payment) {
                 return false
             }
             const captured = (payment.captures ?? []).reduce(
@@ -114,9 +132,9 @@ export const processPaymentWorkflow = createWorkflow(
 
         // Captured with the provider but no payment record yet, meaning
         // authorize was never called — the autocapture flow.
-        when({ input, paymentData }, ({ input, paymentData }) => {
+        when({ input, paymentData, sessionExists }, ({ input, paymentData, sessionExists }) => {
             return (
-                !!input.data?.session_id &&
+                sessionExists &&
                 input.action === PaymentActions.SUCCESSFUL &&
                 !paymentData.data.length
             )
@@ -139,12 +157,12 @@ export const processPaymentWorkflow = createWorkflow(
         // No cart is linked to the payment, so nothing will authorize the
         // session later on our behalf.
         when(
-            { input, cartPaymentCollection },
-            ({ input, cartPaymentCollection }) => {
+            { input, cartPaymentCollections, sessionExists },
+            ({ input, cartPaymentCollections, sessionExists }) => {
                 return (
-                    !cartPaymentCollection.data.length &&
-                    input.action === PaymentActions.AUTHORIZED &&
-                    !!input.data?.session_id
+                    sessionExists &&
+                    !cartPaymentCollections.length &&
+                    input.action === PaymentActions.AUTHORIZED
                 )
             }
         ).then(() => {
@@ -158,14 +176,13 @@ export const processPaymentWorkflow = createWorkflow(
         // payment has now been authorized, so create the Payment record.
         when(
             "authorize-existing-order",
-            { input, paymentData, cartPaymentCollection, order },
-            ({ input, paymentData, cartPaymentCollection, order }) => {
+            { input, paymentData, cartId, order },
+            ({ input, paymentData, cartId, order }) => {
                 return (
+                    !!cartId &&
                     !!order &&
                     !paymentData.data.length &&
-                    !!cartPaymentCollection.data.length &&
-                    input.action === PaymentActions.AUTHORIZED &&
-                    !!input.data?.session_id
+                    input.action === PaymentActions.AUTHORIZED
                 )
             }
         ).then(() => {
@@ -183,19 +200,14 @@ export const processPaymentWorkflow = createWorkflow(
             releaseLockStep({ key: cartId })
         })
 
-        when(
-            { input, cartPaymentCollection, order },
-            ({ input, cartPaymentCollection, order }) => {
-                return (
-                    !!input.data?.session_id &&
-                    !!cartPaymentCollection.data.length &&
-                    !order
-                )
-            }
-        ).then(() => {
+        when({ cartId, order }, ({ cartId, order }) => {
+            return !!cartId && !order
+        }).then(() => {
             completeCartWithSplitOrdersWorkflow
                 .runAsStep({
-                    input: { cart_id: cartPaymentCollection.data[0].cart_id },
+                    input: transform({ cartId }, ({ cartId }) => ({
+                        cart_id: cartId!,
+                    })),
                 })
                 .config({
                     name: "complete-cart-with-split-orders",
