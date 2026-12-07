@@ -716,6 +716,24 @@
     "app": {
       "type": "object",
       "properties": {
+        "topbar": {
+          "type": "object",
+          "properties": {
+            "version": { "type": "string" },
+            "feedback": {
+              "type": "object",
+              "properties": {
+                "label": { "type": "string" },
+                "placeholder": { "type": "string" },
+                "submit": { "type": "string" },
+                "successToast": { "type": "string" },
+                "errorToast": { "type": "string" }
+              },
+              "required": ["label", "placeholder", "submit", "successToast", "errorToast"]
+            }
+          },
+          "required": ["version", "feedback"]
+        },
         "search": {
           "type": "object",
           "properties": {
@@ -1953,6 +1971,34 @@
             "duplicateRequestErrorToast",
             "attributes",
             "informationalAttributes"
+          ],
+          "additionalProperties": false
+        },
+        "changeRequest": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "requestedAt": {
+              "type": "string"
+            },
+            "noMessage": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "message",
+            "requestedAt",
+            "noMessage",
+            "hint"
           ],
           "additionalProperties": false
         },
@@ -3482,6 +3528,38 @@
               "properties": {},
               "required": [],
               "additionalProperties": false
+            },
+            "attributes": {
+              "type": "object",
+              "properties": {
+                "header": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "editHint": {
+                  "type": "string"
+                },
+                "addSuccessToast": {
+                  "type": "string"
+                },
+                "updateSuccessToast": {
+                  "type": "string"
+                },
+                "deleteSuccessToast": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "header",
+                "description",
+                "editHint",
+                "addSuccessToast",
+                "updateSuccessToast",
+                "deleteSuccessToast"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -3492,7 +3570,8 @@
             "tableItemAvailable",
             "tableItem_one",
             "tableItem_other",
-            "inventory"
+            "inventory",
+            "attributes"
           ],
           "additionalProperties": false
         },
@@ -3738,6 +3817,7 @@
         "bulkDelete",
         "list",
         "edit",
+        "changeRequest",
         "edits",
         "create",
         "export",
@@ -5197,6 +5277,15 @@
             },
             "store": {
               "type": "string"
+            },
+            "leadtime": {
+              "type": "string"
+            },
+            "leadtimeHint": {
+              "type": "string"
+            },
+            "storeDefault": {
+              "type": "string"
             }
           },
           "required": [
@@ -5223,7 +5312,10 @@
             "variantsCount_other",
             "manageInventory",
             "allowBackorders",
-            "store"
+            "store",
+            "leadtime",
+            "leadtimeHint",
+            "storeDefault"
           ],
           "additionalProperties": false
         },
@@ -5312,6 +5404,9 @@
             "shippingProfileRequired": {
               "type": "string"
             },
+            "defaultShippingProfileMissing": {
+              "type": "string"
+            },
             "duplicateSku": {
               "type": "string"
             },
@@ -5335,11 +5430,15 @@
             },
             "duplicateBatchEntry": {
               "type": "string"
+            },
+            "noCurrencies": {
+              "type": "string"
             }
           },
           "required": [
             "skuRequired",
             "shippingProfileRequired",
+            "defaultShippingProfileMissing",
             "duplicateSku",
             "duplicatePriceRule",
             "duplicateInventoryItem",
@@ -5347,9 +5446,13 @@
             "noPublishableRows",
             "priceRequired",
             "noPricedRows",
-            "duplicateBatchEntry"
+            "duplicateBatchEntry",
+            "noCurrencies"
           ],
           "additionalProperties": false
+        },
+        "regionPrices": {
+          "type": "string"
         }
       },
       "required": [
@@ -5369,7 +5472,8 @@
         "stockStatus",
         "empty",
         "filtered",
-        "validation"
+        "validation",
+        "regionPrices"
       ],
       "additionalProperties": false
     },
@@ -6492,6 +6596,12 @@
             "addItems": {
               "type": "string"
             },
+            "offerNoPriceTooltip": {
+              "type": "string"
+            },
+            "offerOutOfStockTooltip": {
+              "type": "string"
+            },
             "amountPaid": {
               "type": "string"
             },
@@ -6579,6 +6689,8 @@
             "currentItemsDescription",
             "addItemsDescription",
             "addItems",
+            "offerNoPriceTooltip",
+            "offerOutOfStockTooltip",
             "amountPaid",
             "newTotal",
             "differenceDue",
@@ -7487,6 +7599,9 @@
                 },
                 "noLocation": {
                   "type": "string"
+                },
+                "noInventoryLevelAtLocation": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -7494,7 +7609,8 @@
                 "wrongQuantity_other",
                 "noItems",
                 "noShippingOption",
-                "noLocation"
+                "noLocation",
+                "noInventoryLevelAtLocation"
               ],
               "additionalProperties": false
             },
@@ -12250,10 +12366,19 @@
         "noRecords": {
           "type": "string"
         },
+        "order": {
+          "type": "string"
+        },
+        "statusReason": {
+          "type": "string"
+        },
         "status": {
           "type": "object",
           "properties": {
             "pending": {
+              "type": "string"
+            },
+            "on_hold": {
               "type": "string"
             },
             "processing": {
@@ -12265,16 +12390,287 @@
             "failed": {
               "type": "string"
             },
-            "canceled": {
+            "aborted": {
               "type": "string"
             }
           },
           "required": [
             "pending",
+            "on_hold",
             "processing",
             "paid",
             "failed",
-            "canceled"
+            "aborted"
+          ],
+          "additionalProperties": false
+        },
+        "reversals": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "refund": {
+              "type": "string"
+            },
+            "noRecordsTitle": {
+              "type": "string"
+            },
+            "noRecordsMessage": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "header",
+            "refund",
+            "noRecordsTitle",
+            "noRecordsMessage"
+          ],
+          "additionalProperties": false
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "string"
+            },
+            "notEnabled": {
+              "type": "string"
+            },
+            "linkReady": {
+              "type": "string"
+            },
+            "onboardingPanel": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "description"
+              ],
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "payouts": {
+                  "type": "string"
+                },
+                "kycStatus": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "payouts",
+                "kycStatus"
+              ],
+              "additionalProperties": false
+            },
+            "actions": {
+              "type": "object",
+              "properties": {
+                "continueOnboarding": {
+                  "type": "string"
+                },
+                "openDashboard": {
+                  "type": "string"
+                },
+                "refreshLink": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "continueOnboarding",
+                "openDashboard",
+                "refreshLink"
+              ],
+              "additionalProperties": false
+            },
+            "status": {
+              "type": "object",
+              "properties": {
+                "pending": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "string"
+                },
+                "restricted": {
+                  "type": "string"
+                },
+                "rejected": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pending",
+                "active",
+                "restricted",
+                "rejected"
+              ],
+              "additionalProperties": false
+            },
+            "kyc": {
+              "type": "object",
+              "properties": {
+                "pending_submission": {
+                  "type": "string"
+                },
+                "pending_approval": {
+                  "type": "string"
+                },
+                "approved": {
+                  "type": "string"
+                },
+                "refused": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pending_submission",
+                "pending_approval",
+                "approved",
+                "refused"
+              ],
+              "additionalProperties": false
+            },
+            "disabled": {
+              "type": "object",
+              "properties": {
+                "pastDue": {
+                  "type": "string"
+                },
+                "pendingVerification": {
+                  "type": "string"
+                },
+                "requirements": {
+                  "type": "string"
+                },
+                "rejected": {
+                  "type": "string"
+                },
+                "underReview": {
+                  "type": "string"
+                },
+                "other": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pastDue",
+                "pendingVerification",
+                "requirements",
+                "rejected",
+                "underReview",
+                "other"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "header",
+            "empty",
+            "enabled",
+            "notEnabled",
+            "linkReady",
+            "onboardingPanel",
+            "fields",
+            "actions",
+            "status",
+            "kyc",
+            "disabled"
+          ],
+          "additionalProperties": false
+        },
+        "references": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "header",
+            "empty"
+          ],
+          "additionalProperties": false
+        },
+        "statusReasons": {
+          "type": "object",
+          "properties": {
+            "account_not_ready": {
+              "type": "string"
+            },
+            "account_payouts_disabled": {
+              "type": "string"
+            },
+            "order_not_ready": {
+              "type": "string"
+            },
+            "order_aborted": {
+              "type": "string"
+            },
+            "payment_not_ready": {
+              "type": "string"
+            },
+            "payment_failed": {
+              "type": "string"
+            },
+            "payment_canceled": {
+              "type": "string"
+            },
+            "payment_refunded": {
+              "type": "string"
+            },
+            "payout_not_ready": {
+              "type": "string"
+            },
+            "refund_aborted": {
+              "type": "string"
+            },
+            "refund_absorbed": {
+              "type": "string"
+            },
+            "invalid_amount": {
+              "type": "string"
+            },
+            "provider_error": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "account_not_ready",
+            "account_payouts_disabled",
+            "order_not_ready",
+            "order_aborted",
+            "payment_not_ready",
+            "payment_failed",
+            "payment_canceled",
+            "payment_refunded",
+            "payout_not_ready",
+            "refund_aborted",
+            "refund_absorbed",
+            "invalid_amount",
+            "provider_error",
+            "other"
           ],
           "additionalProperties": false
         }
@@ -12283,7 +12679,13 @@
         "domain",
         "payout",
         "noRecords",
-        "status"
+        "order",
+        "statusReason",
+        "status",
+        "reversals",
+        "account",
+        "references",
+        "statusReasons"
       ],
       "additionalProperties": false
     },
@@ -13449,6 +13851,38 @@
             "updatedTaxInclusivitySuccessfully"
           ],
           "additionalProperties": false
+        },
+        "leadtime": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "marketplaceDefault": {
+              "type": "string"
+            },
+            "days_one": {
+              "type": "string"
+            },
+            "days_other": {
+              "type": "string"
+            },
+            "invalid": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "hint",
+            "marketplaceDefault",
+            "days_one",
+            "days_other",
+            "invalid"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -13489,7 +13923,8 @@
         "paymentDetails",
         "professionalDetails",
         "timeOff",
-        "toast"
+        "toast",
+        "leadtime"
       ],
       "additionalProperties": false
     },
@@ -16696,6 +17131,12 @@
         "variant": {
           "type": "string"
         },
+        "offer": {
+          "type": "string"
+        },
+        "variantTitle": {
+          "type": "string"
+        },
         "id": {
           "type": "string"
         },
@@ -16959,6 +17400,8 @@
         "location",
         "quantity",
         "variant",
+        "offer",
+        "variantTitle",
         "id",
         "parent",
         "minSubtotal",
@@ -17196,6 +17639,12 @@
             },
             "filterable": {
               "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "scopeHint": {
+              "type": "string"
             }
           },
           "required": [
@@ -17205,7 +17654,9 @@
             "type",
             "values",
             "variantAxis",
-            "filterable"
+            "filterable",
+            "scope",
+            "scopeHint"
           ],
           "additionalProperties": false
         },
@@ -17236,11 +17687,45 @@
             "text_area"
           ],
           "additionalProperties": false
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "product": {
+              "type": "string"
+            },
+            "variant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "product",
+            "variant"
+          ],
+          "additionalProperties": false
+        },
+        "scopeDescription": {
+          "type": "object",
+          "properties": {
+            "product": {
+              "type": "string"
+            },
+            "variant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "product",
+            "variant"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
         "fields",
-        "type"
+        "type",
+        "scope",
+        "scopeDescription"
       ],
       "additionalProperties": false
     },

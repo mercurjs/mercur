@@ -19,6 +19,27 @@ export enum AttributeType {
   UNIT = "unit",
   TOGGLE = "toggle",
   TEXT = "text",
+  DATE = "date",
+}
+
+/**
+ * The level an attribute is set on. `product` attributes (including every
+ * variant axis) are attached to the master product; `variant` attributes carry
+ * a value per product variant.
+ */
+export enum AttributeScope {
+  PRODUCT = "product",
+  VARIANT = "variant",
+}
+
+/**
+ * Format rule for the free-form value of a `text` or `unit` attribute.
+ * `pattern` is a JavaScript regular expression the whole value must match;
+ * `message` replaces the default error when it does not.
+ */
+export interface ProductAttributeValidation {
+  pattern?: string | null
+  message?: string | null
 }
 
 /**
@@ -48,6 +69,9 @@ export enum ProductChangeActionType {
   ATTRIBUTE_ADD = "ATTRIBUTE_ADD",
   ATTRIBUTE_REMOVE = "ATTRIBUTE_REMOVE",
   ATTRIBUTE_UPDATE = "ATTRIBUTE_UPDATE",
+  VARIANT_ATTRIBUTE_ADD = "VARIANT_ATTRIBUTE_ADD",
+  VARIANT_ATTRIBUTE_REMOVE = "VARIANT_ATTRIBUTE_REMOVE",
+  VARIANT_ATTRIBUTE_UPDATE = "VARIANT_ATTRIBUTE_UPDATE",
   PRODUCT_ADD = "PRODUCT_ADD",
   PRODUCT_DELETE = "PRODUCT_DELETE",
   /**
@@ -84,8 +108,10 @@ export interface ProductAttributeDTO {
   name: string
   description: string | null
   type: AttributeType
+  scope: AttributeScope
   is_required: boolean
   is_filterable: boolean
+  is_internal: boolean
   is_variant_axis: boolean
   rank: number
   is_active: boolean
@@ -99,6 +125,7 @@ export interface ProductAttributeDTO {
    */
   product_id?: string | null
   product_option_id: string | null
+  validation: ProductAttributeValidation | null
   metadata: Record<string, unknown> | null
   values?: ProductAttributeValueDTO[]
   /**
@@ -131,8 +158,10 @@ export interface WrappedProductAttributeDTO {
   name?: string
   handle?: string | null
   type?: AttributeType
+  scope?: AttributeScope
   is_variant_axis?: boolean
   is_required?: boolean
+  is_internal?: boolean
   rank?: number
   /**
    * `true` when this is a product-scoped (inline) attribute — one created on
@@ -177,11 +206,20 @@ export interface ProductChangeDTO {
   declined_reason: string | null
   canceled_by: string | null
   canceled_at: string | Date | null
+  requires_action_by?: string | null
+  requires_action_at?: string | Date | null
+  requires_action_reason?: string | null
   metadata: Record<string, unknown> | null
   actions?: ProductChangeActionDTO[]
   created_at: string | Date
   updated_at: string | Date
   deleted_at: string | Date | null
+}
+
+export interface ProductChangeRequestDTO {
+  id: string
+  message: string | null
+  requested_at: string | Date
 }
 
 // --- Mercur-extended DTOs (Omit + intersection over upstream) ---
@@ -217,4 +255,5 @@ export type ProductDTO = UpstreamProductDTO & {
   attributes?: ProductAttributeDTO[]
   sellers?: SellerDTO[]
   changes?: ProductChangeDTO[]
+  change_request?: ProductChangeRequestDTO | null
 }

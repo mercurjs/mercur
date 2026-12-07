@@ -180,6 +180,16 @@
     "in": "In"
   },
   "app": {
+    "topbar": {
+      "version": "v{{version}}",
+      "feedback": {
+        "label": "Feedback",
+        "placeholder": "Type your feedback here...",
+        "submit": "Submit",
+        "successToast": "Thanks for your feedback",
+        "errorToast": "Your feedback could not be sent. Please try again."
+      }
+    },
     "search": {
       "label": "Search",
       "title": "Search",
@@ -481,6 +491,13 @@
         "header": "Product Information",
         "description": "Attributes used for informational purposes"
       }
+    },
+    "changeRequest": {
+      "title": "Changes requested",
+      "message": "Message",
+      "requestedAt": "Requested",
+      "noMessage": "The marketplace asked for changes without leaving a message.",
+      "hint": "Update the product to send it back for review."
     },
     "edits": {
       "panel": {
@@ -861,7 +878,15 @@
       "tableItemAvailable": "{{availableCount}} available",
       "tableItem_one": "{{availableCount}} available at {{locationCount}} location",
       "tableItem_other": "{{availableCount}} available at {{locationCount}} locations",
-      "inventory": {}
+      "inventory": {},
+      "attributes": {
+        "header": "Variant attributes",
+        "description": "Attributes that describe this variant only",
+        "editHint": "Update the value of this attribute on the variant.",
+        "addSuccessToast": "Variant attributes added successfully.",
+        "updateSuccessToast": "Variant attribute updated successfully.",
+        "deleteSuccessToast": "Variant attribute removed successfully."
+      }
     },
     "options": {
       "header": "Options",
@@ -1272,7 +1297,10 @@
       "variantsCount_other": "{{count}} variants",
       "manageInventory": "Manage inventory",
       "allowBackorders": "Allow backorders",
-      "store": "Store"
+      "store": "Store",
+      "leadtime": "Lead time",
+      "leadtimeHint": "Business days you need before you ship this offer. Leave empty to use your store default.",
+      "storeDefault": "Store default"
     },
     "status": {
       "published": "Published",
@@ -1296,6 +1324,7 @@
     "validation": {
       "skuRequired": "SKU is required to publish this row.",
       "shippingProfileRequired": "Select a shipping profile to publish this row.",
+      "defaultShippingProfileMissing": "No default shipping profile is available for this store. Contact the marketplace operator.",
       "duplicateSku": "Another row in this submission already uses this SKU.",
       "duplicatePriceRule": "Another price row already has this combination of currency, region, customer group, and quantity bounds.",
       "duplicateInventoryItem": "This inventory item is already attached.",
@@ -1303,8 +1332,10 @@
       "noPublishableRows": "Add a SKU, enable a stock location, or set a price to publish.",
       "priceRequired": "Enter a price to publish this row, or clear its stock and shipping profile to skip it.",
       "noPricedRows": "Enter a price for at least one variant. Variants without a price are skipped.",
-      "duplicateBatchEntry": "An inventory item can only appear in one bucket (create, update, or delete)."
-    }
+      "duplicateBatchEntry": "An inventory item can only appear in one bucket (create, update, or delete).",
+      "noCurrencies": "No regions are assigned to your store yet, so no currencies are available for pricing."
+    },
+    "regionPrices": "Region prices"
   },
   "giftCards": {
     "domain": "Gift Cards",
@@ -1590,6 +1621,8 @@
       "currentItemsDescription": "Adjust item quantity or remove.",
       "addItemsDescription": "You can add new items to the order.",
       "addItems": "Add items",
+      "offerNoPriceTooltip": "This offer has no {{currency}} price",
+      "offerOutOfStockTooltip": "This offer is out of stock",
       "amountPaid": "Amount paid",
       "newTotal": "New total",
       "differenceDue": "Estimated difference",
@@ -1893,7 +1926,8 @@
         "noItems": "There are no items to fulfill.",
         "exceedsReservedQuantity": "The quantity you want to fulfill exceeds the reserved quantity for items. Please review your fulfillment.",
         "noShippingOption": "Shipping option is required",
-        "noLocation": "Location is required"
+        "noLocation": "Location is required",
+        "noInventoryLevelAtLocation": "Some items have no inventory level at the selected location. Choose a location that stocks them or add an inventory level first."
       },
       "status": {
         "notFulfilled": "Not fulfilled",
@@ -3063,12 +3097,81 @@
     "domain": "Payouts",
     "payout": "Payout",
     "noRecords": "No payouts found",
+    "order": "Order",
+    "statusReason": "Reason",
     "status": {
       "pending": "Pending",
+      "on_hold": "On hold",
       "processing": "Processing",
       "paid": "Paid",
       "failed": "Failed",
-      "canceled": "Canceled"
+      "aborted": "Aborted"
+    },
+    "reversals": {
+      "header": "Reversals",
+      "refund": "Refund",
+      "noRecordsTitle": "No reversals",
+      "noRecordsMessage": "Refunds on this order have not taken anything back from your payout."
+    },
+    "account": {
+      "header": "Payout account",
+      "empty": "Your payout account is being set up. It appears here once the payout provider has created it.",
+      "enabled": "Enabled",
+      "notEnabled": "Not enabled yet",
+      "linkReady": "A new onboarding link is ready.",
+      "onboardingPanel": {
+        "title": "Onboarding in progress",
+        "description": "Finish setting up your payout details to start getting paid."
+      },
+      "fields": {
+        "payouts": "Payouts",
+        "kycStatus": "KYC status"
+      },
+      "actions": {
+        "continueOnboarding": "Continue onboarding",
+        "openDashboard": "Manage payout details",
+        "refreshLink": "Refresh onboarding link"
+      },
+      "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "restricted": "Restricted",
+        "rejected": "Rejected"
+      },
+      "kyc": {
+        "pending_submission": "Pending submission",
+        "pending_approval": "Pending approval",
+        "approved": "Approved",
+        "refused": "Refused"
+      },
+      "disabled": {
+        "pastDue": "Payouts are paused: the payout provider is waiting for overdue information.",
+        "pendingVerification": "Payouts are paused while the payout provider verifies your information.",
+        "requirements": "Payouts are paused until you finish onboarding with the payout provider.",
+        "rejected": "The payout provider rejected this account. Contact the marketplace.",
+        "underReview": "The payout provider is reviewing your account. Payouts are paused until the review ends.",
+        "other": "The payout provider has paused payouts for this account."
+      }
+    },
+    "references": {
+      "header": "References",
+      "empty": "This payout is not linked to an order."
+    },
+    "statusReasons": {
+      "account_not_ready": "Your payout account cannot receive payouts yet.",
+      "account_payouts_disabled": "Payouts are disabled on your payout account.",
+      "order_not_ready": "The order is not fulfilled yet.",
+      "order_aborted": "The order was canceled.",
+      "payment_not_ready": "The order's payment is not captured yet.",
+      "payment_failed": "The order's payment failed.",
+      "payment_canceled": "The order's payment was canceled.",
+      "payment_refunded": "The order's payment was refunded in full.",
+      "payout_not_ready": "The payout for this order has not been sent yet.",
+      "refund_aborted": "The refund was canceled.",
+      "refund_absorbed": "The refund was deducted before the payout was sent.",
+      "invalid_amount": "The amount to pay out is not valid.",
+      "provider_error": "The payout provider returned an error.",
+      "other": "This payout needs attention."
     }
   },
   "reviews": {
@@ -3403,6 +3506,14 @@
       "currenciesRemoved": "Removed currencies from the store successfully",
       "localesRemoved": "Removed locales from the store successfully",
       "updatedTaxInclusivitySuccessfully": "Tax inclusive pricing updated successfully"
+    },
+    "leadtime": {
+      "label": "Default lead time",
+      "hint": "Business days you need before you ship an order. Offers without their own lead time use it. Leave empty to use the marketplace default.",
+      "marketplaceDefault": "Marketplace default",
+      "days_one": "{{count}} business day",
+      "days_other": "{{count}} business days",
+      "invalid": "Enter a whole number of days"
     }
   },
   "regions": {
@@ -4224,6 +4335,8 @@
     "location": "Location",
     "quantity": "Quantity",
     "variant": "Variant",
+    "offer": "Offer",
+    "variantTitle": "Variant Title",
     "id": "ID",
     "parent": "Parent",
     "minSubtotal": "Min. Subtotal",
@@ -4326,14 +4439,25 @@
       "type": "Type",
       "values": "Values",
       "variantAxis": "Use for Variants",
-      "filterable": "Filterable"
+      "filterable": "Filterable",
+      "scope": "Level",
+      "scopeHint": "Product-level attributes describe the whole product. Variant-level attributes hold one value per variant."
     },
     "type": {
       "select": "Single Select",
       "multivalue": "Multi Select",
       "unit": "Unit",
       "toggle": "Toggle",
-      "text_area": "Text Area"
+      "text_area": "Text Area",
+      "date": "Date"
+    },
+    "scope": {
+      "product": "Product",
+      "variant": "Variant"
+    },
+    "scopeDescription": {
+      "product": "One value for the whole product. Variant axes always live here.",
+      "variant": "A separate value on each variant, like battery capacity or finish."
     }
   },
   "permissions": {

@@ -2,29 +2,32 @@ import {
   MedusaResponse,
   MedusaStoreRequest,
 } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import {
+  type EnrichableOffer,
+  type LeadtimeOffer,
   splitComputedOfferFields,
   wrapOffersWithCalculatedPrices,
+  wrapOffersWithEffectiveLeadtime,
   wrapOffersWithInventoryQuantityForSalesChannel,
   wrapOffersWithTaxPrices,
 } from "./helpers"
 import { StoreGetOffersParamsType } from "./validators"
+import { getStoreOfferVisibility, listOffers } from "../../utils/list-offers"
 
 export const GET = async (
   req: MedusaStoreRequest<StoreGetOffersParamsType>,
   res: MedusaResponse
 ) => {
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-
-  const { fields, withCalculatedPrice, withInventoryQuantity } =
+  const { fields, withCalculatedPrice, withInventoryQuantity, withEffectiveLeadtime } =
     splitComputedOfferFields(req.queryConfig.fields)
 
-  const { data: offers, metadata } = await query.graph({
-    entity: "offer",
-    fields: fields,
+  const { offers, count, estimate_count, offset, limit } = await listOffers<
+    EnrichableOffer & LeadtimeOffer
+  >(req.scope, {
+    fields,
     filters: req.filterableFields,
+    visibility: getStoreOfferVisibility(req.scope),
     pagination: req.queryConfig.pagination,
   })
 
@@ -40,10 +43,15 @@ export const GET = async (
     await wrapOffersWithInventoryQuantityForSalesChannel(req, offers)
   }
 
+  if (withEffectiveLeadtime) {
+    await wrapOffersWithEffectiveLeadtime(req, offers)
+  }
+
   res.json({
     offers,
-    count: metadata?.count ?? 0,
-    offset: metadata?.skip ?? 0,
-    limit: metadata?.take ?? 0,
+    count,
+    ...(estimate_count !== undefined ? { estimate_count } : {}),
+    offset,
+    limit,
   })
 }

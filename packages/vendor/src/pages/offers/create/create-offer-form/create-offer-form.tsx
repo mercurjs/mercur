@@ -1,5 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useCan } from "@mercurjs/dashboard-shared";
+import {
+  buildScopedAdditionalData,
+  useBuiltInFieldDefaults,
+  useCan,
+  useExtension,
+} from "@mercurjs/dashboard-shared";
 import { Button, toast } from "@medusajs/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -11,17 +16,36 @@ import { useOfferConditions } from "../../../../hooks/api/offer-conditions";
 import { useBulkCreateOffers } from "../../../../hooks/api/offers";
 import { castNumber } from "../../../../lib/cast-number";
 import { useProducts } from "../../../../hooks/api/products";
-import { useCurrentSeller } from "../../../../hooks/api/sellers";
 import { useStockLocations } from "../../../../hooks/api/stock-locations";
+import { useSellerCurrencies } from "../../common/use-seller-currencies";
 import { CreateOfferCatalogueTab } from "./create-offer-catalogue";
 import { CreateOfferStockLevelsAndPricesTab } from "./create-offer-stock-levels-and-prices";
 import {
+  buildCreateOfferSchema,
   CreateOfferFormValues,
-  CreateOfferSchema,
+  GRID_COLUMN_IDS,
   OfferVariantRow,
   variantRowHasPartialInput,
   variantRowHasPrice,
 } from "./schema";
+
+const GRID_ZONE = "create";
+const GRID_TAB = "stockLevelsAndPrices";
+const GRID_SCOPE = {
+  model: "offer",
+  zone: GRID_ZONE,
+  tab: GRID_TAB,
+  exactTab: true,
+};
+const SEEDED_COLUMN_IDS = ["shipping_profile", "condition", "leadtime_to_ship"];
+
+const asString = (value: unknown) =>
+  typeof value === "string" ? value : undefined;
+
+const asLeadtime = (value: unknown): number | "" =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? value
+    : "";
 
 const DEFAULTS: CreateOfferFormValues = {
   selected_product_ids: [],
@@ -65,13 +89,46 @@ export const CreateOfferForm = () => {
   const { t } = useTranslation();
   const { handleSuccess } = useRouteModal();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const extension = useExtension();
+  const rowAdditionalData = useMemo(
+    () =>
+      buildScopedAdditionalData(extension, {
+        model: "offer",
+        zone: GRID_ZONE,
+        tabs: [GRID_TAB],
+        exactTab: true,
+        builtInFieldIds: GRID_COLUMN_IDS,
+      }),
+    [extension],
+  );
+  const schema = useMemo(
+    () => buildCreateOfferSchema(rowAdditionalData.schema),
+    [rowAdditionalData],
+  );
+  const rowAdditionalDataDefaults = rowAdditionalData.defaults;
+  const columnDefaults = useBuiltInFieldDefaults(GRID_SCOPE, SEEDED_COLUMN_IDS);
+  const defaultShippingProfileId = asString(
+    columnDefaults.values.shipping_profile,
+  );
+  const defaultLeadtime = asLeadtime(columnDefaults.values.leadtime_to_ship);
+  const shippingProfileHidden = !!columnDefaults.hidden.shipping_profile;
+  const stockOverride = extension.getFormFieldOverride(
+    GRID_SCOPE.model,
+    GRID_ZONE,
+    "stock_locations",
+    GRID_TAB,
+    true,
+  );
+  const stockHidden =
+    stockOverride.overridden &&
+    (!stockOverride.field || !!stockOverride.field.hidden);
   const form = useForm<CreateOfferFormValues>({
     defaultValues: DEFAULTS,
-    resolver: zodResolver(CreateOfferSchema),
+    resolver: zodResolver(schema),
   });
 
   const { mutateAsync: bulkCreateOffers } = useBulkCreateOffers();
-  const { currency_code } = useCurrentSeller();
+  const { currencies, regions } = useSellerCurrencies();
   const canViewLocations = useCan("stock_locations");
   const { stock_locations } = useStockLocations(
     { limit: 100 },
@@ -79,13 +136,17 @@ export const CreateOfferForm = () => {
   );
 
   const { offer_conditions } = useOfferConditions();
-  const defaultConditionId = offer_conditions?.[0]?.id ?? "";
+  const defaultConditionId =
+    asString(columnDefaults.values.condition) ??
+    offer_conditions?.[0]?.id ??
+    "";
 
   const locationIds = (stock_locations ?? []).map((l) => l.id);
 
   const selectedProductIds = form.watch("selected_product_ids") ?? [];
   const selectedProductIdsKey = selectedProductIds.join(",");
   const locationsKey = locationIds.join(",");
+  const currenciesKey = currencies.join(",");
 
   // Fetch the selected products with their variants — the stock & prices
   // tab fans each product out to one row per variant (SPEC-009).
@@ -104,9 +165,9 @@ export const CreateOfferForm = () => {
   useEffect(() => {
     const locIds = locationsKey ? locationsKey.split(",") : [];
 
-    const emptyPrices: Record<string, number | ""> = currency_code
-      ? { [currency_code]: "" }
-      : {};
+    const emptyPrices: Record<string, number | ""> = Object.fromEntries(
+      (currenciesKey ? currenciesKey.split(",") : []).map((code) => [code, ""]),
+    );
     const emptyInventory = locIds.reduce<
       Record<
         string,
@@ -131,7 +192,13 @@ export const CreateOfferForm = () => {
           // didn't know about (e.g. store data arrived after build).
           next.push({
             ...previous,
+            shipping_profile_id:
+              previous.shipping_profile_id || defaultShippingProfileId || "",
             condition_id: previous.condition_id || defaultConditionId,
+            leadtime_to_ship:
+              previous.leadtime_to_ship === ""
+                ? defaultLeadtime
+                : previous.leadtime_to_ship,
             prices: { ...emptyPrices, ...(previous.prices ?? {}) },
             inventory: { ...emptyInventory, ...(previous.inventory ?? {}) },
           });
@@ -145,10 +212,13 @@ export const CreateOfferForm = () => {
           product_thumbnail: product.thumbnail ?? null,
           variant_sku: variant.sku ?? null,
           sku: variant.sku ?? "",
-          shipping_profile_id: "",
+          shipping_profile_id: defaultShippingProfileId ?? "",
           condition_id: defaultConditionId,
+          leadtime_to_ship: defaultLeadtime,
           prices: { ...emptyPrices },
+          region_prices: {},
           inventory: { ...emptyInventory },
+          additional_data: { ...rowAdditionalDataDefaults },
         });
       }
     }
@@ -160,9 +230,12 @@ export const CreateOfferForm = () => {
   }, [
     selectedProductIdsKey,
     fetchedProducts,
-    currency_code,
+    currenciesKey,
     locationsKey,
     defaultConditionId,
+    defaultShippingProfileId,
+    defaultLeadtime,
+    rowAdditionalDataDefaults,
     form,
   ]);
 
@@ -173,20 +246,22 @@ export const CreateOfferForm = () => {
       return;
     }
 
-    if (!currency_code) {
+    if (!currencies.length) {
+      toast.error(t("offers.validation.noCurrencies"));
       return;
     }
 
     let hasValidationError = false;
+    let missingHiddenShippingProfile = false;
     const skuSeen = new Map<string, number>();
     const rows: { row: OfferVariantRow; index: number; sku: string }[] = [];
 
     for (let i = 0; i < variants.length; i++) {
       const row = variants[i];
 
-      if (!variantRowHasPrice(row, currency_code)) {
-        if (variantRowHasPartialInput(row)) {
-          form.setError(`variants.${i}.prices.${currency_code}`, {
+      if (!variantRowHasPrice(row, currencies)) {
+        if (variantRowHasPartialInput(row, defaultShippingProfileId)) {
+          form.setError(`variants.${i}.prices.${currencies[0]}`, {
             type: "manual",
             message: t("offers.validation.priceRequired"),
           });
@@ -213,16 +288,23 @@ export const CreateOfferForm = () => {
       }
 
       if (!row.shipping_profile_id) {
-        form.setError(`variants.${i}.shipping_profile_id`, {
-          type: "manual",
-          message: t("offers.validation.shippingProfileRequired"),
-        });
+        if (shippingProfileHidden) {
+          missingHiddenShippingProfile = true;
+        } else {
+          form.setError(`variants.${i}.shipping_profile_id`, {
+            type: "manual",
+            message: t("offers.validation.shippingProfileRequired"),
+          });
+        }
         hasValidationError = true;
       }
 
       rows.push({ row, index: i, sku });
     }
 
+    if (missingHiddenShippingProfile) {
+      toast.error(t("offers.validation.defaultShippingProfileMissing"));
+    }
     if (hasValidationError) return;
 
     if (rows.length === 0) {
@@ -233,15 +315,30 @@ export const CreateOfferForm = () => {
     setIsSubmitting(true);
 
     const payloadOffers = rows.map(({ row, sku }) => {
-      const prices = [
-        {
-          amount: numericOrZero(row.prices?.[currency_code]),
-          currency_code,
-        },
-      ];
+      const prices: {
+        amount: number;
+        currency_code: string;
+        rules?: Record<string, string>;
+      }[] = [];
+      for (const code of currencies) {
+        const value = row.prices?.[code];
+        if (value === "" || value === null || value === undefined) continue;
+        prices.push({ amount: numericOrZero(value), currency_code: code });
+      }
+      for (const region of regions) {
+        const value = row.region_prices?.[region.id];
+        if (value === "" || value === null || value === undefined) continue;
+        prices.push({
+          amount: numericOrZero(value),
+          currency_code: region.currency_code,
+          rules: { region_id: region.id },
+        });
+      }
 
       const stock_levels: { location_id: string; stocked_quantity: number }[] = [];
-      for (const [locationId, level] of Object.entries(row.inventory ?? {})) {
+      for (const [locationId, level] of Object.entries(
+        stockHidden ? {} : (row.inventory ?? {}),
+      )) {
         if (!level?.checked) continue;
         stock_levels.push({
           location_id: locationId,
@@ -254,13 +351,20 @@ export const CreateOfferForm = () => {
         variant_id: row.variant_id,
         shipping_profile_id: row.shipping_profile_id,
         ...(row.condition_id ? { condition_id: row.condition_id } : {}),
+        ...(row.leadtime_to_ship !== "" && row.leadtime_to_ship !== undefined
+          ? { leadtime_to_ship: Number(row.leadtime_to_ship) }
+          : {}),
+        ...(stockHidden ? { manage_inventory: false } : {}),
         prices,
         inventory_items: [
           {
             title: row.variant_title,
-            stock_levels,
+            ...(stockHidden ? {} : { stock_levels }),
           },
         ],
+        ...(row.additional_data && Object.keys(row.additional_data).length
+          ? { additional_data: row.additional_data }
+          : {}),
       };
     });
 
@@ -310,6 +414,7 @@ export const CreateOfferForm = () => {
               variant="primary"
               size="small"
               isLoading={isLoading}
+              disabled={columnDefaults.isLoading}
               data-testid="offer-create-publish"
             >
               {t("offers.create.publish")}

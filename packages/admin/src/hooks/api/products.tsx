@@ -3,6 +3,7 @@ import {
   HttpTypes,
   ProductAttributeBatchInput,
   ProductChangeDTO,
+  VariantAttributeBatchInput,
 } from "@mercurjs/types";
 import {
   QueryKey,
@@ -159,6 +160,9 @@ export const useDeleteProduct = (
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.lists() });
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.detail(id) });
+      queryClient.invalidateQueries({
+        queryKey: productChangeQueryKeys.lists(),
+      });
 
       options?.onSuccess?.(data, variables, context);
     },
@@ -202,6 +206,9 @@ export const useConfirmProduct = (
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.lists() });
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.detail(id) });
+      queryClient.invalidateQueries({
+        queryKey: productChangeQueryKeys.lists(),
+      });
 
       options?.onSuccess?.(data, variables, context);
     },
@@ -223,6 +230,9 @@ export const useRejectProduct = (
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.lists() });
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.detail(id) });
+      queryClient.invalidateQueries({
+        queryKey: productChangeQueryKeys.lists(),
+      });
 
       options?.onSuccess?.(data, variables, context);
     },
@@ -244,6 +254,9 @@ export const useRequestProductChanges = (
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.lists() });
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.detail(id) });
+      queryClient.invalidateQueries({
+        queryKey: productChangeQueryKeys.lists(),
+      });
 
       options?.onSuccess?.(data, variables, context);
     },
@@ -290,6 +303,9 @@ export const useConfirmProductChange = (
         queryKey: productChangeQueryKeys.detail(productId),
       });
       queryClient.invalidateQueries({
+        queryKey: productChangeQueryKeys.lists(),
+      });
+      queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
       });
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.lists() });
@@ -318,6 +334,9 @@ export const useCancelProductChange = (
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: productChangeQueryKeys.detail(productId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: productChangeQueryKeys.lists(),
       });
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
@@ -541,6 +560,42 @@ export const useRemoveAttributeFromProduct = (
       queryClient.invalidateQueries({
         queryKey: scopedProductAttributesQueryKeys.lists(),
       });
+      queryClient.invalidateQueries({
+        queryKey: productsQueryKeys.detail(productId),
+      });
+      options?.onSuccess?.(data, variables, context);
+    },
+    ...options,
+  });
+};
+
+/** Applies `add` / `remove` / `update` to one variant's attributes. */
+export type VariantAttributeBatchPayload = Omit<
+  VariantAttributeBatchInput,
+  "product_id" | "variant_id"
+>;
+
+export const useBatchVariantAttributes = (
+  productId: string,
+  variantId: string,
+  options?: UseMutationOptions<
+    HttpTypes.AdminProductVariantResponse,
+    ClientError,
+    VariantAttributeBatchPayload
+  >,
+) => {
+  return useMutation({
+    mutationFn: (payload) =>
+      sdk.admin.products.$id.variants.$variantId.attributes.batch.mutate({
+        $id: productId,
+        $variantId: variantId,
+        ...payload,
+      }) as Promise<HttpTypes.AdminProductVariantResponse>,
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({
+        queryKey: variantsQueryKeys.detail(variantId),
+      });
+      queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() });
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
       });

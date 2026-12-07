@@ -70,6 +70,7 @@ import {
   getNestedMenuItems,
 } from "../../../utils/routes";
 import { canReachRoute } from "../../../lib/permissions/can-reach-route";
+import { useFeatureFlag } from "../../../providers/feature-flag-provider";
 
 export const MainLayout = () => {
   return (
@@ -144,6 +145,7 @@ const useSidebarRoutes = () => {
       icon: item.icon ? <item.icon /> : undefined,
       translationNs: item.translationNs,
       group: item.group,
+      type: "extension" as const,
       items: addNestedItems(item.path, visibleMenuItems),
     }));
 
@@ -317,7 +319,7 @@ const Header = () => {
         <DropdownMenu.Trigger
           disabled={!isLoaded}
           className={clx(
-            "grid w-full grid-cols-[24px_1fr_15px] items-center gap-x-3 rounded-md bg-ui-bg-subtle p-0.5 pe-2 outline-none transition-fg",
+            "grid w-full grid-cols-[24px_1fr_15px] items-center gap-x-3 rounded-md bg-ui-bg-subtle p-0.5 pe-2 outline-hidden transition-fg",
             "hover:bg-ui-bg-subtle-hover",
             "data-[state=open]:bg-ui-bg-subtle-hover",
             "focus-visible:shadow-borders-focus",
@@ -414,6 +416,7 @@ const Header = () => {
 
 const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
   const { t } = useTranslation();
+  const requestsEnabled = useFeatureFlag("product_request");
 
   return [
     {
@@ -433,6 +436,9 @@ const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
       label: t("products.domain"),
       to: "/products",
       items: [
+        ...(requestsEnabled
+          ? [{ label: t("products.requests.domain"), to: "/products/requests" }]
+          : []),
         {
           label: t("offers.domain"),
           to: "/offers",
@@ -505,6 +511,12 @@ const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
       icon: <CreditCardRefresh />,
       label: t("payouts.domain"),
       to: "/payouts",
+      items: [
+        {
+          label: t("payoutAccounts.domain"),
+          to: "/payout-accounts",
+        },
+      ],
     },
   ];
 };
@@ -518,7 +530,7 @@ const Searchbar = () => {
       <button
         onClick={toggleSearch}
         className={clx(
-          "flex w-full items-center gap-x-2.5 rounded-md bg-ui-bg-subtle px-2 py-1 text-ui-fg-subtle outline-none transition-[padding] duration-200 ease-sidebar motion-reduce:transition-none group-data-[state=collapsed]/sidebar:px-1",
+          "flex w-full items-center gap-x-2.5 rounded-md bg-ui-bg-subtle px-2 py-1 text-ui-fg-subtle outline-hidden transition-[padding] duration-200 ease-sidebar motion-reduce:transition-none group-data-[state=collapsed]/sidebar:px-1",
           "hover:bg-ui-bg-subtle-hover",
           "focus-visible:shadow-borders-focus",
         )}

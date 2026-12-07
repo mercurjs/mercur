@@ -30,6 +30,7 @@ const ATTRIBUTE_TYPE_LABELS: Record<string, string> = {
   unit: "attributes.type.unit",
   toggle: "attributes.type.toggle",
   text: "attributes.type.text_area",
+  date: "attributes.type.date",
 }
 
 type SelectedAttribute = {
@@ -57,7 +58,11 @@ export const ProductCreateAddAttributesModal = () => {
     prefix: ADD_ATTRIBUTES_MODAL_ID,
   })
   const attributesQuery = useMemo(
-    () => ({ ...searchParams, category_id: categoryId || undefined }),
+    () => ({
+      ...searchParams,
+      category_id: categoryId || undefined,
+      scope: "product",
+    }),
     [searchParams, categoryId]
   )
   const { product_attributes, count, isLoading, isError, error } =

@@ -3,11 +3,15 @@ import React from "react"
 /**
  * A form that can only be submitted when using the meta or control key.
  */
-export const KeyboundForm = React.forwardRef<
-  HTMLFormElement,
-  React.FormHTMLAttributes<HTMLFormElement>
->(({ onSubmit, onKeyDown, ...rest }, ref) => {
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+type KeyboundFormProps = Omit<
+  React.FormHTMLAttributes<HTMLFormElement>,
+  "onSubmit"
+> & {
+  onSubmit?: (event: React.SyntheticEvent<HTMLFormElement>) => void
+}
+
+export const KeyboundForm = React.forwardRef<HTMLFormElement, KeyboundFormProps>(({ onSubmit, onKeyDown, ...rest }, ref) => {
+  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault()
     onSubmit?.(event)
   }

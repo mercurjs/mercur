@@ -10,21 +10,22 @@ import sellerReview from "../../../links/seller-review"
 import { applyPublicReviewFilters } from "../reviews/helpers"
 import { storePublicReviewQueryConfig } from "../reviews/query-config"
 import { StoreGetPublicReviewsParams } from "../reviews/validators"
-import { getSellerOpenFilters } from "./helpers"
 import * as QueryConfig from "./query-config"
 import { StoreGetSellersParams, StoreGetSellerParams } from "./validators"
+import { storeSellerVisibilityFilter } from "../../utils/sellers"
 
 function applySellerOpenFilters(
   req: MedusaRequest,
   _res: MedusaResponse,
   next: MedusaNextFunction
 ) {
-  const { status, $and } = getSellerOpenFilters()
+  const { status, $and } = storeSellerVisibilityFilter(new Date())
 
   req.filterableFields.status ??= status
-
-  req.filterableFields.$and ??= []
-    ; (req.filterableFields.$and as unknown[]).push(...$and)
+  req.filterableFields.$and = [
+    ...((req.filterableFields.$and as unknown[] | undefined) ?? []),
+    ...$and,
+  ]
 
   next()
 }

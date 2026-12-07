@@ -4,7 +4,7 @@ import { ProtectedRoute } from "./components/authentication/protected-route";
 import { MainLayout } from "./components/layout/main-layout";
 import { PublicLayout } from "./components/layout/public-layout";
 import { SettingsLayout } from "./components/layout/settings-layout";
-import { RoutePermissionGuard } from "@mercurjs/dashboard-shared";
+import { overrideLazyRoute, RoutePermissionGuard } from "@mercurjs/dashboard-shared";
 import {
   withLoaderPermission,
   withPermission,
@@ -14,7 +14,8 @@ import { ErrorBoundary } from "./components/utilities/error-boundary";
 /**
  * Merges custom routes into base routes. Custom routes with a matching path
  * override the base route (preserving base children unless the custom route
- * provides its own). Non-matching custom routes are appended.
+ * provides its own) and receive the base page as `renderDefault`.
+ * Non-matching custom routes are appended.
  */
 function mergeRoutes(
   baseRoutes: RouteObject[],
@@ -30,10 +31,23 @@ function mergeRoutes(
 
     if (existingIndex !== -1) {
       const { children: customChildren, ...customRest } = customRoute;
+      const baseLazy = result[existingIndex].lazy;
+      const baseHandle = result[existingIndex].handle as object | undefined;
+      const customHandle = customRest.handle as object | undefined;
       result[existingIndex] = {
         ...result[existingIndex],
         ...customRest,
         path: result[existingIndex].path,
+        lazy:
+          typeof baseLazy === "function" && typeof customRest.lazy === "function"
+            ? overrideLazyRoute(baseLazy, customRest.lazy)
+            : (customRest.lazy ?? baseLazy),
+        // Merge rather than replace, so a custom route declaring only
+        // `permissions` doesn't drop the base route's `breadcrumb`.
+        handle:
+          baseHandle || customHandle
+            ? { ...baseHandle, ...customHandle }
+            : undefined,
         children: customChildren
           ? mergeRoutes(result[existingIndex].children ?? [], customChildren)
           : result[existingIndex].children,
@@ -236,6 +250,18 @@ export function getRouteMap({
                                 handle: { permissions: "products:edit" },
                                 lazy: () =>
                                   import("./pages/product-variants/product-variant-detail/media"),
+                              },
+                              {
+                                path: "attributes/add",
+                                handle: { permissions: "products:edit" },
+                                lazy: () =>
+                                  import("./pages/product-variants/product-variant-add-attributes"),
+                              },
+                              {
+                                path: "attributes/:attribute_id/edit",
+                                handle: { permissions: "products:edit" },
+                                lazy: () =>
+                                  import("./pages/product-variants/product-variant-edit-attribute"),
                               },
                             ],
                           },

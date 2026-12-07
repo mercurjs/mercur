@@ -12,6 +12,8 @@ import {
 import { PencilSquare, Trash } from "@medusajs/icons"
 import { ProductAttributeDTO } from "@mercurjs/types"
 import { TextCell } from "../../../components/table/table-cells/common/text-cell"
+import { StatusCell } from "../../../components/table/table-cells/common/status-cell"
+import { getIsInternalProps } from "../../../pages/attributes/common/utils"
 import { ActionMenu } from "../../../components/common/action-menu"
 import {
   useDeleteProductAttribute,
@@ -28,6 +30,7 @@ const ATTRIBUTE_TYPE_LABELS: Record<string, string> = {
   unit: "attributes.type.unit",
   toggle: "attributes.type.toggle",
   text: "attributes.type.text_area",
+  date: "attributes.type.date",
 }
 
 // --- Filterable Toggle ---
@@ -240,6 +243,13 @@ export const useAttributeTableColumns = () => {
           return <TextCell text={labelKey ? t(labelKey) : type} />
         },
       }),
+      columnHelper.accessor("is_internal", {
+        header: () => t("attributes.fields.visibility.label"),
+        cell: ({ getValue }) => {
+          const { color, label } = getIsInternalProps(!!getValue(), t)
+          return <StatusCell color={color}>{label}</StatusCell>
+        },
+      }),
       columnHelper.accessor("is_variant_axis", {
         header: () => t("attributes.fields.variantAxis"),
         cell: ({ getValue }) => (
@@ -257,14 +267,24 @@ export const useAttributeTableColumns = () => {
           const visible = values.slice(0, MAX_VISIBLE_VALUES)
           const remaining = values.length - MAX_VISIBLE_VALUES
           return (
-            <div className="flex items-center gap-x-1">
+            <div className="flex min-w-0 items-center gap-x-1 overflow-hidden">
               {visible.map((v) => (
-                <Badge key={v.id} size="2xsmall" color="grey">
-                  {v.name}
+                <Badge
+                  key={v.id}
+                  size="2xsmall"
+                  color="grey"
+                  className="min-w-0 max-w-[140px] whitespace-nowrap"
+                  title={v.name}
+                >
+                  <span className="truncate">{v.name}</span>
                 </Badge>
               ))}
               {remaining > 0 && (
-                <Badge size="2xsmall" color="grey">
+                <Badge
+                  size="2xsmall"
+                  color="grey"
+                  className="shrink-0 whitespace-nowrap"
+                >
                   +{remaining}
                 </Badge>
               )}

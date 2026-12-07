@@ -37,6 +37,7 @@ export * from "./review"
 // boolean derived from `ProductChange`.
 export { ProductStatus } from "./product/status"
 export {
+  AttributeScope,
   AttributeType,
   ProductChangeStatus,
   ProductChangeActionType,
@@ -45,10 +46,12 @@ export {
   type ProductCategoryDTO,
   type ProductAttributeDTO,
   type ProductAttributeValueDTO,
+  type ProductAttributeValidation,
   type WrappedProductAttributeDTO,
   type WrappedProductAttributeValueDTO,
   type ProductChangeDTO,
   type ProductChangeActionDTO,
+  type ProductChangeRequestDTO,
   type CreateProductDTO,
   type CreateProductAttributeDTO,
   type UpdateProductAttributeDTO,
@@ -58,6 +61,8 @@ export {
   type ProductAttributeBatchAdd,
   type ProductAttributeBatchUpdate,
   type ProductAttributeBatchInput,
+  type VariantAttributeBatchAdd,
+  type VariantAttributeBatchInput,
   type ProductAttributeValueSnapshot,
   type CreateProductChangeDTO,
   type CreateProductChangeActionDTO,

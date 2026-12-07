@@ -9,6 +9,7 @@ import {
 
 import {
   enrichProductAttributes,
+  enrichProductVariantAttributes,
   wrapProductVariantsWithOfferPrice,
 } from "../../../utils"
 import { splitComputedVariantFields } from "../helpers"
@@ -42,11 +43,23 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
 
   const {
     data: [product],
-  } = await query.graph({
-    entity: "product",
-    fields: req.queryConfig.fields,
-    filters: { ...productFilters, id: req.params.id },
-  })
+  } = await query.graph(
+    {
+      entity: "product",
+      fields: req.queryConfig.fields,
+      filters: { ...productFilters, id: req.params.id },
+    },
+    {
+      // A miss (unpublished or not yet created) caches an empty result with no
+      // automatic tags; the list tag lets the next product write clear it.
+      cache: {
+        enable: true,
+        tags: ["Product:list:*"],
+        computeAutomaticTags: true,
+      },
+      locale: req.locale,
+    }
+  )
 
   if (!product) {
     throw new MedusaError(
@@ -55,7 +68,12 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     )
   }
 
-  await enrichProductAttributes(req.scope, [product])
+  await enrichProductAttributes(req.scope, [product], {
+    hideInternal: true,
+  })
+  await enrichProductVariantAttributes(req.scope, [product], {
+    hideInternal: true,
+  })
 
   if (withCalculatedPrice) {
     await wrapProductVariantsWithOfferPrice(req, [product] as any[])

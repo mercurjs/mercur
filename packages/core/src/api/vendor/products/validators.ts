@@ -120,6 +120,7 @@ const AttributeTypeEnum = z.enum([
   "text",
   "toggle",
   "unit",
+  "date",
 ])
 
 const AttributeScalar = z.union([z.string(), z.number(), z.boolean()])
@@ -168,7 +169,13 @@ const CreateProduct = z
       .array(z.object({ title: z.string(), values: z.array(z.string()) }))
       .optional(),
     attributes: z.array(UnifiedProductAttributeInput).optional(),
-    variants: z.array(CreateProductVariant).optional(),
+    variants: z
+      .array(
+        CreateProductVariant.extend({
+          additional_data: z.record(z.string(), z.unknown()).optional(),
+        })
+      )
+      .optional(),
     weight: z.number().optional(),
     length: z.number().optional(),
     height: z.number().optional(),
@@ -404,6 +411,25 @@ export type VendorBatchProductAttributesType = z.infer<
 export const VendorBatchProductAttributes = z
   .object({
     add: z.array(VendorBatchAttributeAdd).optional(),
+    remove: z.array(z.string()).optional(),
+    update: z.array(VendorBatchAttributeUpdate).optional(),
+  })
+  .strict()
+
+const VendorBatchVariantAttributeAdd = z
+  .object({
+    id: z.string(),
+    value_ids: z.array(z.string()).optional(),
+    value: VendorBatchAttributeScalar.optional(),
+  })
+  .strict()
+
+export type VendorBatchVariantAttributesType = z.infer<
+  typeof VendorBatchVariantAttributes
+>
+export const VendorBatchVariantAttributes = z
+  .object({
+    add: z.array(VendorBatchVariantAttributeAdd).optional(),
     remove: z.array(z.string()).optional(),
     update: z.array(VendorBatchAttributeUpdate).optional(),
   })

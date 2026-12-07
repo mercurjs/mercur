@@ -1,38 +1,63 @@
-import { ReactNode, Children } from "react"
-import { useParams } from "react-router-dom"
+import { useLoaderData, useParams } from "react-router-dom"
 
-import { WidgetZone } from "@mercurjs/dashboard-shared"
-import { SingleColumnPageSkeleton } from "../../../components/common/skeleton"
-import { SingleColumnPage } from "../../../components/layout/pages"
+import { CORE_LAYOUT_IDS } from "@mercurjs/dashboard-sdk"
+import {
+  LayoutComposer,
+  detailPageDefaultEntries,
+} from "@mercurjs/dashboard-shared"
+import { TwoColumnPageSkeleton } from "../../../components/common/skeleton"
 import { usePayout } from "../../../hooks/api/payouts"
 import { PayoutGeneralSection } from "./components/payout-general-section"
+import { PayoutReferencesSection } from "./components/payout-references-section"
+import { PayoutReversalsSection } from "./components/payout-reversals-section"
+import { PayoutStatusAlert } from "./components/payout-status-alert"
+import { payoutLoader } from "./loader"
 
-const Root = ({ children }: { children?: ReactNode }) => {
+export const PayoutDetailPage = () => {
   const { id } = useParams()
 
-  const { payout, isLoading, isError, error } = usePayout(id!)
+  const initialData = useLoaderData() as Awaited<ReturnType<typeof payoutLoader>>
+
+  const { payout, isLoading, isError, error } = usePayout(id!, undefined, {
+    initialData,
+  })
 
   if (isLoading || !payout) {
-    return <SingleColumnPageSkeleton sections={1} />
+    return (
+      <TwoColumnPageSkeleton mainSections={2} sidebarSections={1} showJSON />
+    )
   }
 
   if (isError) {
     throw error
   }
 
-  return Children.count(children) > 0 ? (
-    <SingleColumnPage data={payout} showJSON showMetadata>
-      {children}
-    </SingleColumnPage>
-  ) : (
-    <SingleColumnPage data={payout} showJSON showMetadata>
-      <WidgetZone id="payouts.detail.main" data={payout}>
-        <PayoutGeneralSection payout={payout} />
-      </WidgetZone>
-    </SingleColumnPage>
+  return (
+    <LayoutComposer
+      widgetsZonePrefix="payouts.detail"
+      preferredLayoutId={CORE_LAYOUT_IDS.TWO_COLUMN}
+      data={payout}
+      sections={{
+        main: (
+          <>
+            <LayoutComposer.Entry id="PayoutStatusAlert">
+              <PayoutStatusAlert payout={payout} />
+            </LayoutComposer.Entry>
+            <LayoutComposer.Entry id="PayoutGeneralSection">
+              <PayoutGeneralSection payout={payout} />
+            </LayoutComposer.Entry>
+            <LayoutComposer.Entry id="PayoutReversalsSection">
+              <PayoutReversalsSection payout={payout} />
+            </LayoutComposer.Entry>
+            {detailPageDefaultEntries(payout)}
+          </>
+        ),
+        side: (
+          <LayoutComposer.Entry id="PayoutReferencesSection">
+            <PayoutReferencesSection payout={payout} />
+          </LayoutComposer.Entry>
+        ),
+      }}
+    />
   )
 }
-
-export const PayoutDetailPage = Object.assign(Root, {
-  GeneralSection: PayoutGeneralSection,
-})

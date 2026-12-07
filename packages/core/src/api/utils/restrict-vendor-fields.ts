@@ -16,6 +16,7 @@ export const VENDOR_CROSS_SELLER_FIELD_SEGMENTS = [
   "sellers",
   "seller_members",
   "token",
+  "token_hash",
 ]
 
 export const VENDOR_SELLER_PRIVATE_FIELD_SEGMENTS = [
@@ -26,9 +27,30 @@ export const VENDOR_SELLER_PRIVATE_FIELD_SEGMENTS = [
   "members",
 ]
 
+/**
+ * Offer prices live on the variant's shared price set, keyed only by an
+ * `offer_id` rule, so walking `variants.prices` from a catalog read returns
+ * every seller's prices. Catalog routes block the price relations; a seller's
+ * own prices are read through the offer and price-list routes.
+ */
+export const VENDOR_CATALOG_FIELD_SEGMENTS = [
+  ...VENDOR_SELLER_PRIVATE_FIELD_SEGMENTS,
+  "prices",
+  "price_set",
+  "price_sets",
+]
+
+/**
+ * A cart belongs to the buyer: its id unlocks it on the public store API, and a
+ * multi-seller cart carries every seller's items and the whole purchase total.
+ * Matches `cart`, `cart_id`, `carts` and the cart link entities
+ * (`order_cart`, `cart_payment_collection`, ...) on every vendor route.
+ */
+export const VENDOR_CART_FIELD_PATTERN = /(^|_)carts?(_|$)/
+
 export const restrictVendorFields =
-  (disallowed: string[]) =>
+  (disallowed: (string | RegExp)[]) =>
   (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
-    req.disallowed = disallowed
+    req.disallowed = [VENDOR_CART_FIELD_PATTERN, ...disallowed]
     next()
   }

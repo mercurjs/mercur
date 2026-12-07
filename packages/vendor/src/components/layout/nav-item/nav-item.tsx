@@ -54,7 +54,7 @@ const NestedNavLabel = ({
 };
 
 const BASE_NAV_LINK_CLASSES =
-  "text-ui-fg-subtle transition-fg hover:bg-ui-bg-subtle-hover flex items-center gap-x-2 rounded-md py-0.5 pl-0.5 pr-2 outline-none [&>svg]:text-ui-fg-subtle focus-visible:shadow-borders-focus";
+  "text-ui-fg-subtle transition-fg hover:bg-ui-bg-subtle-hover flex items-center gap-x-2 rounded-md py-0.5 pl-0.5 pr-2 outline-hidden [&>svg]:text-ui-fg-subtle focus-visible:shadow-borders-focus";
 const ACTIVE_NAV_LINK_CLASSES =
   "bg-ui-bg-base shadow-elevation-card-rest text-ui-fg-base hover:bg-ui-bg-base";
 const NESTED_NAV_LINK_CLASSES = "pl-[34px] pr-2 py-1 w-full text-ui-fg-muted";
@@ -150,16 +150,14 @@ export const NavItem = ({
       isNested?: boolean;
       isSetting?: boolean;
     }) => {
-      if (["core", "setting"].includes(type)) {
-        isActive = pathname.startsWith(to);
+      isActive = pathname.startsWith(to);
 
-        if (isActive && !isNested && items?.length) {
-          const nestedIsActive = items.some((item) =>
-            pathname.startsWith(item.to),
-          );
-          if (nestedIsActive) {
-            isActive = false;
-          }
+      if (isActive && !isNested && items?.length) {
+        const nestedIsActive = items.some((item) =>
+          pathname.startsWith(item.to),
+        );
+        if (nestedIsActive) {
+          isActive = false;
         }
       }
 
@@ -169,7 +167,7 @@ export const NavItem = ({
         [SETTING_NAV_LINK_CLASSES]: isSetting,
       });
     },
-    [type, pathname, items],
+    [pathname, items],
   );
 
   const isSetting = type === "setting";
@@ -220,7 +218,7 @@ export const NavItem = ({
         >
           <RadixCollapsible.Trigger
             className={clx(
-              "flex w-full items-center gap-x-2 rounded-md py-0.5 pl-0.5 pr-2 text-ui-fg-subtle outline-none transition-fg hover:bg-ui-bg-subtle-hover hover:text-ui-fg-base lg:hidden",
+              "flex w-full items-center gap-x-2 rounded-md py-0.5 pl-0.5 pr-2 text-ui-fg-subtle outline-hidden transition-fg hover:bg-ui-bg-subtle-hover hover:text-ui-fg-base lg:hidden",
               { "pl-2": isSetting },
             )}
           >
@@ -304,7 +302,7 @@ const Icon = ({ icon, type }: { icon?: ReactNode; type: ItemType }) => {
 
   return type === "extension" ? (
     <div className="flex h-5 w-5 items-center justify-center rounded-[4px] bg-ui-bg-base shadow-borders-base">
-      <div className="h-[15px] w-[15px] overflow-hidden rounded-sm">{icon}</div>
+      <div className="h-[15px] w-[15px] overflow-hidden rounded-xs">{icon}</div>
     </div>
   ) : (
     icon

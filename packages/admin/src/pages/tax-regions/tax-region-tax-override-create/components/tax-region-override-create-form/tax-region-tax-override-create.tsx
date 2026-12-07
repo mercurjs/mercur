@@ -494,7 +494,7 @@ export const TaxRegionCreateTaxOverrideForm = ({
                       type="button"
                       size="small"
                       variant="transparent"
-                      className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover flex-shrink-0"
+                      className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover shrink-0"
                       data-testid="tax-region-override-create-form-targets-add-button"
                     >
                       {t("taxRegions.fields.targets.action")}
@@ -586,7 +586,7 @@ export const TaxRegionCreateTaxOverrideForm = ({
                                       <StackedFocusModal.Trigger asChild>
                                         <button
                                           type="button"
-                                          className="bg-ui-bg-field-component hover:bg-ui-bg-field-component-hover shadow-borders-base txt-compact-small text-ui-fg-muted transition-fg focus-visible:shadow-borders-interactive-with-active flex flex-1 items-center gap-x-2 rounded-md px-2 py-1.5 outline-none"
+                                          className="bg-ui-bg-field-component hover:bg-ui-bg-field-component-hover shadow-borders-base txt-compact-small text-ui-fg-muted transition-fg focus-visible:shadow-borders-interactive-with-active flex flex-1 items-center gap-x-2 rounded-md px-2 py-1.5 outline-hidden"
                                         >
                                           <MagnifyingGlass />
                                           {searchPlaceholder}

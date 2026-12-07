@@ -33,7 +33,7 @@ function ChangeDetailsTooltip(props: ChangeDetailsTooltipProps) {
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         autoFocus={false}
-        className="focus-visible:outline-none"
+        className="focus-visible:outline-hidden"
       >
         <Text size="small" leading="compact" weight="plus">
           {title}
@@ -43,7 +43,7 @@ function ChangeDetailsTooltip(props: ChangeDetailsTooltipProps) {
       <Popover.Content
         align="center"
         side="top"
-        className="bg-ui-bg-component max-w-[200px] p-0 focus-visible:outline-none"
+        className="bg-ui-bg-component max-w-[200px] p-0 focus-visible:outline-hidden"
       >
         <div className="flex flex-col">
           {!!previous && (

@@ -1,5 +1,5 @@
 import { XMarkMini } from "@medusajs/icons"
-import { useCan } from "@mercurjs/dashboard-shared"
+import { FormExtensionZone, useCan } from "@mercurjs/dashboard-shared"
 import {
   Button,
   Heading,
@@ -25,6 +25,7 @@ import {
 import { useTranslation } from "react-i18next"
 
 import { Form } from "@components/common/form"
+import { AttributeValueInput } from "@components/inputs/attribute-value-input"
 import { ChipInput } from "@components/inputs/chip-input"
 import { Combobox } from "@components/inputs/combobox"
 import { StackedFocusModal, useStackedModal } from "@components/modals"
@@ -32,6 +33,7 @@ import { useTabbedForm } from "@components/tabbed-form/tabbed-form"
 import { defineTabMeta } from "@components/tabbed-form/types"
 import { useProductAttributes } from "@hooks/api"
 
+import { PRODUCT_CREATE_FIELD_IDS } from "../../constants"
 import { ProductCreateSchemaType } from "../../types"
 import {
   ADD_ATTRIBUTES_MODAL_ID,
@@ -127,6 +129,15 @@ const Root = () => {
         )}
 
         <RequiredAttributes />
+
+        <FormExtensionZone
+          model="product"
+          zone="create"
+          tab="attributes"
+          exactTab
+          control={form.control}
+          builtInFieldIds={PRODUCT_CREATE_FIELD_IDS}
+        />
       </div>
     </div>
   )
@@ -372,6 +383,18 @@ const SelectedAttributes = ({
                     </Select>
                   )}
                 />
+              ) : attrType === AttributeType.DATE ? (
+                <Controller
+                  control={form.control}
+                  name={`attributes.${index}.values`}
+                  render={({ field: { onChange, value } }) => (
+                    <AttributeValueInput
+                      type={AttributeType.DATE}
+                      value={value ?? ""}
+                      onChange={onChange}
+                    />
+                  )}
+                />
               ) : attrType === AttributeType.TEXT ? (
                 <Controller
                   control={form.control}
@@ -475,6 +498,7 @@ const RequiredAttributes = () => {
     {
       category_id: categoryId,
       is_required: true,
+      scope: "product",
     },
     { enabled: !!categoryId && canViewAttributes }
   )
@@ -622,6 +646,12 @@ const RequiredAttributeField = ({
                 placeholder={t(
                   "products.create.attributes.selectValues"
                 )}
+              />
+            ) : attribute.type === AttributeType.DATE ? (
+              <AttributeValueInput
+                type={AttributeType.DATE}
+                value={value ?? ""}
+                onChange={onChange}
               />
             ) : attribute.type === AttributeType.TEXT ? (
               <Input

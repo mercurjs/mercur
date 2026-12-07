@@ -3,19 +3,7 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils"
-import { SellerStatus } from "@mercurjs/types"
-
-export const getSellerOpenFilters = () => {
-  const now = new Date()
-
-  return {
-    status: SellerStatus.OPEN,
-    $and: [
-      { $or: [{ closed_from: null }, { closed_from: { $gt: now } }] },
-      { $or: [{ closed_to: null }, { closed_to: { $lt: now } }] },
-    ],
-  }
-}
+import { storeSellerVisibilityFilter } from "../../utils/sellers"
 
 export const validateSellerVisibility = async (
   req: MedusaRequest<unknown>
@@ -27,7 +15,7 @@ export const validateSellerVisibility = async (
   } = await query.graph({
     entity: "seller",
     fields: ["id"],
-    filters: { id: req.params.id, ...getSellerOpenFilters() },
+    filters: { id: req.params.id, ...storeSellerVisibilityFilter(new Date()) },
   })
 
   if (!seller) {
