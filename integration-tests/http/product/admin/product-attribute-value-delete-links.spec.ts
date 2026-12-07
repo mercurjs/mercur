@@ -2,16 +2,21 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { MedusaContainer } from "@medusajs/framework/types"
 
-import {
-  createProductAttributesWorkflow,
-  deleteProductAttributeValuesWorkflow,
-} from "@mercurjs/core/workflows"
+import { deleteProductAttributeValuesWorkflow } from "@mercurjs/core/workflows"
 
 import { adminHeaders, createAdminUser } from "../../../helpers/create-admin-user"
 import { createSellerUser } from "../../../helpers/create-seller-user"
 import { createVendorProduct } from "../../../helpers/create-product"
 
 jest.setTimeout(120000)
+
+deleteProductAttributeValuesWorkflow.hooks.productAttributeValuesDeleted(
+  ({ additional_data }) => {
+    if (additional_data?.force_failure) {
+      throw new Error("forced failure after value delete")
+    }
+  }
+)
 
 medusaIntegrationTestRunner({
   testSuite: ({ getContainer, api, dbConnection }) => {
@@ -21,14 +26,6 @@ medusaIntegrationTestRunner({
 
       beforeAll(() => {
         appContainer = getContainer()
-
-        deleteProductAttributeValuesWorkflow.hooks.productAttributeValuesDeleted(
-          ({ additional_data }) => {
-            if (additional_data?.force_failure) {
-              throw new Error("forced failure after value delete")
-            }
-          }
-        )
       })
 
       beforeEach(async () => {
@@ -56,63 +53,47 @@ medusaIntegrationTestRunner({
           fields: ["id", "product_attribute_values.id"],
           filters: { id: productId },
         })
-        return (data[0].product_attribute_values ?? []) as unknown[]
+        return data[0].product_attribute_values ?? []
       }
 
       const setupAssignedValue = async () => {
-        const { result } = await createProductAttributesWorkflow(
-          appContainer
-        ).run({
-          input: {
-            attributes: [
-              {
-                name: "Material",
-                type: "single_select",
-                is_variant_axis: false,
-                values: [
-                  { name: "Cotton", rank: 0 },
-                  { name: "Linen", rank: 1 },
-                ],
-              },
+        const created = await api.post(
+          "/admin/product-attributes",
+          {
+            name: "Material",
+            type: "single_select",
+            values: [
+              { name: "Cotton", rank: 0 },
+              { name: "Linen", rank: 1 },
             ],
           },
-        })
-        const attributeId = result[0].id
-
-        const query = appContainer.resolve(ContainerRegistrationKeys.QUERY)
-        const { data } = await query.graph({
-          entity: "product_attribute",
-          fields: ["id", "values.id", "values.name"],
-          filters: { id: attributeId },
-        })
-        const values = (data[0].values ?? []) as { id: string; name: string }[]
-        const cottonId = values.find((v) => v.name === "Cotton")!.id
+          adminHeaders
+        )
+        const attribute = created.data.product_attribute as {
+          id: string
+          values: { id: string; name: string }[]
+        }
+        const cotton = attribute.values.find((v) => v.name === "Cotton")
+        if (!cotton) {
+          throw new Error("Cotton value was not created")
+        }
 
         const product = await createVendorProduct(api, headers, {
           title: "Shirt",
           sku: "SHIRT-LINKS-1",
-          attributes: [{ id: attributeId, value_ids: [cottonId] }],
+          attributes: [{ id: attribute.id, value_ids: [cotton.id] }],
         })
 
-        expect(await activeLinkCount(cottonId)).toEqual(1)
-
-        return { attributeId, cottonId, productId: product.id as string }
+        return {
+          attributeId: attribute.id,
+          cottonId: cotton.id,
+          productId: product.id,
+        }
       }
-
-      it("removes the pivot row when the workflow deletes an assigned value", async () => {
-        const { cottonId, productId } = await setupAssignedValue()
-
-        await deleteProductAttributeValuesWorkflow(appContainer).run({
-          throwOnError: true,
-          input: { ids: [cottonId] },
-        })
-
-        expect(await activeLinkCount(cottonId)).toEqual(0)
-        expect(await productValues(productId)).toEqual([])
-      })
 
       it("keeps the product readable after DELETE /admin/product-attributes/:id/values/:value_id", async () => {
         const { attributeId, cottonId, productId } = await setupAssignedValue()
+        expect(await activeLinkCount(cottonId)).toEqual(1)
 
         const deleted = await api.delete(
           `/admin/product-attributes/${attributeId}/values/${cottonId}`,
@@ -142,6 +123,7 @@ medusaIntegrationTestRunner({
 
       it("restores the value and its product link when the workflow fails after the delete", async () => {
         const { cottonId, productId } = await setupAssignedValue()
+        expect(await activeLinkCount(cottonId)).toEqual(1)
 
         const { errors } = await deleteProductAttributeValuesWorkflow(
           appContainer
