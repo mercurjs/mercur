@@ -105,13 +105,14 @@ const Content = ({ productId }: { productId: string }) => {
     pageSize: PAGE_SIZE,
     prefix: PREFIX,
   })
+  const { product } = useProduct(productId, PRODUCT_DETAIL_QUERY)
+  const categoryId = product?.categories?.[0]?.id
+
   const { product_attributes, count, isLoading, isError, error } =
     useProductAttributes(
-      { ...searchParams, scope: "product" },
-      { placeholderData: keepPreviousData }
+      { ...searchParams, category_id: categoryId || undefined, scope: "product" },
+      { placeholderData: keepPreviousData, enabled: !!product }
     )
-
-  const { product } = useProduct(productId, PRODUCT_DETAIL_QUERY)
 
   const assignedIds = useMemo(
     () =>

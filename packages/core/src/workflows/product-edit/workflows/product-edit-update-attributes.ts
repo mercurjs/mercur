@@ -22,6 +22,7 @@ import {
 
 import {
   SCALAR_VALUE_TYPES,
+  validateProductAttributesCategoryStep,
   validateProductAttributesNotInternalStep,
   validateProductAttributeValuesStep,
 } from "../../product-attribute/steps"
@@ -56,6 +57,24 @@ type LinkedValue = {
   name?: string
   attribute?: { id?: string; type?: AttributeType }
 }
+
+type IdRef = { id?: string | null }
+
+type AttributeWithCategories = {
+  id: string
+  name: string
+  categories?: IdRef | IdRef[] | null
+}
+
+// The remote joiner returns a single object instead of an array when there is
+// exactly one linked row.
+const toList = <T>(raw: T | T[] | null | undefined): T[] =>
+  Array.isArray(raw) ? raw : raw ? [raw] : []
+
+const idsOf = (raw: IdRef | IdRef[] | null | undefined): string[] =>
+  toList(raw)
+    .map((ref) => ref?.id)
+    .filter((id): id is string => !!id)
 
 const SCALAR_TYPES = [
   AttributeType.TEXT,
@@ -99,7 +118,14 @@ export const productEditUpdateAttributesWorkflow: ReturnWorkflow<
 
     const { data: touchedAttributes } = useQueryGraphStep({
       entity: "product_attribute",
-      fields: ["id", "name", "type", "validation", "is_internal"],
+      fields: [
+        "id",
+        "name",
+        "type",
+        "validation",
+        "is_internal",
+        "categories.id",
+      ],
       filters: transform({ input }, ({ input }) => ({
         id: [
           ...(input.add ?? []).flatMap((ref) => ("id" in ref ? [ref.id] : [])),
@@ -156,6 +182,7 @@ export const productEditUpdateAttributesWorkflow: ReturnWorkflow<
       entity: "product",
       fields: [
         "id",
+        "categories.id",
         "product_attribute_values.id",
         "product_attribute_values.name",
         "product_attribute_values.attribute.id",
@@ -163,6 +190,35 @@ export const productEditUpdateAttributesWorkflow: ReturnWorkflow<
       ],
       filters: transform({ input }, ({ input }) => ({ id: input.product_id })),
     }).config({ name: "load-current-attributes-for-diff" })
+
+    validateProductAttributesCategoryStep(
+      transform(
+        { input, touchedAttributes, currentProducts },
+        ({ input, touchedAttributes, currentProducts }) => {
+          const product = currentProducts?.[0]
+          const held = new Set(
+            toList(product?.product_attribute_values as LinkedValue[] | null)
+              .map((value) => value?.attribute?.id)
+              .filter((id): id is string => !!id),
+          )
+          const addedIds = new Set(
+            (input.add ?? []).flatMap((ref) =>
+              "id" in ref && !held.has(ref.id) ? [ref.id] : [],
+            ),
+          )
+          return {
+            product_category_ids: idsOf(product?.categories as IdRef[] | null),
+            attributes: (touchedAttributes as AttributeWithCategories[])
+              .filter((a) => addedIds.has(a.id))
+              .map((a) => ({
+                id: a.id,
+                name: a.name,
+                category_ids: idsOf(a.categories),
+              })),
+          }
+        },
+      ),
+    )
 
     const actions = transform(
       { input, currentProducts },
