@@ -20,7 +20,7 @@ export const AuthLanguageSelect = () => {
   return (
     <DropdownMenu dir={direction}>
       <DropdownMenu.Trigger
-        className="text-ui-fg-subtle hover:bg-ui-bg-subtle-hover focus-visible:shadow-borders-focus flex items-center gap-x-2 rounded-md px-2 py-1 outline-none transition-fg"
+        className="text-ui-fg-subtle hover:bg-ui-bg-subtle-hover focus-visible:shadow-borders-focus flex items-center gap-x-2 rounded-md px-2 py-1 outline-hidden transition-fg"
         data-testid="auth-language-select-trigger"
       >
         <GlobeEurope />

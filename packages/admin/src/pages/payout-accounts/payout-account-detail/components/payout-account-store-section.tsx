@@ -22,7 +22,7 @@ export const PayoutAccountStoreSection = ({
         <div className="txt-small flex flex-col gap-2 px-2 pb-2">
           <Link
             to={`/stores/${seller.id}`}
-            className="outline-none focus-within:shadow-borders-interactive-with-focus rounded-md [&:hover>div]:bg-ui-bg-component-hover"
+            className="outline-hidden focus-within:shadow-borders-interactive-with-focus rounded-md [&:hover>div]:bg-ui-bg-component-hover"
             data-testid="payout-account-store-link"
           >
             <div className="shadow-elevation-card-rest bg-ui-bg-component rounded-md px-4 py-2 transition-colors">

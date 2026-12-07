@@ -36,6 +36,7 @@ const ATTRIBUTE_TYPE_LABELS: Record<string, string> = {
   unit: "attributes.type.unit",
   toggle: "attributes.type.toggle",
   text: "attributes.type.text_area",
+  date: "attributes.type.date",
 }
 
 type SelectedAttribute = {
@@ -63,7 +64,11 @@ export const ProductCreateAddAttributesModal = () => {
     prefix: ADD_ATTRIBUTES_MODAL_ID,
   })
   const attributesQuery = useMemo(
-    () => ({ ...searchParams, category_id: categoryId || undefined }),
+    () => ({
+      ...searchParams,
+      category_id: categoryId || undefined,
+      scope: "product",
+    }),
     [searchParams, categoryId]
   )
   const canViewAttributes = useCan("product_attributes")
@@ -299,6 +304,16 @@ const useColumns = () => {
       }),
       columnHelper.accessor("name", {
         header: t("attributes.fields.productAttribute"),
+        cell: (info) => (
+          <div className="flex items-center gap-x-2">
+            <span>{info.getValue()}</span>
+            {info.row.original.is_internal && (
+              <Badge size="2xsmall" color="blue">
+                {t("attributes.fields.visibility.internal")}
+              </Badge>
+            )}
+          </div>
+        ),
       }),
       columnHelper.accessor("handle", {
         header: t("attributes.fields.handle"),

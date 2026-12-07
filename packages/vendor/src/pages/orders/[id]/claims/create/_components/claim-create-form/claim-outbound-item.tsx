@@ -60,7 +60,7 @@ function ClaimOutboundItem({
         </div>
 
         <div className="flex flex-1 justify-between">
-          <div className="flex flex-grow items-center gap-2">
+          <div className="flex grow items-center gap-2">
             <Form.Field
               control={form.control}
               name={`outbound_items.${index}.quantity`}

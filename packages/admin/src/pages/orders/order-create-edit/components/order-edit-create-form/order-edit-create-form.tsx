@@ -196,7 +196,7 @@ export const OrderEditCreateForm = ({ order, preview }: ReturnCreateFormProps) =
                           {t('orders.edits.noteHint')}
                         </Form.Hint>
                       </div>
-                      <div className="w-full flex-1 flex-grow">
+                      <div className="w-full flex-1 grow">
                         <Form.Control data-testid="order-edit-create-note-control">
                           <Input
                             {...field}

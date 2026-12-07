@@ -50,7 +50,8 @@
                 ]
               },
               "learn/architecture",
-              "learn/migration-to-2-0"
+              "learn/migration-to-2-0",
+              "learn/upgrading-medusa"
             ]
           },
           {

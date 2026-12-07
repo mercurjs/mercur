@@ -179,7 +179,7 @@ type ValueProps = {
 
 const Value = ({ value }: ValueProps) => {
   return (
-    <div className="txt-compact-small text-ui-fg-subtle flex-grow truncate">
+    <div className="txt-compact-small text-ui-fg-subtle grow truncate">
       {value}
     </div>
   )

@@ -217,7 +217,7 @@ function OrderEditItem({ item, currencyCode, orderId }: OrderEditItemProps) {
         </div>
 
         <div className="flex flex-1 items-center justify-between">
-          <div className="flex flex-grow items-center gap-2">
+          <div className="flex grow items-center gap-2">
             {floor > 0 && isAtFloor ? (
               <Tooltip
                 content={t("orders.edits.removeBlockedFulfilledOrReturned")}
@@ -232,7 +232,7 @@ function OrderEditItem({ item, currencyCode, orderId }: OrderEditItemProps) {
             </Text>
 
             {appliedPromoCodes.length > 0 && (
-              <div className="flex flex-shrink pt-[2px]">
+              <div className="flex shrink pt-[2px]">
                 <Tooltip
                   content={
                     <span className="text-pretty">
@@ -248,7 +248,7 @@ function OrderEditItem({ item, currencyCode, orderId }: OrderEditItemProps) {
             )}
           </div>
 
-          <div className="text-ui-fg-subtle txt-small mr-2 flex flex-shrink-0">
+          <div className="text-ui-fg-subtle txt-small mr-2 flex shrink-0">
             <MoneyAmountCell
               currencyCode={currencyCode}
               amount={item.total ?? 0}

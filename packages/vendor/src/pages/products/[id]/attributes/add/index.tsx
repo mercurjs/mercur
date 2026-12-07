@@ -50,6 +50,7 @@ const ATTRIBUTE_TYPE_LABELS: Record<string, string> = {
   unit: "attributes.type.unit",
   toggle: "attributes.type.toggle",
   text: "attributes.type.text_area",
+  date: "attributes.type.date",
 }
 
 const AttributeValueSchema = zod.object({
@@ -105,9 +106,10 @@ const Content = ({ productId }: { productId: string }) => {
     prefix: PREFIX,
   })
   const { product_attributes, count, isLoading, isError, error } =
-    useProductAttributes(searchParams, {
-      placeholderData: keepPreviousData,
-    })
+    useProductAttributes(
+      { ...searchParams, scope: "product" },
+      { placeholderData: keepPreviousData }
+    )
 
   const { product } = useProduct(productId, PRODUCT_DETAIL_QUERY)
 

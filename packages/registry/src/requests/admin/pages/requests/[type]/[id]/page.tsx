@@ -152,7 +152,7 @@ const RequestDetailPage = () => {
     return (
       <SingleColumnPage>
         <Container className="animate-pulse p-6">
-          <div className="h-6 w-48 rounded bg-gray-200" />
+          <div className="h-6 w-48 rounded-sm bg-gray-200" />
         </Container>
       </SingleColumnPage>
     );
@@ -284,7 +284,7 @@ const RequestDetailPage = () => {
           {seller ? (
             <Link
               to={`/sellers/${seller.id}`}
-              className="outline-none focus-within:shadow-borders-interactive-with-focus rounded-md [&:hover>div]:bg-ui-bg-component-hover"
+              className="outline-hidden focus-within:shadow-borders-interactive-with-focus rounded-md [&:hover>div]:bg-ui-bg-component-hover"
             >
               <div className="shadow-elevation-card-rest bg-ui-bg-component rounded-md px-4 py-3 transition-colors">
                 <div className="flex items-center gap-3">
