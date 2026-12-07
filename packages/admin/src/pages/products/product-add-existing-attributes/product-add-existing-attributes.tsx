@@ -48,6 +48,7 @@ const ATTRIBUTE_TYPE_LABELS: Record<string, string> = {
   unit: "attributes.type.unit",
   toggle: "attributes.type.toggle",
   text: "attributes.type.text_area",
+  date: "attributes.type.date",
 };
 
 // --- Zod schema for values step ---
@@ -103,9 +104,10 @@ const Content = ({ productId }: { productId: string }) => {
     prefix: PREFIX,
   });
   const { product_attributes, count, isLoading, isError, error } =
-    useProductAttributes(searchParams, {
-      placeholderData: keepPreviousData,
-    });
+    useProductAttributes(
+      { ...searchParams, scope: "product" },
+      { placeholderData: keepPreviousData },
+    );
 
   const { product } = useProduct(productId, PRODUCT_DETAIL_QUERY);
 
@@ -434,6 +436,16 @@ const useColumns = () => {
       columnHelper.select(),
       columnHelper.accessor("name", {
         header: t("attributes.fields.name"),
+        cell: (info) => (
+          <div className="flex items-center gap-x-2">
+            <span>{info.getValue()}</span>
+            {info.row.original.is_internal && (
+              <Badge size="2xsmall" color="blue">
+                {t("attributes.fields.visibility.internal")}
+              </Badge>
+            )}
+          </div>
+        ),
         enableSorting: false,
       }),
       columnHelper.accessor("type", {

@@ -103,7 +103,7 @@ function ReturnItem({
         </div>
 
         <div className="flex flex-1 justify-between">
-          <div className="flex flex-grow items-center gap-2">
+          <div className="flex grow items-center gap-2">
             <Form.Field
               control={form.control}
               name={`items.${index}.quantity`}
@@ -143,7 +143,7 @@ function ReturnItem({
             </Text>
           </div>
 
-          <div className="text-ui-fg-subtle txt-small mr-2 flex flex-shrink-0">
+          <div className="text-ui-fg-subtle txt-small mr-2 flex shrink-0">
             <MoneyAmountCell
               currencyCode={currencyCode}
               amount={previewItem.return_requested_total}
@@ -213,7 +213,7 @@ function ReturnItem({
             </div>
 
             <div className="flex items-center gap-1">
-              <div className="flex-grow">
+              <div className="grow">
                 <Form.Field
                   control={form.control}
                   name={`items.${index}.reason_id`}
@@ -254,7 +254,7 @@ function ReturnItem({
               </div>
               <IconButton
                 type="button"
-                className="flex-shrink"
+                className="shrink"
                 variant="transparent"
                 onClick={() => {
                   onUpdate({ reason_id: null })
@@ -278,7 +278,7 @@ function ReturnItem({
             </div>
 
             <div className="flex items-center gap-1">
-              <div className="flex-grow">
+              <div className="grow">
                 <Form.Field
                   control={form.control}
                   name={`items.${index}.note`}
@@ -306,7 +306,7 @@ function ReturnItem({
               </div>
               <IconButton
                 type="button"
-                className="flex-shrink"
+                className="shrink"
                 variant="transparent"
                 onClick={() => {
                   form.setValue(`items.${index}.note`, null)

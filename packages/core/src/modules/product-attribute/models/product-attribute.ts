@@ -1,5 +1,5 @@
 import { model } from "@medusajs/framework/utils"
-import { AttributeType } from "@mercurjs/types"
+import { AttributeScope, AttributeType } from "@mercurjs/types"
 
 import ProductAttributeValue from "./product-attribute-value"
 
@@ -10,8 +10,10 @@ const ProductAttribute = model
     name: model.text().searchable(),
     description: model.text().nullable(),
     type: model.enum(AttributeType),
+    scope: model.enum(AttributeScope).default(AttributeScope.PRODUCT),
     is_required: model.boolean().default(false),
     is_filterable: model.boolean().default(false),
+    is_internal: model.boolean().default(false),
     is_variant_axis: model.boolean().default(false),
     rank: model.number().default(0),
     is_active: model.boolean().default(true),
@@ -21,6 +23,7 @@ const ProductAttribute = model
     // /product-attributes catalogue). Null = global attribute.
     product_id: model.text().nullable(),
     product_option_id: model.text().nullable(),
+    validation: model.json().nullable(),
     metadata: model.json().nullable(),
 
     values: model.hasMany(() => ProductAttributeValue, {
@@ -38,6 +41,12 @@ const ProductAttribute = model
     {
       name: "IDX_product_attribute_type",
       on: ["type"],
+      unique: false,
+      where: "deleted_at IS NULL",
+    },
+    {
+      name: "IDX_product_attribute_scope",
+      on: ["scope"],
       unique: false,
       where: "deleted_at IS NULL",
     },

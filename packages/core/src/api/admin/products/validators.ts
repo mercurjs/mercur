@@ -137,6 +137,7 @@ const AttributeTypeEnum = z.enum([
   "text",
   "toggle",
   "unit",
+  "date",
 ])
 
 const AttributeScalar = z.union([z.string(), z.number(), z.boolean()])
@@ -156,6 +157,7 @@ const UnifiedProductAttributeInput = z.union([
       value: AttributeScalar.optional(),
       is_variant_axis: z.boolean().optional(),
       is_filterable: z.boolean().optional(),
+      is_internal: z.boolean().optional(),
       is_required: z.boolean().optional(),
       description: z.string().nullish(),
       metadata: z.record(z.string(), z.unknown()).nullish(),
@@ -380,6 +382,7 @@ const BatchAttributeAdd = z.union([
       value: BatchAttributeScalar.optional(),
       is_variant_axis: z.boolean().optional(),
       is_filterable: z.boolean().optional(),
+      is_internal: z.boolean().optional(),
       is_required: z.boolean().optional(),
       description: z.string().nullish(),
       metadata: z.record(z.string(), z.unknown()).nullish(),
@@ -429,3 +432,23 @@ export type AdminBatchProductAttributesType = z.infer<
   AdditionalData
 export const AdminBatchProductAttributes =
   WithAdditionalData(BatchProductAttributes)
+
+const BatchVariantAttributeAdd = z
+  .object({
+    id: z.string(),
+    value_ids: z.array(z.string()).optional(),
+    value: BatchAttributeScalar.optional(),
+  })
+  .strict()
+
+const BatchVariantAttributes = z.object({
+  add: z.array(BatchVariantAttributeAdd).optional(),
+  remove: z.array(z.string()).optional(),
+  update: z.array(BatchAttributeUpdate).optional(),
+})
+export type AdminBatchVariantAttributesType = z.infer<
+  typeof BatchVariantAttributes
+> &
+  AdditionalData
+export const AdminBatchVariantAttributes =
+  WithAdditionalData(BatchVariantAttributes)

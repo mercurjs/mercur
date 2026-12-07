@@ -20,6 +20,32 @@ export const useAttributeTableFilters = () => {
     ],
   }
 
+  const internalFilter: Filter = {
+    key: "is_internal",
+    label: t("attributes.fields.visibility.label"),
+    type: "select",
+    options: [
+      {
+        label: t("attributes.fields.visibility.internal"),
+        value: "true",
+      },
+      {
+        label: t("attributes.fields.visibility.public"),
+        value: "false",
+      },
+    ],
+  }
+
+  const scopeFilter: Filter = {
+    key: "scope",
+    label: t("attributes.fields.scope"),
+    type: "select",
+    options: [
+      { label: t("attributes.scope.product"), value: "product" },
+      { label: t("attributes.scope.variant"), value: "variant" },
+    ],
+  }
+
   const dateFilters: Filter[] = [
     { label: t("fields.createdAt"), key: "created_at" },
     { label: t("fields.updatedAt"), key: "updated_at" },
@@ -29,5 +55,5 @@ export const useAttributeTableFilters = () => {
     type: "date" as const,
   }))
 
-  return [filterableFilter, ...dateFilters]
+  return [filterableFilter, internalFilter, scopeFilter, ...dateFilters]
 }

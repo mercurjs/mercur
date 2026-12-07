@@ -84,7 +84,7 @@ function ClaimInboundItem({
         </div>
 
         <div className="flex flex-1 justify-between">
-          <div className="flex flex-grow items-center gap-2">
+          <div className="flex grow items-center gap-2">
             <Form.Field
               control={form.control}
               name={`inbound_items.${index}.quantity`}
@@ -120,7 +120,7 @@ function ClaimInboundItem({
             </Text>
           </div>
 
-          <div className="text-ui-fg-subtle txt-small mr-2 flex flex-shrink-0">
+          <div className="text-ui-fg-subtle txt-small mr-2 flex shrink-0">
             <MoneyAmountCell
               currencyCode={currencyCode}
               amount={previewItem.return_requested_total}
@@ -187,7 +187,7 @@ function ClaimInboundItem({
             </div>
 
             <div className="flex items-center gap-1">
-              <div className="flex-grow">
+              <div className="grow">
                 <Form.Field
                   control={form.control}
                   name={`inbound_items.${index}.reason_id`}
@@ -225,7 +225,7 @@ function ClaimInboundItem({
               </div>
               <IconButton
                 type="button"
-                className="flex-shrink"
+                className="shrink"
                 variant="transparent"
                 onClick={() => {
                   form.setValue(`inbound_items.${index}.reason_id`, null)
@@ -250,7 +250,7 @@ function ClaimInboundItem({
             </div>
 
             <div className="flex items-center gap-1">
-              <div className="flex-grow">
+              <div className="grow">
                 <Form.Field
                   control={form.control}
                   name={`inbound_items.${index}.note`}
@@ -276,7 +276,7 @@ function ClaimInboundItem({
 
               <IconButton
                 type="button"
-                className="flex-shrink"
+                className="shrink"
                 variant="transparent"
                 onClick={() => {
                   form.setValue(`inbound_items.${index}.note`, null)

@@ -692,7 +692,7 @@ export const DataGridRoot = <
             ref={containerRef}
 
             tabIndex={0}
-            className="relative h-full select-none overflow-auto outline-none"
+            className="relative h-full select-none overflow-auto outline-hidden"
             onFocus={handleRestoreGridFocus}
             onClick={handleRestoreGridFocus}
             data-container={true}
@@ -1001,7 +1001,7 @@ const DataGridCell = <TData,>({
       data-row-index={rowIndex}
       data-column-index={columnIndex}
       className={clx(
-        "relative flex items-stretch border-b border-r p-0 outline-none"
+        "relative flex items-stretch border-b border-r p-0 outline-hidden"
       )}
       tabIndex={-1}
     >
@@ -1172,10 +1172,10 @@ const DataGridRowSkeleton = ({
             role="gridcell"
             aria-label="Cell input"
             style={{ width: vc.size }}
-            className="relative flex items-center border-b border-r p-0 outline-none"
+            className="relative flex items-center border-b border-r p-0 outline-hidden"
           >
             <div className="flex h-full w-full items-center px-4">
-              <div className="bg-ui-bg-component h-4 w-3/4 animate-pulse rounded" />
+              <div className="bg-ui-bg-component h-4 w-3/4 animate-pulse rounded-sm" />
             </div>
           </div>
         )

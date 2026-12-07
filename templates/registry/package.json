@@ -13,9 +13,9 @@
     "@mercurjs/cli": "*",
     "@types/node": "^22",
     "@types/unzipper": "^0.10.10",
-    "@medusajs/admin-sdk": "2.22.3",
-    "@medusajs/cli": "2.22.3",
-    "@medusajs/framework": "2.22.3",
-    "@medusajs/medusa": "2.22.3"
+    "@medusajs/admin-sdk": "2.23.2",
+    "@medusajs/cli": "2.23.2",
+    "@medusajs/framework": "2.23.2",
+    "@medusajs/medusa": "2.23.2"
   }
 }

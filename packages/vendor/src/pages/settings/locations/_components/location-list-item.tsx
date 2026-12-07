@@ -33,7 +33,7 @@ import { HttpTypes } from "@mercurjs/types";
 //         <div className="flex-1 text-left">
 //           {salesChannels?.length ? (
 //             <BadgeListSummary
-//               rounded
+//               rounded-sm
 //               inline
 //               n={3}
 //               list={salesChannels.map((s) => s.name)}

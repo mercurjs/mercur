@@ -19,7 +19,7 @@ const ID = ({ data }: { data: HttpTypes.AdminOrder }) => {
       </Text>
       <Link
         to={`/customers/${id}`}
-        className="focus:shadow-borders-focus rounded-[4px] outline-none transition-shadow"
+        className="focus:shadow-borders-focus rounded-[4px] outline-hidden transition-shadow"
       >
         <div className="flex items-center gap-x-2 overflow-hidden">
           <Avatar size="2xsmall" fallback={fallback} />
