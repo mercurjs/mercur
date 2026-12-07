@@ -127,17 +127,17 @@ async function safeAdvance(order: WorkOrder, limit: StageLimit): Promise<WorkOrd
   }
 }
 
-/** One order per run: an in-flight one first, then any waiting one that can move, then a new issue. */
+/**
+ * Waiting orders are cheap to check and advance in place; the run then spends itself on an
+ * in-flight order or the lowest-numbered new issue.
+ */
 async function pickNext(dryRun: boolean, limit: StageLimit): Promise<WorkOrder | null> {
   const orders = listOrders().sort((a, b) => a.source.number - b.source.number)
   const inFlight = orders.find((o) => !isTerminal(o.status) && !isWaiting(o.status))
   if (inFlight) return inFlight
   for (const o of orders.filter((x) => isWaiting(x.status))) {
     const moved = await safeAdvance(o, limit)
-    if (moved.status !== o.status) {
-      log(`#${o.source.number} moved ${o.status} → ${moved.status}`)
-      return isTerminal(moved.status) || isWaiting(moved.status) ? null : moved
-    }
+    if (moved.status !== o.status) log(`#${o.source.number} moved ${o.status} → ${moved.status}`)
   }
   const byNumber = new Map(orders.map((o) => [o.source.number, o]))
   for (const n of await github.listTriggeredIssues()) {
