@@ -35,8 +35,6 @@ export const ProductDetails = ({
         attributes={product?.attribute_values || []}
       />
       <ProductDetailsShipping />
-      {/* Master products have no seller; the seller shown is the one behind
-          the selected variant's buybox offer. */}
       <ProductDetailsBuyboxSeller product={product} offers={offers} />
       <ProductDetailsFooter
         tags={product?.tags || []}

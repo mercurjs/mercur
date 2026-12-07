@@ -35,9 +35,7 @@ export const ProductDetailsHeader = ({
   const [isCompareOpen, setIsCompareOpen] = useState(false)
   const [quantity, setQuantity] = useState(1)
 
-  // Buybox: the winning offer for the selected variant sets the price shown,
-  // the seller and the offer that add-to-cart uses. Products are sold through
-  // offers, not the variant's base price.
+  // Products are sold through offers, not the variant's base price.
   const { hasAnyPrice, selectedVariant, variantId, variantOffers, winnerOffer } =
     useBuyboxOffer(product, offers)
   const seller = winnerOffer?.seller

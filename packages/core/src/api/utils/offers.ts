@@ -417,7 +417,7 @@ export const wrapProductVariantsWithOfferPrice = async (
   )
 
   // In-stock offers may have no price in the request currency; those variants
-  // fall back to all of their offers, as the storefront buybox does.
+  // fall back to all of their offers.
   const pricedPriceSetIds = new Set(calculated.map((calc) => calc.id))
   const retryPriceSetIds: string[] = []
   const retryOfferIds: string[] = []
