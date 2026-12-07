@@ -3,7 +3,7 @@ import { commitType } from "./router.ts"
 import type { WorkOrder } from "./schemas.ts"
 
 function cell(text: string): string {
-  return text.replace(/\|/g, "\\|").replace(/\n/g, " ")
+  return text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ")
 }
 
 function ciRow(order: WorkOrder): string[] {

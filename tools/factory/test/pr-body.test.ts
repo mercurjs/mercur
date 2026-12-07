@@ -103,6 +103,14 @@ describe("renderPrBody", () => {
     expect(body).toContain("Revisions: 0")
   })
 
+  test("table cells escape backslashes before pipes", () => {
+    const body = renderPrBody({
+      ...order,
+      candidate: { changes: [{ path: "a.ts", summary: "split on \\| here" }], deviations: [], verification: [] },
+    })
+    expect(body).toContain("| `a.ts` | split on \\\\\\| here |")
+  })
+
   test("never mentions AI tooling", () => {
     expect(body).not.toMatch(/claude|anthropic|\bAI\b|generated with|co-authored|session/i)
   })
