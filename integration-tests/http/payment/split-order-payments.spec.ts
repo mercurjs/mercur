@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createCustomerUser } from "../../helpers/create-customer-user"
+import { createSellerUser } from "../../helpers/create-seller-user"
 import {
     adminHeaders,
     createAdminUser,
@@ -400,6 +401,98 @@ medusaIntegrationTestRunner({
                         expect(s.data).toBeUndefined()
                         expect(s.context).toBeUndefined()
                     })
+                })
+
+                it("scopes the cart's shared payment collection to the seller's own order", async () => {
+                    const { orderA } = await checkoutBothSellers()
+
+                    const response = await api.get(
+                        `/vendor/orders/${orderA}?fields=id,payment_collections.amount,payment_collections.authorized_amount,payment_collections.payments.amount`,
+                        sellerA.headers
+                    )
+
+                    expect(response.status).toEqual(200)
+                    const { order } = response.data
+                    const [collection] = order.payment_collections
+                    expect(Number(order.total)).toEqual(SELLER_A_TOTAL)
+                    expect(Number(collection.amount)).toEqual(SELLER_A_TOTAL)
+                    expect(collection.raw_amount).toBeUndefined()
+                    collection.payments.forEach((p: any) =>
+                        expect(Number(p.amount)).toEqual(SELLER_A_TOTAL)
+                    )
+                })
+            })
+
+            describe("vendor access to other sellers' orders", () => {
+                const expectNoOrderOf = (data: unknown, orderId: string) =>
+                    expect(JSON.stringify(data)).not.toContain(orderId)
+
+                it("does not reach a sibling order through the order group", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+
+                    const response = await api.get(
+                        `/vendor/orders/${orderA}?fields=id,order_group.total,order_group.orders.id,order_group.orders.email,order_group.orders.shipping_address.address_1`,
+                        sellerA.headers
+                    )
+
+                    expect(response.status).toEqual(200)
+                    expect(response.data.order.id).toEqual(orderA)
+                    expect(response.data.order.order_group).toBeUndefined()
+                    expectNoOrderOf(response.data, orderB)
+                })
+
+                it("does not reach other orders through the shared region, sales channel or buyer", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+
+                    const response = await api.get(
+                        `/vendor/orders/${orderA}?fields=id,region.orders.id,sales_channel.orders.id,customer.orders.id,items.offer.order_line_items.order.id`,
+                        sellerA.headers
+                    )
+
+                    expect(response.status).toEqual(200)
+                    expect(response.data.order.id).toEqual(orderA)
+                    expectNoOrderOf(response.data, orderB)
+                })
+
+                it("does not let a seller without orders list the marketplace's orders", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    const pending = await createSellerUser(appContainer, {
+                        email: "split-payment-pending@test.com",
+                        name: "SplitPayPending",
+                    })
+
+                    const routes = [
+                        `/vendor/sales-channels?fields=id,orders.id,orders.email`,
+                        `/vendor/regions?fields=id,orders.id,orders.email`,
+                        `/vendor/customers?fields=id,orders.id,orders.email`,
+                        `/vendor/stock-locations?fields=id,sales_channels.orders.id`,
+                        `/vendor/sellers/me?fields=id,orders.id,orders.region.orders.id`,
+                    ]
+
+                    for (const route of routes) {
+                        const response = await api
+                            .get(route, pending.headers)
+                            .catch((e) => e.response)
+
+                        expect(response.status).toEqual(200)
+                        expectNoOrderOf(response.data, orderA)
+                        expectNoOrderOf(response.data, orderB)
+                        expect(JSON.stringify(response.data)).not.toContain(
+                            customerEmail
+                        )
+                    }
+                })
+
+                it("answers a shipping option query that walks from the shipping profile onto the offer's seller", async () => {
+                    const response = await api.get(
+                        `/vendor/shipping-options?fields=id,shipping_profile.offers.seller.id`,
+                        { ...sellerA.headers, timeout: 15000 }
+                    )
+
+                    expect(response.status).toEqual(200)
+                    expect(JSON.stringify(response.data)).not.toContain(
+                        sellerB.sellerId
+                    )
                 })
             })
 

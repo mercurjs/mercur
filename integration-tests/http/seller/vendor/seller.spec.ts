@@ -115,6 +115,45 @@ medusaIntegrationTestRunner({
           )
         })
 
+        it("should refuse to create a seller when seller registration is disabled", async () => {
+          const { headers } = await createUnregisteredToken()
+          const featureFlagRouter = appContainer.resolve(
+            ContainerRegistrationKeys.FEATURE_FLAG_ROUTER
+          )
+
+          featureFlagRouter.setFlag("seller_registration", false)
+
+          try {
+            const response = await api
+              .post(
+                `/vendor/sellers`,
+                {
+                  name: "Disabled Vendor",
+                  email: "disabled-vendor@test.com",
+                  member_email: "disabled-vendor-member@test.com",
+                  currency_code: "usd",
+                },
+                headers
+              )
+              .catch((e) => e.response)
+
+            expect(response.status).toEqual(400)
+            expect(response.data.message).toEqual(
+              "Seller registration is disabled"
+            )
+          } finally {
+            featureFlagRouter.setFlag("seller_registration", true)
+          }
+
+          const query = appContainer.resolve(ContainerRegistrationKeys.QUERY)
+          const { data: sellers } = await query.graph({
+            entity: "seller",
+            fields: ["id"],
+            filters: { email: "disabled-vendor@test.com" },
+          })
+          expect(sellers).toEqual([])
+        })
+
         it("should auto-generate handle from name", async () => {
           const { headers } = await createUnregisteredToken()
 
