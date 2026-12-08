@@ -27,6 +27,7 @@ const ALLOWED_DOCUMENT_UPLOADS: AllowedUploads = {
 }
 
 const DOCUMENT_MAX_FILE_SIZE = 10 * 1024 * 1024
+const DOCUMENT_MAX_FILES = 10
 
 const normalizeMimeType = (mimeType: string | undefined) =>
   mimeType?.split(";")[0].trim().toLowerCase() ?? ""
@@ -70,28 +71,55 @@ const createUploadMiddleware = (
     })
 }
 
-const startsWith = (buffer: Buffer, signature: number[], offset = 0) =>
-  signature.every((byte, index) => buffer[offset + index] === byte)
+const readAt = (buffer: Buffer, offset: number, length: number) =>
+  buffer.toString("latin1", offset, offset + length)
 
-const ascii = (value: string) => [...value].map((char) => char.charCodeAt(0))
+const FTYP_MAX_SIZE = 256
+
+const isIsoMedia = (buffer: Buffer, brands: readonly string[]) => {
+  if (readAt(buffer, 4, 4) !== "ftyp") {
+    return false
+  }
+
+  if (brands.includes(readAt(buffer, 8, 4))) {
+    return true
+  }
+
+  // Encoders often write mif1/miaf as the major brand and list avif/heic only
+  // among the compatible brands that follow the minor version.
+  const boxEnd = Math.min(
+    buffer.readUInt32BE(0) || FTYP_MAX_SIZE,
+    buffer.length,
+    FTYP_MAX_SIZE
+  )
+  for (let offset = 16; offset + 4 <= boxEnd; offset += 4) {
+    if (brands.includes(readAt(buffer, offset, 4))) {
+      return true
+    }
+  }
+
+  return false
+}
 
 const MAGIC_NUMBERS: Record<string, (buffer: Buffer) => boolean> = {
-  "application/pdf": (buffer) => startsWith(buffer, ascii("%PDF-")),
-  "image/png": (buffer) =>
-    startsWith(buffer, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  "image/jpeg": (buffer) => startsWith(buffer, [0xff, 0xd8, 0xff]),
-  "image/gif": (buffer) =>
-    startsWith(buffer, ascii("GIF87a")) || startsWith(buffer, ascii("GIF89a")),
+  "application/pdf": (buffer) => readAt(buffer, 0, 5) === "%PDF-",
+  "image/png": (buffer) => readAt(buffer, 0, 8) === "\x89PNG\r\n\x1a\n",
+  "image/jpeg": (buffer) => readAt(buffer, 0, 3) === "\xff\xd8\xff",
+  "image/gif": (buffer) => ["GIF87a", "GIF89a"].includes(readAt(buffer, 0, 6)),
   "image/webp": (buffer) =>
-    startsWith(buffer, ascii("RIFF")) && startsWith(buffer, ascii("WEBP"), 8),
-  "image/avif": (buffer) =>
-    startsWith(buffer, ascii("ftyp"), 4) &&
-    ["avif", "avis"].some((brand) => startsWith(buffer, ascii(brand), 8)),
+    readAt(buffer, 0, 4) === "RIFF" && readAt(buffer, 8, 4) === "WEBP",
+  "image/avif": (buffer) => isIsoMedia(buffer, ["avif", "avis"]),
   "image/heic": (buffer) =>
-    startsWith(buffer, ascii("ftyp"), 4) &&
-    ["heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1"].some(
-      (brand) => startsWith(buffer, ascii(brand), 8)
-    ),
+    isIsoMedia(buffer, [
+      "heic",
+      "heix",
+      "heim",
+      "heis",
+      "hevc",
+      "hevx",
+      "mif1",
+      "msf1",
+    ]),
 }
 
 const validateFileContents = (
@@ -134,6 +162,7 @@ export const vendorUploadsMiddlewares: MiddlewareRoute[] = [
       requireUploadPermission,
       createUploadMiddleware(ALLOWED_DOCUMENT_UPLOADS, {
         fileSize: DOCUMENT_MAX_FILE_SIZE,
+        files: DOCUMENT_MAX_FILES,
       }),
       validateFileContents,
     ],
