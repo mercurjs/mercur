@@ -21,6 +21,7 @@ import { finishCommand } from "../telemetry/command-tracking";
 import {
   initializeDatabase,
   prepareDatabase,
+  type DatabaseSource,
   type PreparedDatabase,
   type SetupDatabaseResult,
 } from "../utils/create-db";
@@ -83,7 +84,7 @@ export const create = new Command()
   .option("--db-connection-string <string>", "PostgreSQL connection string.")
   .option("--db-host <host>", "PostgreSQL host.", "localhost")
   .option("--db-port <port>", "PostgreSQL port.", "5432")
-  .action(async (name, opts) => {
+  .action(async (name, opts, command: Command) => {
     try {
       const createStart = Date.now();
       validateNodeVersion();
@@ -153,23 +154,34 @@ export const create = new Command()
       }
 
       let preparedDb: PreparedDatabase | null = null;
+      let dbSetup: DatabaseSource | "skipped" = "skipped";
       if (!opts.skipDb) {
         const prepareSpinner = spinner("Preparing database...").start();
-        preparedDb = await prepareDatabase({
+        const prepared = await prepareDatabase({
           projectName,
           dbConnectionString: opts.dbConnectionString,
           dbHost: opts.dbHost,
           dbPort: parseInt(opts.dbPort, 10),
+          explicit: ["dbConnectionString", "dbHost", "dbPort"].some(
+            (flag) => command.getOptionValueSource(flag) === "cli"
+          ),
           spinner: prepareSpinner,
         });
 
-        if (!preparedDb) {
+        if (prepared.status === "failed") {
           prepareSpinner.fail("Failed to prepare database.");
           logger.log(feedbackOutro());
-          await finishCommand(1, { name: ErrorCategory.DATABASE });
+          await finishCommand(1, { name: ErrorCategory.DATABASE, reason: prepared.reason });
           process.exit(1);
         }
-        prepareSpinner.succeed(`Database ${highlighter.info(preparedDb.dbName)} is ready.`);
+
+        if (prepared.status === "ready") {
+          preparedDb = prepared;
+          dbSetup = prepared.source;
+          prepareSpinner.succeed(`Database ${highlighter.info(prepared.dbName)} is ready.`);
+        } else {
+          prepareSpinner.warn("Continuing without a database.");
+        }
       }
 
       const projectDir = path.resolve(opts.cwd, projectName);
@@ -255,11 +267,16 @@ export const create = new Command()
           dbConnectionString = dbResult.connectionString!;
         } else {
           dbSpinner.fail("Failed to setup database.");
+          logger.break();
+          logger.log(
+            `The project is in ${highlighter.info(projectDir)} and its dependencies are installed. Once the error above is fixed, finish the database setup:`
+          );
+          logger.log(databaseSetupSteps(projectDir, packageManager, { hasConnection: true }));
           logger.log(feedbackOutro());
-          await finishCommand(1, { name: ErrorCategory.DATABASE });
+          await finishCommand(1, { name: ErrorCategory.DATABASE, reason: dbResult.reason });
           process.exit(1);
         }
-      } else {
+      } else if (opts.skipDb) {
         spinner("Database setup skipped.").warn();
       }
 
@@ -278,6 +295,7 @@ export const create = new Command()
             package_manager: packageManager,
             with_storefront: addStorefront,
             skip_db: Boolean(opts.skipDb),
+            db_setup: dbSetup,
           },
         },
         { cwd: projectDir }
@@ -338,6 +356,11 @@ export const create = new Command()
         });
       } else {
         logger.log(kleur.bgGreen(kleur.black(" Next Steps ")));
+        if (!opts.skipDb) {
+          logger.break();
+          logger.log(kleur.bold("Set up the database:"));
+          logger.log(databaseSetupSteps(projectDir, packageManager, { hasConnection: false }));
+        }
         logger.log(successMessage(projectDir, packageManager));
         logger.log(feedbackOutro());
         logger.break();
@@ -553,6 +576,33 @@ ${header("Documentation:")}
 
   - ${createTerminalLink("Getting Started", "https://docs.mercurjs.com/welcome")}
 `;
+}
+
+function databaseSetupSteps(
+  projectDir: string,
+  packageManager: PackageManager,
+  { hasConnection }: { hasConnection: boolean }
+): string {
+  const run = packageManager === "npm" ? "npm run" : `${packageManager} run`;
+  const medusa = {
+    bun: "bunx medusa",
+    pnpm: "pnpm exec medusa",
+    yarn: "yarn medusa",
+    npm: "npx medusa",
+    deno: "npx medusa",
+  }[packageManager];
+
+  const steps = [
+    ...(hasConnection
+      ? []
+      : [`Start PostgreSQL and set ${highlighter.info("DATABASE_URL")} in packages/api/.env`]),
+    `cd ${path.relative(process.cwd(), path.join(projectDir, "packages/api")) || "."}`,
+    `${medusa} db:migrate`,
+    `${run} seed`,
+    `${medusa} user -e <email> -p <password>`,
+  ];
+
+  return `\n${steps.map((step) => `  - ${step}`).join("\n")}\n`;
 }
 
 function serverUrls(): string {

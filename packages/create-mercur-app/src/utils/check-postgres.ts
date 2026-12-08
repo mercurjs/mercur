@@ -93,7 +93,8 @@ function startCommands(port: number): string[] {
 
 export function printPostgresFix(
   result: PostgresFailure,
-  { host, port }: { host: string; port: number }
+  { host, port }: { host: string; port: number },
+  { skipDbHint = true }: { skipDbHint?: boolean } = {}
 ): void {
   const target = `${host}:${port}`;
   const lines: string[] = [];
@@ -121,7 +122,9 @@ export function printPostgresFix(
       lines.push(`Check that it is running: ${highlighter.info(`pg_isready -h ${host} -p ${port}`)}`);
   }
 
-  lines.push(`To scaffold without a database, pass ${highlighter.info("--skip-db")}.`);
+  if (skipDbHint) {
+    lines.push(`To scaffold without a database, pass ${highlighter.info("--skip-db")}.`);
+  }
 
   logger.break();
   for (const line of lines) {
