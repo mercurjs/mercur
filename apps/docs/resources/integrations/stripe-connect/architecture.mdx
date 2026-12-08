@@ -19,7 +19,7 @@ flowchart LR
 
 | Layer | Package | Owns |
 | --- | --- | --- |
-| Payment provider | `@mercurjs/stripe-connector-plugin/providers/payment-stripe` | The PaymentIntent for the whole cart on the platform account, with manual capture, and its refunds |
+| Payment provider | `@mercurjs/stripe-connector-plugin/providers/payment-stripe` | The PaymentIntent for the whole cart on the platform account, with manual capture (or automatic with `capture: true`), and its refunds |
 | Payout provider | `@mercurjs/stripe-connector-plugin/providers/payout-stripe-connect` | Express accounts, onboarding and login links, a Transfer per payout, a Transfer reversal per refund, and Connect webhooks |
 | Payout module | `@mercurjs/core/modules/payout` | `payout_account`, its `onboarding` link, one `payout` per seller order and one `payout_reversal` per later refund, with their statuses |
 | Plugin module | `stripe_connector` | Captures, settlements and their lines, adjustments, job runs, checkpoints and the notification log |
@@ -32,7 +32,7 @@ Core ships no schedule. Its workflows, `createOrderPayoutsWorkflow` and `createP
 
 | Mercur record | Stripe object | Created by | On |
 | --- | --- | --- | --- |
-| Payment on the order group | PaymentIntent with `capture_method: manual` | Payment provider | The platform account |
+| Payment on the order group | PaymentIntent with `capture_method: manual`, or `automatic` with `capture: true` | Payment provider | The platform account |
 | `payout_account` | Express Account | Payout provider | The platform account |
 | `onboarding` | Account Link (onboarding) or Login Link | Payout provider | The connected account |
 | `payout` | Transfer with `source_transaction` set to the charge | Payout provider | The platform account, to the connected account |
@@ -52,6 +52,8 @@ A customer buys from two sellers in one cart, and pays once.
 1. **Checkout.** The payment provider creates one PaymentIntent for the cart with manual capture. The card is authorized, not charged. Mercur splits the cart into an order group with one order per seller and writes commission lines. The plugin opens a **capture** for the order group.
 2. **Orders are decided.** Each seller fulfills or cancels their order. Every fulfillment and cancellation refreshes the capture.
 3. **Capture.** Once every order is decided, the capture job captures the authorized amount minus canceled orders. If every order was canceled, it cancels the authorization instead. Medusa then gives each seller order its own captured payment on the same charge.
+
+   With `capture: true` on the payment provider, the PaymentIntent is captured at checkout instead, so methods like BLIK or Przelewy24 can be offered. The capture opens as `captured` and the job skips it. A seller order canceled after checkout is then refunded the usual way, and Stripe keeps its fee. `manualCapturePaymentMethods` keeps the listed payment method types, such as `card`, on manual capture. See [capturing at checkout](/resources/integrations/stripe-connect/payments-and-capture#capturing-at-checkout).
 4. **Payout.** The capture runs the payout pass. For each fulfilled, captured order, core writes a `payout` of the order total minus commission, net of refunds that already landed, and the provider sends it as a Transfer.
 5. **Refund.** A refund on a paid order writes a `payout_reversal` of the seller's share, net of its commission share, and the provider reverses that much of the Transfer.
 6. **Settlement.** Every night the settlement job nets the seller's paid payouts, reversals and adjustments since the previous settlement, per currency, and sends the total to the seller's bank as a Stripe Payout.
