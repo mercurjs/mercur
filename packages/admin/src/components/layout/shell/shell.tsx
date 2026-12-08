@@ -12,6 +12,8 @@ import {
   useNavigation,
 } from "react-router-dom"
 
+import config from "virtual:mercur/config"
+
 import { TopbarActions, WidgetZone } from "@mercurjs/dashboard-shared"
 import { KeybindProvider } from "../../../providers/keybind-provider"
 import { useGlobalShortcuts } from "../../../providers/keybind-provider/hooks"
@@ -212,8 +214,10 @@ const Topbar = () => {
       <div className="flex items-center justify-end gap-x-3">
         <WidgetZone id="topbar" />
         <TopbarActions
-          version={version}
-          onSubmitFeedback={submitFeedback}
+          version={config.topbar?.version !== false ? version : undefined}
+          onSubmitFeedback={
+            config.topbar?.feedback !== false ? submitFeedback : undefined
+          }
         />
       </div>
     </div>

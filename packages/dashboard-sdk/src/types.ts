@@ -57,6 +57,20 @@ export interface MercurConfig {
     imageLimit?: number;
     /** Vendor product media MIME types and error extensions; Admin keeps its built-in formats. */
     imageFormats?: Record<string, string[]>;
+    /** Controls visibility of built-in topbar actions (version badge and feedback button). */
+    topbar?: {
+        /**
+         * Whether to show the topbar Feedback button.
+         * Defaults to `false` when telemetry is disabled (`projectConfig.mercur.telemetry: false`,
+         * `MERCUR_DISABLE_TELEMETRY`, or `DO_NOT_TRACK`), and `true` otherwise.
+         */
+        feedback?: boolean
+        /**
+         * Whether to show the Mercur version badge in the topbar.
+         * @default true
+         */
+        version?: boolean
+    }
 }
 
 export interface BuiltMercurConfig extends MercurConfig {
@@ -74,6 +88,10 @@ export interface BuiltMercurConfig extends MercurConfig {
     pluginExtensions: string[]
     imageLimit: number
     imageFormats: Record<string, string[]>
+    topbar: {
+        feedback: boolean
+        version: boolean
+    }
 }
 
 export type RouteConfig = {
