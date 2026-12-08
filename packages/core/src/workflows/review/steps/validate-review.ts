@@ -1,6 +1,7 @@
 import {
   ContainerRegistrationKeys,
   MedusaError,
+  OrderStatus,
 } from "@medusajs/framework/utils"
 import { createStep } from "@medusajs/framework/workflows-sdk"
 import { Query } from "@medusajs/framework"
@@ -17,7 +18,7 @@ export const validateReviewStep = createStep(
       data: [order],
     } = await query.graph({
       entity: "order",
-      fields: ["id", "items.product_id", "seller.id"],
+      fields: ["id", "status", "is_draft_order", "items.product_id", "seller.id"],
       filters: {
         id: reviewToCreate.order_id,
         customer_id: reviewToCreate.customer_id,
@@ -26,6 +27,17 @@ export const validateReviewStep = createStep(
 
     if (!order) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Order not found!")
+    }
+
+    if (
+      order.is_draft_order ||
+      order.status === OrderStatus.DRAFT ||
+      order.status === OrderStatus.CANCELED
+    ) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        `Order ${order.id} cannot be reviewed while ${order.status}`
+      )
     }
 
     const referenceBelongsToOrder =

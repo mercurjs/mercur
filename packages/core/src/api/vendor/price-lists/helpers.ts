@@ -136,22 +136,45 @@ export const validatePriceListPrices = async (
 }
 
 type PriceWithOfferRule = {
-  variant_id?: string
+  variant_id: string
   rules?: Record<string, string>
 }
+
+// Offer prices live on the variant's price set, which every seller's offer of
+// that variant shares; only the offer_id rule keeps a price from applying to
+// other sellers' offers.
+const ALLOWED_PRICE_RULES = new Set(["offer_id", "region_id"])
 
 export const validateSellerPriceListPriceOffers = async (
   scope: MedusaContainer,
   sellerId: string,
   prices: PriceWithOfferRule[]
 ) => {
-  const scoped = prices.filter((price) => price.rules?.offer_id)
-  if (!scoped.length) {
+  if (!prices.length) {
     return
   }
 
+  for (const price of prices) {
+    if (!price.rules?.offer_id) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Price list prices must be scoped to an offer with an offer_id rule"
+      )
+    }
+
+    const unsupported = Object.keys(price.rules).find(
+      (attribute) => !ALLOWED_PRICE_RULES.has(attribute)
+    )
+    if (unsupported) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        `Price rule ${unsupported} is not allowed`
+      )
+    }
+  }
+
   const offerIds = Array.from(
-    new Set(scoped.map((price) => price.rules!.offer_id))
+    new Set(prices.map((price) => price.rules!.offer_id))
   )
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
 
@@ -165,11 +188,10 @@ export const validateSellerPriceListPriceOffers = async (
     offers.map((offer) => [offer.id, offer.variant_id])
   )
 
-  for (const price of scoped) {
+  for (const price of prices) {
     const offerId = price.rules!.offer_id
-    const variantId = variantByOffer.get(offerId)
 
-    if (!variantId || (price.variant_id && price.variant_id !== variantId)) {
+    if (variantByOffer.get(offerId) !== price.variant_id) {
       throw new MedusaError(
         MedusaError.Types.NOT_FOUND,
         `Offer with id: ${offerId} was not found`

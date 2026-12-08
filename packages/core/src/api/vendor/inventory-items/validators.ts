@@ -73,7 +73,6 @@ export type VendorUpdateInventoryLocationLevelBatchType = z.infer<
 
 export const VendorUpdateInventoryLocationLevelBatch = z
   .object({
-    id: z.string().optional(),
     location_id: z.string(),
     stocked_quantity: z.number().min(0).optional(),
     incoming_quantity: z.number().min(0).optional(),

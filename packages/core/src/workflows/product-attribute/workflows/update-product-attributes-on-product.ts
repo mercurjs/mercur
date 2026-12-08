@@ -31,6 +31,7 @@ import {
   SCALAR_VALUE_TYPES,
   updateProductAttributeValuesStep,
   validateProductAttributesScopeStep,
+  validateProductAttributeValueRefsStep,
   validateProductAttributeValuesStep,
 } from "../steps"
 import { createProductAttributeValuesWorkflow } from "./create-product-attribute-values"
@@ -162,6 +163,39 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
           }
         })
       },
+    )
+
+    validateProductAttributeValueRefsStep(
+      transform(
+        { input, attributesQuery, resolvedUpdate },
+        ({ input, attributesQuery, resolvedUpdate }) => {
+          const attrsById = new Map(
+            ((attributesQuery.data ?? []) as ProductAttributeDTO[]).map(
+              (a) => [a.id, a],
+            ),
+          )
+          return resolvedUpdate.flatMap((ref) => {
+            const attr = attrsById.get(ref.id)
+            return attr
+              ? [
+                  {
+                    product_id: input.product_id,
+                    attribute: {
+                      id: attr.id,
+                      name: attr.name,
+                      type: attr.type,
+                      product_id: attr.product_id,
+                      value_ids: (attr.values ?? []).map((v) => v.id),
+                    },
+                    value_ids: (ref.add ?? []).filter(
+                      (a): a is string => typeof a === "string",
+                    ),
+                  },
+                ]
+              : []
+          })
+        },
+      ),
     )
 
     // The formatter reads the selected axis subset from the pivot (native
@@ -531,8 +565,8 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
     )
 
     const renamePlan = transform(
-      { attributesQuery, resolvedUpdate },
-      ({ attributesQuery, resolvedUpdate }) => {
+      { input, attributesQuery, resolvedUpdate },
+      ({ input, attributesQuery, resolvedUpdate }) => {
         const attrsById = new Map(
           ((attributesQuery.data ?? []) as ProductAttributeDTO[]).map((a) => [
             a.id,
@@ -544,7 +578,8 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
           return (
             ref.title !== undefined &&
             ref.title.trim().length > 0 &&
-            !!attr?.product_id
+            !!attr?.product_id &&
+            attr.product_id === input.product_id
           )
         })
         const target = renames.length === 1 ? renames[0] : undefined

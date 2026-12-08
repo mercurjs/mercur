@@ -6,7 +6,10 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { HttpTypes } from "@mercurjs/types"
 
 import { createSellerPriceListsWorkflow } from "../../../workflows/price-list"
-import { transformPriceList } from "./helpers"
+import {
+  transformPriceList,
+  validateSellerPriceListPriceOffers,
+} from "./helpers"
 import { VendorCreatePriceListType } from "./validators"
 
 export const GET = async (
@@ -36,6 +39,12 @@ export const POST = async (
 ) => {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const sellerId = req.seller_context!.seller_id
+
+  await validateSellerPriceListPriceOffers(
+    req.scope,
+    sellerId,
+    req.validatedBody.prices ?? []
+  )
 
   const { result } = await createSellerPriceListsWorkflow(req.scope).run({
     input: {

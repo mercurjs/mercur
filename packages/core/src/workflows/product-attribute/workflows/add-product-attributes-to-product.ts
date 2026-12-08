@@ -31,6 +31,7 @@ import {
   createProductAttributeValuesStep,
   SCALAR_VALUE_TYPES,
   validateProductAttributesScopeStep,
+  validateProductAttributeValueRefsStep,
   validateProductAttributeValuesStep,
 } from "../steps"
 
@@ -93,6 +94,37 @@ export const addProductAttributesToProductWorkflow = createWorkflow(
             scope: a.scope,
           })),
         }
+      }),
+    )
+
+    validateProductAttributeValueRefsStep(
+      transform({ items, attributesQuery }, ({ items, attributesQuery }) => {
+        const attrsById = new Map(
+          ((attributesQuery.data ?? []) as ProductAttributeDTO[]).map((a) => [
+            a.id,
+            a,
+          ]),
+        )
+        return items.flatMap((it) =>
+          it.add.filter(isExisting).flatMap((ref) => {
+            const attr = attrsById.get(ref.id)
+            return attr
+              ? [
+                  {
+                    product_id: it.product_id,
+                    attribute: {
+                      id: attr.id,
+                      name: attr.name,
+                      type: attr.type,
+                      product_id: attr.product_id,
+                      value_ids: (attr.values ?? []).map((v) => v.id),
+                    },
+                    value_ids: ref.value_ids ?? [],
+                  },
+                ]
+              : []
+          }),
+        )
       }),
     )
 
