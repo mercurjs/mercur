@@ -1,4 +1,4 @@
-import { CartWorkflowEvents, MedusaError, PromotionActions } from "@medusajs/framework/utils"
+import { CartWorkflowEvents, MedusaError, PromotionActions, PromotionStatus } from "@medusajs/framework/utils"
 import {
     createHook,
     createWorkflow,
@@ -188,12 +188,20 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
         // The methods were priced a moment ago, so this skips Medusa's
         // refreshCartItemsWorkflow, which would price every method on the cart
         // a second time, and runs only the refresh steps the new methods need.
-        const { data: refetchedCart } = useQueryGraphStep({
-            entity: "cart",
-            fields: cartFieldsForRefreshAfterWrite,
-            filters: { id: cart.id },
-            options: { isList: false },
-        }).config({ name: "refetch-cart" })
+        const [{ data: refetchedCart }, { data: automaticPromotions }] = parallelize(
+            useQueryGraphStep({
+                entity: "cart",
+                fields: cartFieldsForRefreshAfterWrite,
+                filters: { id: cart.id },
+                options: { isList: false },
+            }).config({ name: "refetch-cart" }),
+            useQueryGraphStep({
+                entity: "promotion",
+                fields: ["id"],
+                filters: { is_automatic: true, status: PromotionStatus.ACTIVE },
+                pagination: { take: 1 },
+            }).config({ name: "get-automatic-promotions" })
+        )
 
         upsertTaxLinesWorkflow.runAsStep({
             input: transform(
@@ -213,10 +221,14 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
         )
 
         // Medusa re-applies promotions on every refresh; a cart without codes
-        // has nothing to re-apply.
-        when("refresh-cart-promotions", { cartPromoCodes }, ({ cartPromoCodes }) => {
-            return cartPromoCodes.length > 0
-        }).then(() => {
+        // has nothing to re-apply unless an automatic promotion is active.
+        when(
+            "refresh-cart-promotions",
+            { cartPromoCodes, automaticPromotions },
+            ({ cartPromoCodes, automaticPromotions }) => {
+                return cartPromoCodes.length > 0 || automaticPromotions.length > 0
+            }
+        ).then(() => {
             updateCartPromotionsWorkflow.runAsStep({
                 input: {
                     cart_id: cart.id,

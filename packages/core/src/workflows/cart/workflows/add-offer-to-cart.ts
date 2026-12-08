@@ -7,6 +7,7 @@ import {
     Modules,
     ProductStatus,
     PromotionActions,
+    PromotionStatus,
     simpleHash,
 } from "@medusajs/framework/utils"
 import {
@@ -110,8 +111,8 @@ export const addOfferToCartWorkflowId = "add-offer-to-cart"
  * against the offers in the `validate` hook, not Medusa's variant inventory,
  * and after the lines are written the cart is refreshed only where the new
  * lines changed something: shipping methods when the cart has any, item tax
- * lines, promotions when codes are applied, and the payment collection when
- * one exists.
+ * lines, promotions when codes are applied or an automatic promotion is
+ * active, and the payment collection when one exists.
  */
 export const addOfferToCartWorkflow = createWorkflow(
     {
@@ -318,14 +319,20 @@ export const addOfferToCartWorkflow = createWorkflow(
             })
         )
 
-        const [, { data: refetchedCart }] = parallelize(
+        const [, { data: refetchedCart }, { data: automaticPromotions }] = parallelize(
             createLinksStep(offerLinks),
             useQueryGraphStep({
                 entity: "cart",
                 fields: cartFieldsForRefreshAfterWrite,
                 filters: { id: cart.id },
                 options: { isList: false },
-            }).config({ name: "refetch-cart" })
+            }).config({ name: "refetch-cart" }),
+            useQueryGraphStep({
+                entity: "promotion",
+                fields: ["id"],
+                filters: { is_automatic: true, status: PromotionStatus.ACTIVE },
+                pagination: { take: 1 },
+            }).config({ name: "get-automatic-promotions" })
         )
 
         refreshCartShippingMethodsWorkflow.runAsStep({
@@ -352,9 +359,15 @@ export const addOfferToCartWorkflow = createWorkflow(
                 .filter((code): code is string => Boolean(code))
         )
 
-        when("refresh-cart-promotions", { cartPromoCodes }, ({ cartPromoCodes }) => {
-            return cartPromoCodes.length > 0
-        }).then(() => {
+        // An automatic promotion applies without a code, so a cart with no
+        // promotions yet still needs the pass while one is active.
+        when(
+            "refresh-cart-promotions",
+            { cartPromoCodes, automaticPromotions },
+            ({ cartPromoCodes, automaticPromotions }) => {
+                return cartPromoCodes.length > 0 || automaticPromotions.length > 0
+            }
+        ).then(() => {
             updateCartPromotionsWorkflow.runAsStep({
                 input: {
                     cart_id: cart.id,
