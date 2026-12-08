@@ -10,10 +10,11 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import {
   emitEventStep,
+  removeRemoteLinkStep,
   updateProductOptionsStep,
   useQueryGraphStep,
 } from "@medusajs/medusa/core-flows"
-import { AttributeType } from "@mercurjs/types"
+import { AttributeType, MercurModules } from "@mercurjs/types"
 
 import { ProductAttributeValueWorkflowEvents } from "../events"
 import {
@@ -59,6 +60,12 @@ export const deleteProductAttributeValuesWorkflow: ReturnWorkflow<
     }).config({ name: "pa-values-to-delete" })
 
     deleteProductAttributeValuesStep(input.ids)
+
+    removeRemoteLinkStep({
+      [MercurModules.PRODUCT_ATTRIBUTE]: {
+        product_attribute_value_id: input.ids,
+      },
+    }).config({ name: "pa-remove-value-links" })
 
     const attributeFilter = transform({ valuesQuery }, ({ valuesQuery }) => ({
       ids: Array.from(

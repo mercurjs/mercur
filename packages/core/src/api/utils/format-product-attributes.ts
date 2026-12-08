@@ -47,6 +47,11 @@ export function wrapProductWithProductAttributes(
 
     const attrsById = new Map<string, WrappedProductAttributeDTO>()
 
+    if (Array.isArray(product.product_attribute_values)) {
+      product.product_attribute_values =
+        product.product_attribute_values.filter(Boolean)
+    }
+
     if (options.hideInternal) {
       if (Array.isArray(product.scoped_attributes)) {
         product.scoped_attributes = product.scoped_attributes.filter(
