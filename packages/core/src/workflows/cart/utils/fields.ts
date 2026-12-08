@@ -110,6 +110,7 @@ export const completeCartFields = [
     "items.variant.material",
     "items.variant.thumbnail",
     "items.variant.product.id",
+    "items.variant.product.status",
     "items.variant.product.title",
     "items.variant.product.subtitle",
     "items.variant.product.description",

@@ -1,8 +1,8 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 import { createLinkBody } from "@medusajs/medusa/api/utils/validators"
 
@@ -21,7 +21,7 @@ export const vendorSalesChannelsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/sales-channels",
     middlewares: [
       requirePermission("sales_channels", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSalesChannelsParams,
         listTransformQueryConfig
       ),
@@ -32,7 +32,7 @@ export const vendorSalesChannelsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/sales-channels/:id",
     middlewares: [
       requirePermission("sales_channels", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSalesChannelParams,
         retrieveTransformQueryConfig
       ),
@@ -44,7 +44,7 @@ export const vendorSalesChannelsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("sales_channels", "edit"),
       validateAndTransformBody(createLinkBody()),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSalesChannelParams,
         retrieveTransformQueryConfig
       ),

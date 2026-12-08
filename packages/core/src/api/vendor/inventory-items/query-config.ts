@@ -1,3 +1,14 @@
+export const vendorInventoryItemAllowedRelations = [
+  "variants.product",
+  "variants.options",
+  "offers.product",
+  "offers.product_variant.product",
+]
+
+export const vendorLocationLevelAllowedRelations = [
+  "stock_locations",
+]
+
 export const defaultVendorLocationLevelFields = [
   "id",
   "inventory_item_id",
@@ -37,10 +48,12 @@ export const defaultVendorInventoryItemFields = [
 export const vendorInventoryItemQueryConfig = {
   list: {
     defaults: defaultVendorInventoryItemFields,
+    allowedRelations: vendorInventoryItemAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: defaultVendorInventoryItemFields,
+    allowedRelations: vendorInventoryItemAllowedRelations,
     isList: false,
   },
 }
@@ -48,10 +61,12 @@ export const vendorInventoryItemQueryConfig = {
 export const vendorLocationLevelQueryConfig = {
   list: {
     defaults: defaultVendorLocationLevelFields,
+    allowedRelations: vendorLocationLevelAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: defaultVendorLocationLevelFields,
+    allowedRelations: vendorLocationLevelAllowedRelations,
     isList: false,
   },
 }

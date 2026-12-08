@@ -37,7 +37,7 @@ export type ProductCreateVariantSchema = z.infer<
 
 export const ProductCreateSchema = z
   .object({
-    title: z.string().min(1, {
+    title: z.string().trim().min(1, {
       message: i18n.t("products.fields.title.required"),
     }),
     subtitle: z.string().optional(),

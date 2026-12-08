@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { vendorPromotionQueryConfig, vendorPromotionRuleQueryConfig, vendorRuleValueQueryConfig } from "./query-config"
@@ -29,7 +29,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/promotions",
     middlewares: [
       requirePermission("promotions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionsParams,
         vendorPromotionQueryConfig.list
       ),
@@ -42,7 +42,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("promotions", "edit"),
       validateAndTransformBody(VendorCreatePromotion),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionParams,
         vendorPromotionQueryConfig.retrieve
       ),
@@ -53,7 +53,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/promotions/rule-attribute-options/:rule_type",
     middlewares: [
       requirePermission("promotions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionRuleParams,
         vendorPromotionRuleQueryConfig.list
       ),
@@ -64,7 +64,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/promotions/rule-value-options/:rule_type/:rule_attribute_id",
     middlewares: [
       requirePermission("promotions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionsRuleValueParams,
         vendorRuleValueQueryConfig.list
       ),
@@ -75,7 +75,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/promotions/:id",
     middlewares: [
       requirePermission("promotions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionParams,
         vendorPromotionQueryConfig.retrieve
       ),
@@ -87,7 +87,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("promotions", "edit"),
       validateAndTransformBody(VendorUpdatePromotion),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionParams,
         vendorPromotionQueryConfig.retrieve
       ),
@@ -105,7 +105,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/promotions/:id/:rule_type",
     middlewares: [
       requirePermission("promotions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionRuleTypeParams,
         vendorPromotionQueryConfig.retrieve
       ),
@@ -119,7 +119,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
       validateAndTransformBody(
         createBatchBody(VendorCreatePromotionRule, VendorUpdatePromotionRule)
       ),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionRuleParams,
         vendorPromotionRuleQueryConfig.retrieve
       ),
@@ -133,7 +133,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
       validateAndTransformBody(
         createBatchBody(VendorCreatePromotionRule, VendorUpdatePromotionRule)
       ),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionRuleParams,
         vendorPromotionRuleQueryConfig.retrieve
       ),
@@ -147,7 +147,7 @@ export const vendorPromotionsMiddlewares: MiddlewareRoute[] = [
       validateAndTransformBody(
         createBatchBody(VendorCreatePromotionRule, VendorUpdatePromotionRule)
       ),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPromotionRuleParams,
         vendorPromotionRuleQueryConfig.retrieve
       ),

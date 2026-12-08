@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import {
   AuthenticatedMedusaRequest,
   MedusaNextFunction,
   MedusaResponse,
   MiddlewareRoute,
 } from "@medusajs/framework/http"
-import { validateAndTransformQuery } from "@medusajs/framework"
 
 import { requirePermission } from "../../utils"
 import { vendorOfferConditionQueryConfig } from "./query-config"
@@ -28,7 +28,7 @@ export const vendorOfferConditionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/offer-conditions",
     middlewares: [
       requirePermission("offers", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetOfferConditionsParams,
         vendorOfferConditionQueryConfig.list
       ),
@@ -40,7 +40,7 @@ export const vendorOfferConditionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/offer-conditions/:id",
     middlewares: [
       requirePermission("offers", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetOfferConditionParams,
         vendorOfferConditionQueryConfig.retrieve
       ),

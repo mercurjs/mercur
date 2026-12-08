@@ -1,3 +1,7 @@
+export const vendorCampaignAllowedRelations = [
+  "promotions",
+]
+
 export const defaultVendorCampaignFields = [
   "id",
   "name",
@@ -15,10 +19,12 @@ export const defaultVendorCampaignFields = [
 export const vendorCampaignQueryConfig = {
   list: {
     defaults: defaultVendorCampaignFields,
+    allowedRelations: vendorCampaignAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: defaultVendorCampaignFields,
+    allowedRelations: vendorCampaignAllowedRelations,
     isList: false,
   },
 }

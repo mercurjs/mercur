@@ -1,3 +1,7 @@
+export const vendorExchangeAllowedRelations = [
+  "additional_items",
+]
+
 export const vendorExchangeFields = [
   "id",
   "order_id",
@@ -15,6 +19,7 @@ export const vendorExchangeFields = [
 export const vendorExchangeQueryConfig = {
   list: {
     defaults: vendorExchangeFields,
+    allowedRelations: vendorExchangeAllowedRelations,
     isList: true,
   },
 }

@@ -95,7 +95,13 @@ export const getSellerProductVisibility = async (
     ? [
         {
           id: ownProductIds,
-          status: { $in: [ProductStatus.DRAFT, ProductStatus.PROPOSED] },
+          status: {
+            $in: [
+              ProductStatus.DRAFT,
+              ProductStatus.PROPOSED,
+              ProductStatus.REJECTED,
+            ],
+          },
         },
       ]
     : []

@@ -1,3 +1,7 @@
+export const vendorReturnAllowedRelations = [
+  "items.item.variant.product",
+]
+
 export const vendorReturnFields = [
   "id",
   "order_id",
@@ -27,10 +31,12 @@ export const vendorReturnDetailsFields = [
 export const vendorReturnQueryConfig = {
   list: {
     defaults: vendorReturnFields,
+    allowedRelations: vendorReturnAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: vendorReturnDetailsFields,
+    allowedRelations: vendorReturnAllowedRelations,
     isList: false,
   },
 }

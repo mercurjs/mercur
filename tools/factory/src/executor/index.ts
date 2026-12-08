@@ -36,6 +36,7 @@ export async function runStage<T>(
       sessionId: null,
       turns: null,
       denials: [],
+      agentId: null,
       error: `agent host failed (exit ${res.code}): ${(res.stderr || res.stdout).slice(-1500)}`,
       lastMessage: null,
     }
@@ -62,6 +63,7 @@ export async function runStage<T>(
       name: req.stage,
       executor: req.executor,
       sessionId: response.sessionId,
+      agentId: response.agentId,
       startedAt,
       endedAt: now(),
       turns: response.turns,

@@ -31,10 +31,10 @@ export function stopComment(reason: string, findings: Findings | undefined, run:
   return lines.join("\n") + FOOTER
 }
 
-export function approvalComment(order: WorkOrder, specSource: string | null): string {
+export function approvalComment(order: WorkOrder, specSource: string | null, reason: string): string {
   const f = order.findings
   const lines = [
-    `**Waiting for approval** (${order.route?.reason ?? "public contract change"}).`,
+    `**Waiting for approval**: ${reason}.`,
     "",
     f?.problemStatement ?? "",
     "",

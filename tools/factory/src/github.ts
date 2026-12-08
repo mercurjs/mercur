@@ -1,5 +1,6 @@
 import { config, LABELS, type FactoryLabel } from "./config.ts"
-import { exec, execOk, tail } from "./exec.ts"
+import { tail } from "./exec.ts"
+import { ghExec, ghExecOk, self } from "./github-auth.ts"
 import type { CiCheck, IssueSource } from "./schemas.ts"
 
 let dryRun = false
@@ -15,7 +16,7 @@ function say(msg: string): void {
 }
 
 async function gh(args: string[], input?: string): Promise<string> {
-  return execOk(["gh", ...args], input === undefined ? {} : { input })
+  return ghExecOk(args, input === undefined ? {} : { input })
 }
 
 async function ghJson<T>(args: string[]): Promise<T> {
@@ -162,10 +163,12 @@ export async function upsertComment(n: number, stage: string, body: string): Pro
   const tag = marker(n, stage)
   const full = redact(`${tag}\n${body}`)
   const comments = commentState.get(n) ?? []
-  const existing = comments.find((c) => c.body.startsWith(tag))
+  const me = (await self()).login
+  // Comments posted under an earlier identity can't be edited by this one; post a fresh one instead.
+  const existing = comments.find((c) => c.body.startsWith(tag) && c.author === me)
   if (dryRun) {
     say(`#${n} ${existing ? "edit" : "post"} ${stage} comment:\n${full}\n`)
-    if (!existing) commentState.set(n, [...comments, { id: -comments.length - 1, author: "factory", body: full, createdAt: new Date().toISOString() }])
+    if (!existing) commentState.set(n, [...comments, { id: -comments.length - 1, author: me, body: full, createdAt: new Date().toISOString() }])
     return
   }
   if (existing) {
@@ -178,6 +181,17 @@ export async function upsertComment(n: number, stage: string, body: string): Pro
   commentState.set(n, [...comments, { id: created.id, author: created.user?.login ?? "", body: full, createdAt: created.created_at }])
 }
 
+const writers = new Map<string, boolean>()
+
+export async function canWrite(login: string): Promise<boolean> {
+  const known = writers.get(login)
+  if (known !== undefined) return known
+  const res = await ghExec(["api", `${repoPath()}/collaborators/${login}/permission`, "--jq", ".permission"])
+  const ok = res.code === 0 && ["admin", "maintain", "write"].includes(res.stdout.trim())
+  writers.set(login, ok)
+  return ok
+}
+
 type LabelEvent = { event: string; label?: { name: string }; actor: ApiUser | null; created_at: string }
 
 /** Who added `label` after `since`, if they can write to the repository. */
@@ -188,14 +202,13 @@ export async function labelGrantedBy(n: number, label: string, since: string): P
     .filter((e) => e.event === "labeled" && e.label?.name === label && e.actor && e.created_at > since)
     .at(-1)
   if (!event?.actor) return null
-  const perm = await ghJson<{ permission: string }>(["api", `${repoPath()}/collaborators/${event.actor.login}/permission`])
-  if (!["admin", "maintain", "write"].includes(perm.permission)) return null
+  if (!(await canWrite(event.actor.login))) return null
   return { by: event.actor.login, at: event.created_at }
 }
 
 export async function commitIdentity(): Promise<{ name: string; email: string }> {
-  const user = await ghJson<{ login: string; id: number; name: string | null }>(["api", "user"])
-  return { name: user.name ?? user.login, email: `${user.id}+${user.login}@users.noreply.github.com` }
+  const { name, email } = await self()
+  return { name, email }
 }
 
 export async function findOpenPr(branch: string): Promise<{ number: number; url: string } | null> {
@@ -235,7 +248,7 @@ export async function updatePrBody(n: number, body: string): Promise<void> {
 type PrCheck = { name: string; state: string; bucket: string; link: string }
 
 export async function prChecks(n: number): Promise<{ state: "pending" | "pass" | "fail"; checks: CiCheck[] }> {
-  const res = await exec(["gh", "pr", "checks", String(n), "--repo", config.repo, "--json", "name,state,bucket,link"])
+  const res = await ghExec(["pr", "checks", String(n), "--repo", config.repo, "--json", "name,state,bucket,link"])
   // gh exits 8 while checks are pending and 1 when some failed; the JSON is still printed.
   const checks = res.stdout.trim() ? (JSON.parse(res.stdout) as PrCheck[]) : []
   if (checks.length === 0) return { state: "pending", checks: [] }
@@ -250,7 +263,7 @@ export async function failingLogExcerpt(checks: CiCheck[], lines = 80): Promise<
   for (const check of checks.filter((c) => c.state === "fail").slice(0, 2)) {
     const runId = /\/actions\/runs\/(\d+)/.exec(check.url)?.[1]
     if (!runId) continue
-    const res = await exec(["gh", "run", "view", runId, "--repo", config.repo, "--log-failed"])
+    const res = await ghExec(["run", "view", runId, "--repo", config.repo, "--log-failed"])
     parts.push(`### ${check.name}\n${tail(res.stdout, lines)}`)
   }
   return parts.join("\n\n")

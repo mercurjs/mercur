@@ -45,8 +45,11 @@ export function decideAfterInvestigation(
       ? { next: "wait", reason: "documentation change needs approval" }
       : { next: "build", reason: "documentation lane skips the red spec" }
   }
+  if (!findings.specPath) {
+    return { next: "wait", reason: "no integration spec can reproduce this, so a maintainer approves building without one" }
+  }
   if (!baseRun) {
-    return { next: "failed", reason: "no reproducing spec to run" }
+    return { next: "failed", reason: "the reproducing spec did not run" }
   }
   if (baseRun.outcome === "env") {
     return { next: "failed", reason: "spec failed to run (bootstrap/env); needs a human" }

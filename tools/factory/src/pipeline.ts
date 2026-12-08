@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { classify } from "./classify.ts"
 import { approvalComment, clarifyComment, failedComment, prOpenedComment, stopComment } from "./comments.ts"
 import { config, LABELS, paths, type FactoryLabel } from "./config.ts"
@@ -22,6 +23,7 @@ import { INVESTIGATOR_WRITE_SCOPE, investigate } from "./stages/investigator.ts"
 import { review } from "./stages/reviewer.ts"
 import { verify } from "./stages/verifier.ts"
 import { addEvidence, now, saveOrder } from "./store.ts"
+import type { Resume } from "./prompts.ts"
 import * as wt from "./worktree.ts"
 
 export type StageLimit = "classify" | "investigate" | "build" | "verify" | null
@@ -56,7 +58,63 @@ async function finish(order: WorkOrder, status: Status, why: string, statusLabel
   return transition(order, status, why)
 }
 
+/** Keeps the order's latest session in Paseo so a maintainer can steer it from the app. */
+function park(order: WorkOrder): WorkOrder {
+  const last = order.stages.filter((st) => st.agentId).at(-1)
+  if (!last?.agentId) return order
+  return { ...order, parked: { stage: last.name, agentId: last.agentId, at: now() } }
+}
+
+const inspectSchema = z.object({ status: z.string(), lastUserMessageAt: z.string().nullable() })
+
+/** True once a maintainer has written to the parked session and it has finished answering. */
+export async function steered(order: WorkOrder): Promise<boolean> {
+  if (!order.parked) return false
+  const res = await exec(asAgent(["bun", paths.agentHost, "inspect", order.parked.agentId]), { timeoutMs: 60_000 })
+  const parsed = inspectSchema.safeParse((() => {
+    try {
+      return JSON.parse(res.stdout.trim().split("\n").at(-1) ?? "")
+    } catch {
+      return null
+    }
+  })())
+  if (!parsed.success) return false
+  const { status, lastUserMessageAt } = parsed.data
+  return status === "idle" && lastUserMessageAt !== null && lastUserMessageAt > order.parked.at
+}
+
+const RESUME_STATUS: Record<string, Status> = {
+  investigator: "investigating",
+  builder: "building",
+  reviewer: "building",
+  verifier: "verifying",
+}
+
+export function resumeFromSession(order: WorkOrder): WorkOrder {
+  const parked = order.parked
+  const status = parked ? RESUME_STATUS[parked.stage] : undefined
+  if (!parked || !status) return order
+  return transition(
+    {
+      ...order,
+      parked: undefined,
+      resume: { stage: parked.stage, agentId: parked.agentId },
+      crashes: 0,
+      ...(parked.stage === "builder" ? { candidate: undefined, review: undefined } : {}),
+      ...(parked.stage === "reviewer" ? { review: undefined } : {}),
+    },
+    status,
+    `maintainer steered the ${parked.stage} session`,
+  )
+}
+
+function takeResume(order: WorkOrder, stage: string, note: string): { order: WorkOrder; resume: Resume | undefined } {
+  if (order.resume?.stage !== stage) return { order, resume: undefined }
+  return { order: { ...order, resume: undefined }, resume: { agentId: order.resume.agentId, note } }
+}
+
 async function fail(order: WorkOrder, reason: string, details?: string): Promise<WorkOrder> {
+  order = park(order)
   await comment(order, "failed", failedComment(reason, details))
   if (order.pr) await github.updatePrBody(order.pr.number, renderPrBody({ ...order, status: "failed" }))
   return finish(order, "failed", reason, LABELS.failed)
@@ -81,6 +139,7 @@ function withRun<T>(order: WorkOrder, run: StageRun<T>): WorkOrder {
 }
 
 async function askForClarification(order: WorkOrder, questions: string[], why: string): Promise<WorkOrder> {
+  order = park(order)
   await comment(order, "clarify", clarifyComment(questions))
   await label(order, LABELS.needsInfo)
   const lastSeen = Math.max(0, ...order.source.comments.map((c) => c.id))
@@ -141,7 +200,9 @@ async function stepInvestigate(order: WorkOrder, opts: RunOptions): Promise<Work
   order = transition({ ...order, branch, baseSha }, "investigating", `investigator on ${branch} @ ${baseSha.slice(0, 9)}`)
   await label(order, LABELS.working)
 
-  const run = await investigate(order, attemptOf(order, "investigator"))
+  const taken = takeResume(order, "investigator", `branch ${branch} was reset to origin/${config.baseBranch} at ${baseSha.slice(0, 9)}; files from your earlier attempt are gone, so recreate the spec.`)
+  order = taken.order
+  const run = await investigate(order, attemptOf(order, "investigator"), taken.resume)
   order = withRun(order, run)
   if (!run.output) return fail(saveOrder(order), "investigator produced no valid findings", stageError(run))
   const findings = {
@@ -161,8 +222,7 @@ async function stepInvestigate(order: WorkOrder, opts: RunOptions): Promise<Work
   }
 
   let baseRun: SpecRun | null = null
-  if (findings.disposition === "proceed" && route.lane !== "documentation") {
-    if (!findings.specPath) return fail(order, "investigator reported no spec file")
+  if (findings.disposition === "proceed" && route.lane !== "documentation" && findings.specPath) {
     opts.log(`#${n} runner re-runs ${findings.specPath} on the base`)
     baseRun = await runSpecAsAgent(findings.specPath)
     order = saveOrder(addEvidence({ ...order, baseRun }, "test", `base: ${baseRun.outcome.toUpperCase()} ${baseRun.passed}/${baseRun.tests}`, baseRun.excerpt))
@@ -172,6 +232,7 @@ async function stepInvestigate(order: WorkOrder, opts: RunOptions): Promise<Work
   opts.log(`#${n} after investigation → ${next.next}`)
   if (next.next === "stop") {
     await wt.resetHard(baseSha)
+    order = park(order)
     await comment(order, "stop", stopComment(next.reason, findings, baseRun ?? undefined, baseSha))
     return finish(order, "stopped", next.reason, LABELS.stopped)
   }
@@ -195,7 +256,8 @@ async function stepInvestigate(order: WorkOrder, opts: RunOptions): Promise<Work
 
   if (next.next === "wait") {
     const spec = findings.specPath ? await wt.readAsAgent(findings.specPath) : null
-    await comment(order, "approval", approvalComment(order, spec))
+    order = park(order)
+    await comment(order, "approval", approvalComment(order, spec, next.reason))
     await label(order, LABELS.awaitingApproval)
     return transition({ ...order, approvalRequestedAt: now() }, "awaiting-approval", next.reason)
   }
@@ -233,9 +295,11 @@ async function stepBuild(order: WorkOrder, opts: RunOptions): Promise<WorkOrder>
   const identity = await github.commitIdentity()
 
   // A run killed after the build commit resumes here: keep that commit instead of rebuilding on top.
-  const alreadyBuilt = Boolean(order.candidate && order.headSha && order.headSha === start)
+  const taken = takeResume(order, "builder", `branch ${branch} is at ${start.slice(0, 9)}: committed work is kept, uncommitted edits from before were discarded.`)
+  order = taken.order
+  const alreadyBuilt = !taken.resume && Boolean(order.candidate && order.headSha && order.headSha === start)
   if (!alreadyBuilt) {
-    const run = await build(order, attemptOf(order, "builder"))
+    const run = await build(order, attemptOf(order, "builder"), taken.resume)
     order = withRun(order, run)
     if (!run.output) {
       await wt.resetHard(start)
@@ -308,7 +372,9 @@ async function stepReview(
   const f = order.findings
   if (!f) return order
   opts.log(`#${order.source.number} mercur-review on ${builtSha.slice(0, 9)}`)
-  const run = await review(order, attemptOf(order, "reviewer"))
+  const taken = takeResume(order, "reviewer", `the branch is at ${builtSha.slice(0, 9)}; uncommitted review edits from before were discarded.`)
+  order = taken.order
+  const run = await review(order, attemptOf(order, "reviewer"), taken.resume)
   order = withRun(order, run)
   if (!run.output) {
     await wt.resetHard(builtSha)
@@ -342,7 +408,9 @@ async function stepReview(
 async function stepVerify(order: WorkOrder, opts: RunOptions): Promise<WorkOrder> {
   if (!order.headSha || !order.findings) return fail(order, "missing head sha")
   await wt.detachAt(order.headSha)
-  const run = await verify(order, backstopNotes(order), attemptOf(order, "verifier"))
+  const taken = takeResume(order, "verifier", `the working copy is detached and clean at ${order.headSha.slice(0, 9)}.`)
+  order = taken.order
+  const run = await verify(order, backstopNotes(order), attemptOf(order, "verifier"), taken.resume)
   order = withRun(order, run)
   if (!run.output) return fail(saveOrder(order), "verifier produced no valid verdict", stageError(run))
   order = saveOrder(addEvidence({ ...order, verdict: run.output }, "decision", `verdict: ${run.output.verdict} — ${run.output.summary}`))
@@ -383,9 +451,10 @@ async function stepAwaitCi(order: WorkOrder, opts: RunOptions): Promise<WorkOrde
 
 async function poll(order: WorkOrder, opts: RunOptions): Promise<WorkOrder> {
   if (order.status === "needs-clarification") {
-    const replies = order.source.comments.filter(
-      (c) => c.id > (order.lastSeenCommentId ?? 0) && c.author === order.source.author && !github.isFactoryComment(c.body),
-    )
+    // Anyone can comment, but only the author or a maintainer can restart the order.
+    const fresh = order.source.comments.filter((c) => c.id > (order.lastSeenCommentId ?? 0) && !github.isFactoryComment(c.body))
+    const replies: typeof fresh = []
+    for (const c of fresh) if (c.author === order.source.author || (await github.canWrite(c.author))) replies.push(c)
     if (replies.length === 0) return order
     const reset: WorkOrder = { ...order, classification: undefined, route: undefined, findings: undefined, baseRun: undefined }
     return transition(reset, "received", `author replied (${replies.length} comment(s))`)

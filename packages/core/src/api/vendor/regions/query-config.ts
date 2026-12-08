@@ -1,3 +1,7 @@
+export const vendorRegionAllowedRelations = [
+  "payment_providers",
+]
+
 export const vendorRegionFields = [
   "id",
   "name",
@@ -12,10 +16,12 @@ export const vendorRegionFields = [
 export const vendorRegionQueryConfig = {
   list: {
     defaults: vendorRegionFields,
+    allowedRelations: vendorRegionAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: vendorRegionFields,
+    allowedRelations: vendorRegionAllowedRelations,
     isList: false,
   },
 }

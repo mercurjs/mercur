@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 import { createLinkBody } from "@medusajs/medusa/api/utils/validators"
 
@@ -25,7 +25,7 @@ export const vendorCampaignsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/campaigns",
     middlewares: [
       requirePermission("campaigns", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCampaignsParams,
         vendorCampaignQueryConfig.list
       ),
@@ -39,7 +39,7 @@ export const vendorCampaignsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("campaigns", "edit"),
       validateAndTransformBody(VendorCreateCampaign),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCampaignParams,
         vendorCampaignQueryConfig.retrieve
       ),
@@ -50,7 +50,7 @@ export const vendorCampaignsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/campaigns/:id",
     middlewares: [
       requirePermission("campaigns", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCampaignParams,
         vendorCampaignQueryConfig.retrieve
       ),
@@ -62,7 +62,7 @@ export const vendorCampaignsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("campaigns", "edit"),
       validateAndTransformBody(VendorUpdateCampaign),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCampaignParams,
         vendorCampaignQueryConfig.retrieve
       ),
@@ -81,7 +81,7 @@ export const vendorCampaignsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("campaigns", "edit"),
       validateAndTransformBody(createLinkBody()),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCampaignParams,
         vendorCampaignQueryConfig.retrieve
       ),

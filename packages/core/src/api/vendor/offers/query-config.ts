@@ -1,3 +1,14 @@
+export const vendorOfferAllowedRelations = [
+  "product",
+  "product.categories",
+  "product.collection",
+  "product_variant.product.categories",
+  "product_variant.product.collection",
+  "product_variant.options.option",
+  "product_variant.inventory_items.inventory.location_levels",
+  "inventory_item_link.inventory_item.location_levels",
+]
+
 export const defaultVendorOfferFields = [
   "id",
   "seller_id",
@@ -43,10 +54,12 @@ export const defaultVendorOfferFields = [
 export const vendorOfferQueryConfig = {
   list: {
     defaults: defaultVendorOfferFields,
+    allowedRelations: vendorOfferAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: defaultVendorOfferFields,
+    allowedRelations: vendorOfferAllowedRelations,
     isList: false,
   },
 }

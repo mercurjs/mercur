@@ -1,3 +1,11 @@
+export const vendorStockLocationAllowedRelations = [
+  "sales_channels",
+  "fulfillment_providers",
+  "fulfillment_sets.service_zones.geo_zones",
+  "fulfillment_sets.service_zones.shipping_options.rules",
+  "fulfillment_sets.service_zones.shipping_options.shipping_profile",
+]
+
 export const vendorStockLocationFields = [
   "id",
   "name",
@@ -18,10 +26,12 @@ export const vendorStockLocationFields = [
 export const vendorStockLocationQueryConfig = {
   list: {
     defaults: vendorStockLocationFields,
+    allowedRelations: vendorStockLocationAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: vendorStockLocationFields,
+    allowedRelations: vendorStockLocationAllowedRelations,
     isList: false,
   },
 }

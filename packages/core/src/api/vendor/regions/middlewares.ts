@@ -1,6 +1,6 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
-import { validateAndTransformQuery } from "@medusajs/framework"
 
 import { vendorRegionQueryConfig } from "./query-config"
 import { VendorGetRegionParams, VendorGetRegionsParams } from "./validators"
@@ -11,7 +11,7 @@ export const vendorRegionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/regions",
     middlewares: [
       requirePermission("regions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetRegionsParams,
         vendorRegionQueryConfig.list
       ),
@@ -22,7 +22,7 @@ export const vendorRegionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/regions/:id",
     middlewares: [
       requirePermission("regions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetRegionParams,
         vendorRegionQueryConfig.retrieve
       ),

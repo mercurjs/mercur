@@ -1,8 +1,8 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { vendorProductCategoryQueryConfig } from "./query-config"
@@ -18,7 +18,7 @@ export const vendorProductCategoriesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/product-categories",
     middlewares: [
       requirePermission("product_categories", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductCategoriesParams,
         vendorProductCategoryQueryConfig.list
       ),
@@ -29,7 +29,7 @@ export const vendorProductCategoriesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/product-categories/:id",
     middlewares: [
       requirePermission("product_categories", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorProductCategoryParams,
         vendorProductCategoryQueryConfig.retrieve
       ),
@@ -41,7 +41,7 @@ export const vendorProductCategoriesMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("product_categories", "edit"),
       validateAndTransformBody(VendorBatchLinkProductsToCategory),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorProductCategoryParams,
         vendorProductCategoryQueryConfig.retrieve
       ),

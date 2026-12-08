@@ -1,6 +1,6 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
-import { validateAndTransformQuery } from "@medusajs/framework"
 
 import { vendorProductTypeQueryConfig } from "./query-config"
 import {
@@ -14,7 +14,7 @@ export const vendorProductTypesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/product-types",
     middlewares: [
       requirePermission("product_types", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductTypesParams,
         vendorProductTypeQueryConfig.list
       ),
@@ -25,7 +25,7 @@ export const vendorProductTypesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/product-types/:id",
     middlewares: [
       requirePermission("product_types", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductTypeParams,
         vendorProductTypeQueryConfig.retrieve
       ),
