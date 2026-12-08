@@ -1,31 +1,18 @@
 ---
 title: "Building with AI"
 sidebarTitle: "Overview"
-description: "Mercur ships version-matched docs inside your project so AI coding agents build from accurate APIs instead of stale training data."
+description: "Mercur projects connect AI coding agents to the documentation over MCP, so they build from accurate APIs instead of stale training data."
 ---
 
-Mercur is built so AI coding agents work from **accurate, version-matched documentation** instead of their training data. Training data is almost always out of date for a fast-moving platform. The docs ship *inside your project's dependencies*, and your project tells agents to read them before writing any code.
+Mercur is built so AI coding agents work from **the actual documentation** instead of their training data. Training data is almost always out of date for a fast-moving platform. Every Mercur project connects agents to the docs [MCP server](/resources/ai/mcp) and tells them to look things up before writing any code.
 
 <Info>
-  **Why agents do well here.** Every extension surface an agent touches has a machine-checkable contract: routes generate a typed client (wrong calls fail to compile), pages follow [file conventions](/rc/resources/customization/extending-panels) the SDK validates at build time, and blocks are diffable source. An agent doesn't need to guess whether its change works. The toolchain tells it.
+  **Why agents do well here.** Every extension surface an agent touches has a machine-checkable contract: routes generate a typed client (wrong calls fail to compile), pages follow [file conventions](/resources/customization/extending-panels) the SDK validates at build time, and blocks are diffable source. An agent doesn't need to guess whether its change works. The toolchain tells it.
 </Info>
 
 ## How it works
 
-When you install a Mercur project, the documentation is bundled as a dependency at `node_modules/@mercurjs/docs/`. It mirrors the structure of this site:
-
-```txt
-node_modules/@mercurjs/docs/
-├── llms.txt              # index: every page with a one-line description
-└── content/
-    ├── learn/            # concepts: sellers, products, offers, commissions…
-    ├── resources/        # tutorials, integrations, deployment, this guide
-    ├── tools/            # CLI, API client, dashboard SDK
-    ├── references/       # module, HTTP API, and configuration reference
-    └── user-guide/       # admin and vendor panel usage
-```
-
-Because the docs travel with the package, an agent always has documentation that **matches your installed version**. There is no network request, no external lookup, and no drift between what the agent reads and what your code actually runs.
+The documentation is served by a hosted MCP server at `https://docs.mercurjs.com/mcp`. An agent connected to it can search the docs and read the matching pages in the middle of a task. There is nothing to install, and the agent always reads the latest published docs.
 
 ## Set up your project
 
@@ -33,30 +20,25 @@ Because the docs travel with the package, an agent always has documentation that
 
 Projects created with `bun create mercur-app@latest` are ready out of the box. The template ships:
 
-- `@mercurjs/docs` as a dependency, so the docs land in `node_modules` on install
-- an `AGENTS.md` and a `CLAUDE.md` at the project root that tell agents to read the bundled docs first
+- `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`, which register the docs server for Claude Code, Cursor and VS Code
+- the [`mercur` skill](/resources/ai/skills) in `.claude/skills/mercur/`: the marketplace rules and pitfalls an agent needs before writing code
+- an `AGENTS.md` and a `CLAUDE.md` at the project root that tell agents to load the skill, then look things up in the docs
 
-Most AI coding agents, such as Claude Code, Cursor, and GitHub Copilot, read `AGENTS.md` automatically when they start a session. There is nothing else to configure.
+Open the project in your agent and approve the `mercur` server when it asks.
 
 ### Existing projects
 
-Add the docs dependency:
-
-```bash
-bun add @mercurjs/docs
-```
-
-Then create an `AGENTS.md` at the project root with a single, focused instruction:
+Connect your agent by following [MCP Server](/resources/ai/mcp#connect-your-agent), then create an `AGENTS.md` at the project root with a single, focused instruction:
 
 ```md AGENTS.md
 # Mercur: read the docs before coding
 
-Before any non-trivial change, read the bundled documentation. It is
-version-matched to this project's installed packages, and far more accurate
-than training data.
+Before any non-trivial change, search the Mercur documentation through the
+`mercur` MCP server (https://docs.mercurjs.com/mcp) and read the relevant page.
+It is far more accurate than training data.
 
-1. Read the index: `node_modules/@mercurjs/docs/llms.txt`
-2. Open the pages it points to under `node_modules/@mercurjs/docs/content/`
+If the MCP server is not connected, read https://docs.mercurjs.com/llms.txt
+and open the pages it lists (append `.md` to a page URL for Markdown).
 
 Don't guess at an API, data model, or file convention the docs already describe.
 ```
@@ -69,7 +51,7 @@ Don't guess at an API, data model, or file convention the docs already describe.
 
 ## What the agent reads
 
-The workflow is deliberately simple: **index first, then the page.** An agent reads `llms.txt` to see what exists, then opens the one or two `content/` pages relevant to the task before implementing. The bundled docs cover the full domain model (sellers, products, offers, attributes, commissions, payouts, order groups), the CLI, the typed API client, the dashboard SDK, module references, and how-to guides. The agent looks up the correct contract rather than inventing one.
+An agent searches for the task at hand, then reads the one or two pages that match before implementing. The docs cover the full domain model (sellers, products, offers, attributes, commissions, payouts, order groups), the CLI, the typed API client, the dashboard SDK, module references, and how-to guides. The agent looks up the correct contract rather than inventing one.
 
 ## Verify its work
 
@@ -86,17 +68,23 @@ Because these are objective, an agent can define what "done" looks like, run the
 
 ## More AI tooling
 
-The bundled docs are the foundation. Layer more on top:
-
 <CardGroup cols={2}>
-  <Card title="Skills" icon="wand-magic-sparkles" href="/resources/ai/skills">
-    Add the official Medusa agent skills for the framework Mercur runs on.
-  </Card>
   <Card title="MCP server" icon="plug" href="/resources/ai/mcp">
-    Let your editor search the docs live via Model Context Protocol.
+    Connect any agent or editor to the docs server.
+  </Card>
+  <Card title="Skills" icon="wand-magic-sparkles" href="/resources/ai/skills">
+    The `mercur` skill that ships in every project, plus the official Medusa agent skills.
   </Card>
 </CardGroup>
 
 For chat assistants like Claude or ChatGPT, Mercur also publishes a hosted
 [`llms.txt`](https://docs.mercurjs.com/llms.txt) index and a full
 [`llms-full.txt`](https://docs.mercurjs.com/llms-full.txt) you can load as context.
+
+### Offline docs
+
+Working without network access, or pinned to an older release? Install `@mercurjs/docs` to get the documentation for that exact version in `node_modules/@mercurjs/docs/` (`llms.txt` plus `content/**/*.mdx`), and point your `AGENTS.md` at it instead.
+
+```bash
+bun add -D @mercurjs/docs
+```

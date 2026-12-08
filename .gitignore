@@ -3,6 +3,7 @@
 # Dependencies
 node_modules
 .claude
+!templates/basic/.claude
 .pnp
 .pnp.js
 

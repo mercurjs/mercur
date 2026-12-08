@@ -144,7 +144,7 @@ The product has three audiences:
 ### AI Integration
 - `llms.txt` exposes the full documentation to any LLM.
 - MCP server lets editors (Cursor, VS Code, Claude Code) search Mercur docs live.
-- Pre-built **Skills** ship in every project to guide agents through page, form, tab, and component migrations.
+- A pre-built `mercur` **skill** ships in every project: the marketplace rules that differ from plain Medusa, the common pitfalls, and reference files for routes, workflows, the typed client and panel extensions.
 - The typed client, monorepo layout, exposed workflows, dashboard SDK, and pluggable payout providers give AI agents structured contracts to extend rather than guess at.
 
 ## System Layout
