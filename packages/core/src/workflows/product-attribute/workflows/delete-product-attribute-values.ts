@@ -1,4 +1,5 @@
-import { AdditionalData } from "@medusajs/framework/types"
+import { AdditionalData, LinkDefinition } from "@medusajs/framework/types"
+import { Modules } from "@medusajs/framework/utils"
 import {
   createHook,
   createWorkflow,
@@ -9,11 +10,12 @@ import {
   type ReturnWorkflow,
 } from "@medusajs/framework/workflows-sdk"
 import {
+  dismissRemoteLinkStep,
   emitEventStep,
   updateProductOptionsStep,
   useQueryGraphStep,
 } from "@medusajs/medusa/core-flows"
-import { AttributeType } from "@mercurjs/types"
+import { AttributeType, MercurModules } from "@mercurjs/types"
 
 import { ProductAttributeValueWorkflowEvents } from "../events"
 import {
@@ -55,8 +57,34 @@ export const deleteProductAttributeValuesWorkflow: ReturnWorkflow<
     const valuesQuery = useQueryGraphStep({
       entity: "product_attribute_value",
       filters: { id: input.ids },
-      fields: ["id", "attribute_id"],
+      fields: ["id", "attribute_id", "products.id"],
     }).config({ name: "pa-values-to-delete" })
+
+    const dismissLinks = transform({ valuesQuery }, ({ valuesQuery }) => {
+      const links: LinkDefinition[] = []
+      for (const value of (valuesQuery.data ?? []) as {
+        id: string
+        products?: ({ id: string } | null)[] | null
+      }[]) {
+        for (const product of value.products ?? []) {
+          if (!product?.id) continue
+          links.push({
+            [Modules.PRODUCT]: { product_id: product.id },
+            [MercurModules.PRODUCT_ATTRIBUTE]: {
+              product_attribute_value_id: value.id,
+            },
+          })
+        }
+      }
+      return links
+    })
+
+    when({ dismissLinks }, ({ dismissLinks }) => dismissLinks.length > 0).then(
+      () =>
+        dismissRemoteLinkStep(dismissLinks).config({
+          name: "pa-dismiss-deleted-value-links",
+        }),
+    )
 
     deleteProductAttributeValuesStep(input.ids)
 

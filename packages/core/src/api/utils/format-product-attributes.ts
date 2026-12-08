@@ -50,7 +50,8 @@ export function wrapProductWithProductAttributes(
     if (options.hideInternal) {
       if (Array.isArray(product.scoped_attributes)) {
         product.scoped_attributes = product.scoped_attributes.filter(
-          (scoped: ProductAttributeDTO) => !isInternalAttribute(scoped),
+          (scoped: ProductAttributeDTO) =>
+            scoped && !isInternalAttribute(scoped),
         )
         for (const scoped of product.scoped_attributes) {
           delete scoped.is_internal
@@ -60,7 +61,7 @@ export function wrapProductWithProductAttributes(
         product.product_attribute_values =
           product.product_attribute_values.filter(
             (value: ProductAttributeValueDTO) =>
-              !isInternalAttribute(value.attribute),
+              value && !isInternalAttribute(value.attribute),
           )
         for (const value of product.product_attribute_values) {
           if (value.attribute) {
@@ -94,6 +95,7 @@ export function wrapProductWithProductAttributes(
       product.product_attribute_values ?? []
 
     for (const value of linkedValues) {
+      if (!value) continue
       const attributeId = value.attribute?.id ?? value.attribute_id
       if (!attributeId) continue
 
