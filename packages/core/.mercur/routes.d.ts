@@ -955,7 +955,9 @@ export type Routes = {
             };
         };
         stores: typeof import("../src/api/vendor/stores/route");
-        uploads: typeof import("../src/api/vendor/uploads/route");
+        uploads: typeof import("../src/api/vendor/uploads/route") & {
+            documents: typeof import("../src/api/vendor/uploads/documents/route");
+        };
         offerConditions: typeof import("../src/api/vendor/offer-conditions/route") & {
             $id: typeof import("../src/api/vendor/offer-conditions/[id]/route");
         };
