@@ -451,9 +451,10 @@ async function stepAwaitCi(order: WorkOrder, opts: RunOptions): Promise<WorkOrde
 
 async function poll(order: WorkOrder, opts: RunOptions): Promise<WorkOrder> {
   if (order.status === "needs-clarification") {
-    const replies = order.source.comments.filter(
-      (c) => c.id > (order.lastSeenCommentId ?? 0) && c.author === order.source.author && !github.isFactoryComment(c.body),
-    )
+    // Anyone can comment, but only the author or a maintainer can restart the order.
+    const fresh = order.source.comments.filter((c) => c.id > (order.lastSeenCommentId ?? 0) && !github.isFactoryComment(c.body))
+    const replies: typeof fresh = []
+    for (const c of fresh) if (c.author === order.source.author || (await github.canWrite(c.author))) replies.push(c)
     if (replies.length === 0) return order
     const reset: WorkOrder = { ...order, classification: undefined, route: undefined, findings: undefined, baseRun: undefined }
     return transition(reset, "received", `author replied (${replies.length} comment(s))`)

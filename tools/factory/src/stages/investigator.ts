@@ -1,5 +1,5 @@
 import { config, MEDUSA_DIRS, paths } from "../config.ts"
-import { authorComments } from "../classify.ts"
+import { issueComments } from "../classify.ts"
 import { runStage, type StageRun } from "../executor/index.ts"
 import { continuePrompt, fenceIssue, renderPrompt, type Resume } from "../prompts.ts"
 import { findingsSchema, findingsShape, jsonSchema, type Findings, type WorkOrder } from "../schemas.ts"
@@ -11,7 +11,7 @@ export async function investigate(order: WorkOrder, attempt: number, resume?: Re
   if (!c || !order.baseSha) throw new Error("investigate needs a classification and a base sha")
   const prompt = renderPrompt("investigator", {
     baseSha: order.baseSha,
-    issue: fenceIssue(order.source.title, order.source.body, authorComments(order.source)),
+    issue: fenceIssue(order.source.title, order.source.body, issueComments(order.source)),
     issueNumber: String(order.source.number),
     type: c.type,
     risk: c.risk,
