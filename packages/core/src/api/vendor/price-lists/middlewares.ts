@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 import { createBatchBody, createLinkBody } from "@medusajs/medusa/api/utils/validators"
 
@@ -27,7 +27,7 @@ export const vendorPriceListsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/price-lists",
     middlewares: [
       requirePermission("price_lists", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPriceListsParams,
         QueryConfig.listPriceListQueryConfig
       ),
@@ -39,7 +39,7 @@ export const vendorPriceListsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/price-lists/:id",
     middlewares: [
       requirePermission("price_lists", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPriceListParams,
         QueryConfig.retrievePriceListQueryConfig
       ),
@@ -51,7 +51,7 @@ export const vendorPriceListsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("price_lists", "edit"),
       validateAndTransformBody(VendorCreatePriceList),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPriceListParams,
         QueryConfig.retrievePriceListQueryConfig
       ),
@@ -63,7 +63,7 @@ export const vendorPriceListsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("price_lists", "edit"),
       validateAndTransformBody(VendorUpdatePriceList),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPriceListParams,
         QueryConfig.retrievePriceListQueryConfig
       ),
@@ -82,7 +82,7 @@ export const vendorPriceListsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("price_lists", "edit"),
       validateAndTransformBody(createLinkBody()),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPriceListParams,
         QueryConfig.retrievePriceListQueryConfig
       ),
@@ -93,7 +93,7 @@ export const vendorPriceListsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/price-lists/:id/prices",
     middlewares: [
       requirePermission("price_lists", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPriceListPricesParams,
         QueryConfig.listPriceListPriceQueryConfig
       ),
@@ -107,7 +107,7 @@ export const vendorPriceListsMiddlewares: MiddlewareRoute[] = [
       validateAndTransformBody(
         createBatchBody(VendorCreatePriceListPrice, VendorUpdatePriceListPrice)
       ),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPriceListParams,
         QueryConfig.listPriceListPriceQueryConfig
       ),

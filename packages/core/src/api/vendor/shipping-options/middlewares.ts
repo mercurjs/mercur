@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   maybeApplyLinkFilter,
@@ -5,7 +6,6 @@ import {
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 import { createBatchBody } from "@medusajs/medusa/api/utils/validators"
 
@@ -31,7 +31,7 @@ export const vendorShippingOptionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/shipping-options",
     middlewares: [
       requirePermission("shipping_options", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingOptionsParams,
         vendorShippingOptionQueryConfig.list
       ),
@@ -56,7 +56,7 @@ export const vendorShippingOptionsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("shipping_options", "edit"),
       validateAndTransformBody(VendorCreateShippingOption),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingOptionParams,
         vendorShippingOptionQueryConfig.retrieve
       ),
@@ -67,7 +67,7 @@ export const vendorShippingOptionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/shipping-options/:id",
     middlewares: [
       requirePermission("shipping_options", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingOptionParams,
         vendorShippingOptionQueryConfig.retrieve
       ),
@@ -79,7 +79,7 @@ export const vendorShippingOptionsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("shipping_options", "edit"),
       validateAndTransformBody(VendorUpdateShippingOption),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingOptionParams,
         vendorShippingOptionQueryConfig.retrieve
       ),
@@ -103,7 +103,7 @@ export const vendorShippingOptionsMiddlewares: MiddlewareRoute[] = [
           VendorUpdateShippingOptionRule
         )
       ),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingOptionRuleParams,
         vendorShippingOptionRuleQueryConfig.retrieve
       ),

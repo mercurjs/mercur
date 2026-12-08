@@ -57,6 +57,22 @@ export const waitFor = async (
   throw new Error("Timed out waiting for condition")
 }
 
+// Checkout returns before the `payment.captured` subscriber gives each order
+// a payment of its own; until then the order only reads as captured through
+// the cart's payment, which refunds cannot be recorded against.
+export const waitForOrderPayment = (container: MedusaContainer, orderId: string) =>
+  waitFor(async () => {
+    const query = container.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({
+      entity: "order",
+      fields: ["id", "payment_collections.payments.captured_at"],
+      filters: { id: orderId },
+    })
+    return (data[0]?.payment_collections ?? []).some((collection) =>
+      (collection?.payments ?? []).some((payment) => !!payment?.captured_at)
+    )
+  })
+
 const address = {
   first_name: "Buyer",
   last_name: "Test",

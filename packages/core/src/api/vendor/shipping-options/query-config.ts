@@ -1,3 +1,7 @@
+export const vendorShippingOptionAllowedRelations = [
+  "service_zone.fulfillment_set.location",
+]
+
 export const vendorShippingOptionFields = [
   "id",
   "name",
@@ -19,10 +23,12 @@ export const vendorShippingOptionFields = [
 export const vendorShippingOptionQueryConfig = {
   list: {
     defaults: vendorShippingOptionFields,
+    allowedRelations: vendorShippingOptionAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: vendorShippingOptionFields,
+    allowedRelations: vendorShippingOptionAllowedRelations,
     isList: false,
   },
 }

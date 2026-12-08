@@ -30,7 +30,6 @@ const DEFAULT_RELATIONS = [
   "+items.variant.manage_inventory",
   "*items.variant.inventory_items.inventory",
   "+items.variant.inventory_items.required_quantity",
-  "*items.variant.prices",
   "*items.offer",
   "*items.offer.prices",
   "*items.offer.shipping_profile",

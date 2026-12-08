@@ -89,6 +89,8 @@ chmod 440 /etc/sudoers.d/factory
 install -d -o paseo -g "$GROUP" -m 2775 "$WORKTREES_DIR"
 install -d -o paseo -g paseo -m 700 "$PASEO_HOME"
 install -d -o factory -g factory -m 700 "$FACTORY_HOME"
+# The GitHub App key (github-app.pem) goes here; only the runner may read it, never the agent user.
+install -d -o factory -g factory -m 700 /etc/factory
 [ -f "$WORKTREES_DIR/.heavy.lock" ] || install -o factory -g "$GROUP" -m 666 /dev/null "$WORKTREES_DIR/.heavy.lock"
 
 # The shared repository and worktree belong to the agent user, and only agent-side git touches

@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import {
   requirePermission,
   restrictVendorFields,
@@ -12,7 +13,6 @@ import {
   MedusaRequest,
   MedusaResponse,
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 import {
   ContainerRegistrationKeys,
@@ -70,7 +70,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
     method: ["GET"],
     matcher: "/vendor/sellers/handle-availability",
     middlewares: [
-      validateAndTransformQuery(VendorGetSellerHandleAvailabilityParams, {}),
+      validateAndTransformVendorQuery(VendorGetSellerHandleAvailabilityParams, {}),
     ],
   },
   {
@@ -82,7 +82,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
         "payment_details",
         "professional_details",
       ]),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorSellerMeQueryConfig
       ),
@@ -95,7 +95,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       requirePermission("store", "edit"),
       validateAndTransformBody(VendorUpdateSeller),
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorSellerQueryConfig
       ),
@@ -114,7 +114,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/sellers",
     middlewares: [
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellersParams,
         QueryConfig.listVendorSellersQueryConfig
       ),
@@ -127,7 +127,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       requirePermission("store", "view"),
       ensureSellerIdParamMiddleware,
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorSellerQueryConfig
       ),
@@ -141,7 +141,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       ensureSellerIdParamMiddleware,
       validateAndTransformBody(VendorUpdateSeller),
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorSellerQueryConfig
       ),
@@ -155,7 +155,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       ensureSellerIdParamMiddleware,
       validateAndTransformBody(VendorUpsertSellerAddress),
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorSellerQueryConfig
       ),
@@ -169,7 +169,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       ensureSellerIdParamMiddleware,
       validateAndTransformBody(VendorUpsertSellerPaymentDetails),
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorSellerQueryConfig
       ),
@@ -183,7 +183,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       ensureSellerIdParamMiddleware,
       validateAndTransformBody(VendorUpsertSellerProfessionalDetails),
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorSellerQueryConfig
       ),
@@ -196,7 +196,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       requirePermission("store", "edit"),
       ensureSellerIdParamMiddleware,
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorSellerQueryConfig
       ),
@@ -209,7 +209,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       requirePermission("store", "view"),
       ensureSellerIdParamMiddleware,
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         QueryConfig.retrieveVendorMemberQueryConfig
       ),
@@ -222,7 +222,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       requirePermission("members", "view"),
       ensureSellerIdParamMiddleware,
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellersParams,
         QueryConfig.listVendorMemberInvitesQueryConfig
       ),
@@ -235,7 +235,7 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
       requirePermission("members", "view"),
       ensureSellerIdParamMiddleware,
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellersParams,
         QueryConfig.listVendorMembersQueryConfig
       ),

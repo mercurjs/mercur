@@ -1,4 +1,4 @@
-import { validateAndTransformQuery } from "@medusajs/framework"
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { MiddlewareRoute } from "@medusajs/medusa"
 
 import { vendorStoreQueryConfig } from "./query-config"
@@ -9,7 +9,7 @@ export const vendorStoresMiddlewares: MiddlewareRoute[] = [
     method: ["GET"],
     matcher: "/vendor/stores",
     middlewares: [
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetStoresParams,
         vendorStoreQueryConfig.list
       ),

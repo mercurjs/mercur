@@ -1,6 +1,6 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
-import { validateAndTransformQuery } from "@medusajs/framework"
 
 import { vendorShippingProfileQueryConfig } from "./query-config"
 import {
@@ -14,7 +14,7 @@ export const vendorShippingProfilesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/shipping-profiles",
     middlewares: [
       requirePermission("shipping_profiles", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingProfilesParams,
         vendorShippingProfileQueryConfig.list
       ),
@@ -25,7 +25,7 @@ export const vendorShippingProfilesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/shipping-profiles/:id",
     middlewares: [
       requirePermission("shipping_profiles", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingProfileParams,
         vendorShippingProfileQueryConfig.retrieve
       ),

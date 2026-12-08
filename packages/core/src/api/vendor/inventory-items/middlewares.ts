@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { vendorInventoryItemQueryConfig, vendorLocationLevelQueryConfig } from "./query-config"
@@ -29,7 +29,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/inventory-items",
     middlewares: [
       requirePermission("inventory_items", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryItemsParams,
         vendorInventoryItemQueryConfig.list
       ),
@@ -41,7 +41,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/inventory-items/:id",
     middlewares: [
       requirePermission("inventory_items", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryItemParams,
         vendorInventoryItemQueryConfig.retrieve
       ),
@@ -53,7 +53,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("inventory_items", "edit"),
       validateAndTransformBody(VendorCreateInventoryItem),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryItemParams,
         vendorInventoryItemQueryConfig.retrieve
       ),
@@ -65,7 +65,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("inventory_items", "edit"),
       validateAndTransformBody(VendorUpdateInventoryItem),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryItemParams,
         vendorInventoryItemQueryConfig.retrieve
       ),
@@ -83,7 +83,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/inventory-items/:id/location-levels",
     middlewares: [
       requirePermission("inventory_items", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryLocationLevelsParams,
         vendorLocationLevelQueryConfig.list
       ),
@@ -95,7 +95,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("inventory_items", "edit"),
       validateAndTransformBody(VendorBatchInventoryItemLevels),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryLocationLevelParams,
         vendorLocationLevelQueryConfig.retrieve
       ),
@@ -107,7 +107,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("inventory_items", "edit"),
       validateAndTransformBody(VendorCreateInventoryLocationLevel),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryItemParams,
         vendorInventoryItemQueryConfig.retrieve
       ),
@@ -119,7 +119,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("inventory_items", "edit"),
       validateAndTransformBody(VendorBatchInventoryItemLocationsLevel),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryLocationLevelParams,
         vendorLocationLevelQueryConfig.retrieve
       ),
@@ -131,7 +131,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("inventory_items", "edit"),
       validateAndTransformBody(VendorUpdateInventoryLocationLevel),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryItemParams,
         vendorInventoryItemQueryConfig.retrieve
       ),
@@ -142,7 +142,7 @@ export const vendorInventoryItemsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/inventory-items/:id/location-levels/:location_id",
     middlewares: [
       requirePermission("inventory_items", "manage"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetInventoryItemParams,
         vendorInventoryItemQueryConfig.retrieve
       ),

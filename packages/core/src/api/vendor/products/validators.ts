@@ -151,7 +151,7 @@ export type VendorCreateProductType = z.infer<typeof CreateProduct> &
   AdditionalData
 const CreateProduct = z
   .object({
-    title: z.string(),
+    title: z.string().trim().min(1),
     subtitle: z.string().optional(),
     description: z.string().optional().transform(sanitizeNullableRichText),
     status: statusEnum.optional(),
@@ -212,7 +212,7 @@ export type VendorUpdateProductType = z.infer<typeof UpdateProduct> &
   AdditionalData
 const UpdateProduct = z
   .object({
-    title: z.string().optional(),
+    title: z.string().trim().min(1).optional(),
     subtitle: z.string().nullish(),
     description: z.string().nullish().transform(sanitizeNullableRichText),
     discountable: booleanString().optional(),

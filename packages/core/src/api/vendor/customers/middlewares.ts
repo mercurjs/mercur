@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { vendorCustomerQueryConfig } from "./query-config"
@@ -22,7 +22,7 @@ export const vendorCustomersMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/customers",
     middlewares: [
       requirePermission("customers", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCustomersParams,
         vendorCustomerQueryConfig.list
       ),
@@ -34,7 +34,7 @@ export const vendorCustomersMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/customers/:id",
     middlewares: [
       requirePermission("customers", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCustomerParams,
         vendorCustomerQueryConfig.retrieve
       ),
@@ -46,7 +46,7 @@ export const vendorCustomersMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("customers", "edit"),
       validateAndTransformBody(VendorManageCustomerCustomerGroups),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCustomerParams,
         vendorCustomerQueryConfig.retrieve
       ),

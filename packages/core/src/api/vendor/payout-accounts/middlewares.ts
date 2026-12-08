@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import {
@@ -27,7 +27,7 @@ export const vendorPayoutAccountsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/payout-accounts/me",
     middlewares: [
       requirePermission("payout_accounts", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPayoutAccountParams,
         vendorMyPayoutAccountQueryConfig.retrieve
       ),
@@ -38,7 +38,7 @@ export const vendorPayoutAccountsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/payout-accounts",
     middlewares: [
       requirePermission("payout_accounts", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPayoutAccountsParams,
         vendorPayoutAccountQueryConfig.list
       ),
@@ -51,7 +51,7 @@ export const vendorPayoutAccountsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("payout_accounts", "edit"),
       validateAndTransformBody(VendorCreatePayoutAccount),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPayoutAccountParams,
         vendorPayoutAccountQueryConfig.retrieve
       ),
@@ -62,7 +62,7 @@ export const vendorPayoutAccountsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/payout-accounts/:id",
     middlewares: [
       requirePermission("payout_accounts", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPayoutAccountParams,
         vendorPayoutAccountQueryConfig.retrieve
       ),
@@ -74,7 +74,7 @@ export const vendorPayoutAccountsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("payout_accounts", "edit"),
       validateAndTransformBody(VendorCreateOnboarding),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPayoutAccountParams,
         vendorOnboardingQueryConfig.retrieve
       ),

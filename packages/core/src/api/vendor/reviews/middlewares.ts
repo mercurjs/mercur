@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { vendorReviewQueryConfig } from "./query-config"
@@ -18,7 +18,7 @@ export const vendorReviewsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/reviews",
     middlewares: [
       requirePermission("reviews", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReviewsParams,
         vendorReviewQueryConfig.list
       ),
@@ -30,7 +30,7 @@ export const vendorReviewsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/reviews/:id",
     middlewares: [
       requirePermission("reviews", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReviewsParams,
         vendorReviewQueryConfig.retrieve
       ),
@@ -41,7 +41,7 @@ export const vendorReviewsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/reviews/:id",
     middlewares: [
       requirePermission("reviews", "edit"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReviewsParams,
         vendorReviewQueryConfig.retrieve
       ),
