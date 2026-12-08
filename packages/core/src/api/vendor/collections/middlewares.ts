@@ -1,8 +1,8 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import {
@@ -21,7 +21,7 @@ export const vendorCollectionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/collections",
     middlewares: [
       requirePermission("product_collections", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCollectionsParams,
         listTransformQueryConfig
       ),
@@ -32,7 +32,7 @@ export const vendorCollectionsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/collections/:id",
     middlewares: [
       requirePermission("product_collections", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCollectionParams,
         retrieveTransformQueryConfig
       ),
@@ -44,7 +44,7 @@ export const vendorCollectionsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("product_collections", "edit"),
       validateAndTransformBody(createLinkBody()),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCollectionParams,
         retrieveTransformQueryConfig
       ),

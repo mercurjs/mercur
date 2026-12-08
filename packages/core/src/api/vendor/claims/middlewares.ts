@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import {
   AuthenticatedMedusaRequest,
@@ -8,7 +9,6 @@ import {
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { validateSellerOrder } from "../orders/helpers"
@@ -81,7 +81,7 @@ export const vendorClaimsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/claims",
     middlewares: [
       requirePermission("orders.returns", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetClaimsParams,
         vendorClaimQueryConfig.list
       ),
@@ -102,7 +102,7 @@ export const vendorClaimsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/claims/:id",
     middlewares: [
       requirePermission("orders.returns", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetClaimParams,
         vendorClaimQueryConfig.retrieve
       ),

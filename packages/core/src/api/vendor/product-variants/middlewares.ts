@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import {
   restrictVendorFields,
@@ -9,7 +10,6 @@ import {
   MedusaResponse,
   MiddlewareRoute,
 } from "@medusajs/framework/http"
-import { validateAndTransformQuery } from "@medusajs/framework"
 import { ProductStatus } from "@mercurjs/types"
 
 import {
@@ -61,7 +61,7 @@ export const vendorProductVariantsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "view"),
       restrictVendorFields(VENDOR_CATALOG_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductVariantsParams,
         vendorProductVariantsQueryConfig.list
       ),

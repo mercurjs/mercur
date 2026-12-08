@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import {
   applySellerLinkFilter,
   requirePermission,
@@ -9,7 +10,6 @@ import {
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import {
@@ -46,7 +46,7 @@ export const vendorPaymentsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("payments", "view"),
       restrictVendorPaymentFields,
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPaymentsParams,
         vendorPaymentQueryConfig.list
       ),
@@ -58,7 +58,7 @@ export const vendorPaymentsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/payments/payment-providers",
     middlewares: [
       requirePermission("payments", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPaymentProvidersParams,
         vendorPaymentProviderQueryConfig.list
       ),
@@ -70,7 +70,7 @@ export const vendorPaymentsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("payments", "view"),
       restrictVendorPaymentFields,
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPaymentParams,
         vendorPaymentQueryConfig.retrieve
       ),
@@ -83,7 +83,7 @@ export const vendorPaymentsMiddlewares: MiddlewareRoute[] = [
       requirePermission("payments", "edit"),
       restrictVendorPaymentFields,
       validateAndTransformBody(VendorCreatePaymentCapture),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPaymentParams,
         vendorPaymentQueryConfig.retrieve
       ),
@@ -96,7 +96,7 @@ export const vendorPaymentsMiddlewares: MiddlewareRoute[] = [
       requirePermission("payments", "edit"),
       restrictVendorPaymentFields,
       validateAndTransformBody(VendorCreatePaymentRefund),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetPaymentParams,
         vendorPaymentQueryConfig.retrieve
       ),

@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import {
   requirePermission,
   restrictVendorFields,
@@ -11,7 +12,6 @@ import {
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { vendorOfferQueryConfig } from "./query-config"
@@ -47,7 +47,7 @@ export const vendorOffersMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("offers", "view"),
       restrictVendorOfferFields,
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetOffersParams,
         vendorOfferQueryConfig.list
       ),
@@ -61,7 +61,7 @@ export const vendorOffersMiddlewares: MiddlewareRoute[] = [
       requirePermission("offers", "edit"),
       validateAndTransformBody(VendorCreateOffer),
       restrictVendorOfferFields,
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetOfferParams,
         vendorOfferQueryConfig.retrieve
       ),
@@ -74,7 +74,7 @@ export const vendorOffersMiddlewares: MiddlewareRoute[] = [
       requirePermission("offers", "edit"),
       validateAndTransformBody(VendorCreateOffersBatch),
       restrictVendorOfferFields,
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetOfferParams,
         vendorOfferQueryConfig.list
       ),
@@ -86,7 +86,7 @@ export const vendorOffersMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("offers", "view"),
       restrictVendorOfferFields,
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetOfferParams,
         vendorOfferQueryConfig.retrieve
       ),
@@ -99,7 +99,7 @@ export const vendorOffersMiddlewares: MiddlewareRoute[] = [
       requirePermission("offers", "edit"),
       validateAndTransformBody(VendorUpdateOffer),
       restrictVendorOfferFields,
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetOfferParams,
         vendorOfferQueryConfig.retrieve
       ),
@@ -119,7 +119,7 @@ export const vendorOffersMiddlewares: MiddlewareRoute[] = [
       requirePermission("offers", "edit"),
       validateAndTransformBody(VendorBatchOfferInventoryItems),
       restrictVendorOfferFields,
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetOfferParams,
         vendorOfferQueryConfig.retrieve
       ),

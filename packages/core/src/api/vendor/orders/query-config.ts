@@ -1,3 +1,16 @@
+export const vendorOrderAllowedRelations = [
+  "customer",
+  "sales_channel",
+  "promotion",
+  "region",
+  "items.variant.options",
+  "items.variant.inventory_items.inventory",
+  "fulfillments.items",
+  "fulfillments.labels",
+  "fulfillments.shipping_option.service_zone.fulfillment_set",
+  "payment_collections.payments.refunds.refund_reason",
+]
+
 // Medusa's query parser blows up with
 //   `Entity 'Order' does not have property '*items'`
 // whenever you combine a `*foo` field with a deeper `*foo.bar` field
@@ -43,10 +56,12 @@ export const vendorOrderFields = [
 export const vendorOrderQueryConfig = {
   list: {
     defaults: vendorOrderFields,
+    allowedRelations: vendorOrderAllowedRelations,
     isList: true,
   },
   retrieve: {
     defaults: vendorOrderFields,
+    allowedRelations: vendorOrderAllowedRelations,
     isList: false,
   },
 }

@@ -1,7 +1,7 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import {
   authenticate,
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 import { MiddlewareRoute } from "@medusajs/medusa"
 
@@ -43,7 +43,7 @@ export const vendorMembersMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/members/me",
     middlewares: [
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         retrieveVendorMemberMeQueryConfig
       ),
@@ -55,7 +55,7 @@ export const vendorMembersMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       validateAndTransformBody(VendorUpdateMember),
       restrictVendorFields(VENDOR_CROSS_SELLER_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetSellerParams,
         retrieveVendorMemberMeQueryConfig
       ),
