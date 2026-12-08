@@ -10,17 +10,9 @@ import { createVendorProduct } from "../../../helpers/create-product"
 
 jest.setTimeout(120000)
 
-deleteProductAttributeValuesWorkflow.hooks.productAttributeValuesDeleted(
-  ({ additional_data }) => {
-    if (additional_data?.force_failure) {
-      throw new Error("forced failure after value delete")
-    }
-  }
-)
-
 medusaIntegrationTestRunner({
   testSuite: ({ getContainer, api, dbConnection }) => {
-    describe("Admin - deleting an assigned attribute value removes its product links", () => {
+    describe("Admin - deleting an assigned attribute value", () => {
       let appContainer: MedusaContainer
       let headers: { headers: Record<string, string> }
 
@@ -91,15 +83,18 @@ medusaIntegrationTestRunner({
         }
       }
 
-      it("keeps the product readable after DELETE /admin/product-attributes/:id/values/:value_id", async () => {
+      it("refuses DELETE /admin/product-attributes/:id/values/:value_id for an assigned value and keeps the product readable", async () => {
         const { attributeId, cottonId, productId } = await setupAssignedValue()
         expect(await activeLinkCount(cottonId)).toEqual(1)
 
-        const deleted = await api.delete(
-          `/admin/product-attributes/${attributeId}/values/${cottonId}`,
-          adminHeaders
-        )
-        expect(deleted.status).toEqual(200)
+        const refused = await api
+          .delete(
+            `/admin/product-attributes/${attributeId}/values/${cottonId}`,
+            adminHeaders
+          )
+          .catch((e) => e.response)
+        expect(refused.status).toEqual(400)
+        expect(refused.data.message).toMatch(/in use/i)
 
         const adminRead = await api
           .get(`/admin/products/${productId}`, adminHeaders)
@@ -111,27 +106,23 @@ medusaIntegrationTestRunner({
           .catch((e) => e.response)
         expect(vendorRead.status).toEqual(200)
 
-        const { rows } = await dbConnection.raw(
-          `SELECT deleted_at FROM product_attribute_value_link
-           WHERE product_attribute_value_id = ?`,
-          [cottonId]
-        )
-        expect(rows).toHaveLength(1)
-        expect(rows[0].deleted_at).not.toBeNull()
-        expect(await productValues(productId)).toEqual([])
+        expect(await activeLinkCount(cottonId)).toEqual(1)
+        expect(await productValues(productId)).toEqual([
+          expect.objectContaining({ id: cottonId }),
+        ])
       })
 
-      it("restores the value and its product link when the workflow fails after the delete", async () => {
+      it("leaves the value and its product link untouched when the workflow refuses the delete", async () => {
         const { cottonId, productId } = await setupAssignedValue()
-        expect(await activeLinkCount(cottonId)).toEqual(1)
 
         const { errors } = await deleteProductAttributeValuesWorkflow(
           appContainer
         ).run({
           throwOnError: false,
-          input: { ids: [cottonId], additional_data: { force_failure: true } },
+          input: { ids: [cottonId] },
         })
         expect(errors).toHaveLength(1)
+        expect(errors[0].error.message).toMatch(/in use/i)
 
         const { rows: valueRows } = await dbConnection.raw(
           `SELECT deleted_at FROM product_attribute_value WHERE id = ?`,

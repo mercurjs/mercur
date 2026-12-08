@@ -14,7 +14,7 @@ jest.setTimeout(120000)
 
 medusaIntegrationTestRunner({
   testSuite: ({ getContainer, api }) => {
-    describe("Vendor - product read after deleting an assigned attribute value", () => {
+    describe("Vendor - product read after a refused delete of an assigned attribute value", () => {
       let appContainer: MedusaContainer
       let headers: { headers: Record<string, string> }
 
@@ -30,7 +30,7 @@ medusaIntegrationTestRunner({
         headers = seller.headers
       })
 
-      it("drops the deleted value from the product and keeps it readable", async () => {
+      it("keeps the value on the product and the product readable", async () => {
         const { result } = await createProductAttributesWorkflow(
           appContainer
         ).run({
@@ -68,10 +68,14 @@ medusaIntegrationTestRunner({
         const before = await api.get(`/vendor/products/${product.id}`, headers)
         expect(before.status).toEqual(200)
 
-        await deleteProductAttributeValuesWorkflow(appContainer).run({
-          throwOnError: true,
+        const { errors } = await deleteProductAttributeValuesWorkflow(
+          appContainer
+        ).run({
+          throwOnError: false,
           input: { ids: [cottonId] },
         })
+        expect(errors).toHaveLength(1)
+        expect(errors[0].error.message).toMatch(/in use/i)
 
         const after = await api
           .get(`/vendor/products/${product.id}`, headers)
@@ -87,7 +91,7 @@ medusaIntegrationTestRunner({
         const linkedIds = (
           (links[0].product_attribute_values ?? []) as ({ id: string } | null)[]
         ).map((v) => v?.id)
-        expect(linkedIds).not.toContain(cottonId)
+        expect(linkedIds).toContain(cottonId)
       })
     })
   },
