@@ -27,6 +27,9 @@ Steps:
 3. Run `bun {{typecheck}} <package dir>` for every package you changed (for example
    `packages/core`).
 
+Never edit the reproducing spec. If more coverage is needed, add a new spec file next to it.
+To delete or move files use `git rm` / `git mv`.
+
 Rules: never use `any`; no AI-style or narrating comments; do not add dependencies; do not
 touch unrelated files, lockfiles or CI config. Bug fixes need the spec to pass; do not weaken
 or skip tests. If you cannot make it pass, stop and explain in `deviations`.

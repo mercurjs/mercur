@@ -110,6 +110,10 @@ describe("decideAfterInvestigation", () => {
     expect(decideAfterInvestigation(findings(), null, bug).next).toBe("failed")
   })
 
+  test("a bug no integration spec can reproduce waits for approval instead of failing", () => {
+    expect(decideAfterInvestigation(findings({ specPath: null }), null, bug).next).toBe("wait")
+  })
+
   test("documentation skips the spec", () => {
     expect(decideAfterInvestigation(findings({ specPath: null }), null, docs).next).toBe("build")
   })

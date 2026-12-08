@@ -1,7 +1,8 @@
 import { basename, join } from "node:path"
 import { z } from "zod"
 import { config, paths } from "./config.ts"
-import { asAgent, exec, execOk } from "./exec.ts"
+import { asAgent, exec } from "./exec.ts"
+import { ghExec, ghExecOk } from "./github-auth.ts"
 import { isDryRun } from "./github.ts"
 import { isFlowPath } from "./router.ts"
 import type { WorkOrder } from "./schemas.ts"
@@ -39,13 +40,13 @@ export function panelFor(order: WorkOrder): "admin" | "vendor" {
 }
 
 async function evidenceBranchExists(): Promise<boolean> {
-  const res = await exec(["gh", "api", `repos/${config.repo}/git/ref/heads/${config.evidenceBranch}`])
+  const res = await ghExec(["api", `repos/${config.repo}/git/ref/heads/${config.evidenceBranch}`])
   return res.code === 0
 }
 
 async function createEvidenceBranch(): Promise<void> {
   const api = (path: string, body: unknown) =>
-    execOk(["gh", "api", "--method", "POST", `repos/${config.repo}/${path}`, "--input", "-"], { input: JSON.stringify(body) })
+    ghExecOk(["api", "--method", "POST", `repos/${config.repo}/${path}`, "--input", "-"], { input: JSON.stringify(body) })
   const tree = JSON.parse(
     await api("git/trees", {
       tree: [{ path: "README.md", mode: "100644", type: "blob", content: "Screenshots attached to factory pull requests.\n" }],
@@ -61,7 +62,7 @@ async function upload(bytes: Uint8Array, remotePath: string): Promise<string> {
     branch: config.evidenceBranch,
     content: Buffer.from(bytes).toString("base64"),
   }
-  await execOk(["gh", "api", "--method", "PUT", `repos/${config.repo}/contents/${remotePath}`, "--input", "-"], {
+  await ghExecOk(["api", "--method", "PUT", `repos/${config.repo}/contents/${remotePath}`, "--input", "-"], {
     input: JSON.stringify(body),
   })
   return `https://github.com/${config.repo}/blob/${config.evidenceBranch}/${remotePath}?raw=true`

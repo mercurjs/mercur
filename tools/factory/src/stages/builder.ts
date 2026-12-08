@@ -1,9 +1,9 @@
 import { config, MEDUSA_DIRS, paths } from "../config.ts"
 import { runStage, type StageRun } from "../executor/index.ts"
-import { renderPrompt } from "../prompts.ts"
+import { continuePrompt, renderPrompt, type Resume } from "../prompts.ts"
 import { candidateSchema, jsonSchema, type Candidate, type WorkOrder } from "../schemas.ts"
 
-export async function build(order: WorkOrder, attempt: number): Promise<StageRun<Candidate>> {
+export async function build(order: WorkOrder, attempt: number, resume?: Resume): Promise<StageRun<Candidate>> {
   const f = order.findings
   if (!f || !order.branch) throw new Error("build needs findings and a branch")
   const specPath = f.specPath ?? "(none: documentation change, no spec)"
@@ -30,12 +30,13 @@ export async function build(order: WorkOrder, attempt: number): Promise<StageRun
       executor: "paseo",
       stage: "builder",
       title: `#${order.source.number} builder${order.revisions ? ` r${order.revisions}` : ""}`,
-      prompt,
+      prompt: resume ? continuePrompt(resume.note) : prompt,
+      ...(resume ? { resumeAgentId: resume.agentId } : {}),
       cwd: config.worktree,
       model: config.models.code,
       outputSchema: jsonSchema(candidateSchema),
       tools: null,
-      allowedTools: ["Read", "Grep", "Glob", "Edit", "Write", `Bash(bun ${paths.runSpec}:*)`, `Bash(bun ${paths.typecheck}:*)`],
+      allowedTools: ["Read", "Grep", "Glob", "Edit", "Write", "Bash(git rm:*)", "Bash(git mv:*)", `Bash(bun ${paths.runSpec}:*)`, `Bash(bun ${paths.typecheck}:*)`],
       disallowedTools: deny,
       additionalDirectories: MEDUSA_DIRS,
       timeoutMs: config.budgetsMs.builder,

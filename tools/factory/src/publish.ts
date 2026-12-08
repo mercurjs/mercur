@@ -3,18 +3,22 @@ import { join } from "node:path"
 import { config } from "./config.ts"
 import { exec, execOk } from "./exec.ts"
 import { isDryRun } from "./github.ts"
+import { gitAuth } from "./github-auth.ts"
 import { protectedPaths } from "./router.ts"
 
 const pushRepo = () => join(config.stateDir, "..", "push.git")
 
 // The runner's own clone: agents never write to it, so git here runs only trusted config.
 async function git(args: string[]): Promise<string> {
-  return (await execOk(["git", "-C", pushRepo(), "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", ...args])).trim()
+  const auth = await gitAuth()
+  const cmd = ["git", "-C", pushRepo(), "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", ...auth.args, ...args]
+  return (await execOk(cmd, { env: auth.env })).trim()
 }
 
 async function ensurePushRepo(): Promise<void> {
   if (existsSync(join(pushRepo(), "HEAD"))) return
-  await execOk(["git", "clone", "--quiet", "--bare", "--filter=blob:none", `https://github.com/${config.repo}.git`, pushRepo()])
+  const auth = await gitAuth()
+  await execOk(["git", ...auth.args, "clone", "--quiet", "--bare", "--filter=blob:none", `https://github.com/${config.repo}.git`, pushRepo()], { env: auth.env })
 }
 
 export class ProtectedChangeError extends Error {}
