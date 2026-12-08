@@ -4,7 +4,7 @@ import { config, LABELS } from "./config.ts"
 import { asAgent, exec } from "./exec.ts"
 import { captureEval, caseSchema, runClassifierEval } from "./evals.ts"
 import * as github from "./github.ts"
-import { advance, isTerminal, isWaiting, recordCrash, type StageLimit } from "./pipeline.ts"
+import { advance, isTerminal, isWaiting, recordCrash, resumeFromSession, steered, type StageLimit } from "./pipeline.ts"
 import type { WorkOrder } from "./schemas.ts"
 import { listOrders, loadOrder, newWorkOrder, saveOrder, setStateDir } from "./store.ts"
 import { changedPaths, needsInstall, prepare } from "./worktree.ts"
@@ -135,6 +135,12 @@ async function pickNext(dryRun: boolean, limit: StageLimit): Promise<WorkOrder |
   const orders = listOrders().sort((a, b) => a.source.number - b.source.number)
   const inFlight = orders.find((o) => !isTerminal(o.status) && !isWaiting(o.status))
   if (inFlight) return inFlight
+  for (const o of orders.filter((x) => x.parked)) {
+    if (await steered(o).catch(() => false)) {
+      log(`#${o.source.number} resuming the ${o.parked?.stage} session a maintainer steered`)
+      return resumeFromSession(o)
+    }
+  }
   for (const o of orders.filter((x) => isWaiting(x.status))) {
     const moved = await safeAdvance(o, limit)
     if (moved.status !== o.status) log(`#${o.source.number} moved ${o.status} → ${moved.status}`)

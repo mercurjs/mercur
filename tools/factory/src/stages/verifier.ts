@@ -1,9 +1,9 @@
 import { config, MEDUSA_DIRS, paths } from "../config.ts"
 import { runStage, type StageRun } from "../executor/index.ts"
-import { renderPrompt } from "../prompts.ts"
+import { continuePrompt, renderPrompt, type Resume } from "../prompts.ts"
 import { jsonSchema, verdictSchema, type Verdict, type WorkOrder } from "../schemas.ts"
 
-export async function verify(order: WorkOrder, runnerNotes: string[], attempt: number): Promise<StageRun<Verdict>> {
+export async function verify(order: WorkOrder, runnerNotes: string[], attempt: number, resume?: Resume): Promise<StageRun<Verdict>> {
   const f = order.findings
   if (!f || !order.baseSha || !order.headSha || !order.candidate) throw new Error("verify needs findings, shas and a candidate")
   const specStep = f.specPath
@@ -25,7 +25,8 @@ export async function verify(order: WorkOrder, runnerNotes: string[], attempt: n
       executor: "paseo",
       stage: "verifier",
       title: `#${order.source.number} verifier${order.revisions ? ` r${order.revisions}` : ""}`,
-      prompt,
+      prompt: resume ? continuePrompt(resume.note) : prompt,
+      ...(resume ? { resumeAgentId: resume.agentId } : {}),
       cwd: config.worktree,
       model: config.models.code,
       outputSchema: jsonSchema(verdictSchema),

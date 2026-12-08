@@ -160,6 +160,7 @@ export const stageRecordSchema = z.object({
   name: z.string(),
   executor: z.enum(["claude-cli", "paseo", "runner"]),
   sessionId: z.string().nullable(),
+  agentId: z.string().nullable().default(null),
   startedAt: z.string(),
   endedAt: z.string().nullable(),
   turns: z.number().int().nullable(),
@@ -194,6 +195,8 @@ export const workOrderSchema = z.object({
   pushedSha: z.string().optional(),
   approvalRequestedAt: z.string().optional(),
   crashes: z.number().int().min(0).default(0),
+  parked: z.object({ stage: z.string(), agentId: z.string(), at: z.string() }).optional(),
+  resume: z.object({ stage: z.string(), agentId: z.string() }).optional(),
   pr: z.object({ number: z.number(), url: z.string() }).optional(),
   ci: z
     .object({ state: z.enum(["pending", "pass", "fail"]), checks: z.array(ciCheckSchema) })
