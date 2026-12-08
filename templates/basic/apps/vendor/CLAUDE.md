@@ -29,7 +29,7 @@ Vendor pages are file-based:
 ## Preferred patterns
 
 - Keep route structure explicit and easy to trace.
-- Load `medusa-ui-conformance` before introducing custom reusable UI or new interaction primitives.
+- Load the `mercur` skill (`.claude/skills/mercur/SKILL.md` at the project root) before editing panel code: `reference/PANEL-EXTENSIONS.md` for pages and widgets, `reference/PANEL-UI.md` for layout and forms, `reference/CUSTOM-FIELDS.md` for fields and columns on built-in pages, `reference/TYPED-CLIENT.md` for API calls.
 - Prefer existing local wrappers and `@medusajs/ui` before adding lower-level primitives.
 - Use i18n for user-facing strings.
 - Prefer typed client access over ad hoc request code.

@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "mercur": {
+      "type": "http",
+      "url": "https://docs.mercurjs.com/mcp"
+    }
+  }
+}

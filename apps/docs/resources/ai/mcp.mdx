@@ -1,152 +1,134 @@
 ---
 title: "MCP Server"
-description: "Connect your AI environment to Mercur documentation via Model Context Protocol."
+description: "Connect your AI agent to the Mercur documentation over Model Context Protocol."
 ---
 
-# MCP Server
+Mercur runs a hosted [Model Context Protocol](https://modelcontextprotocol.io) server that lets an AI agent **search and read the Mercur documentation** while it works. The agent looks up the real API, data model, or file convention instead of relying on training data.
 
-Mercur exposes a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets AI tools **search Mercur documentation directly**. Instead of relying on training data that may be outdated, your AI assistant queries the actual docs in real time.
+| Server | URL | Auth |
+| --- | --- | --- |
+| `mercur` | `https://docs.mercurjs.com/mcp` | None |
 
-```
-https://docs.mercurjs.com/mcp
-```
+## New projects are already connected
 
----
+Projects created with `bun create mercur-app@latest` ship the config for the most common agents, so there is nothing to install:
 
-## Available tool
+| File | Agent |
+| --- | --- |
+| `.mcp.json` | Claude Code |
+| `.cursor/mcp.json` | Cursor |
+| `.vscode/mcp.json` | VS Code (GitHub Copilot) |
 
-### SearchMercurJsDocumentation
+Open the project, approve the `mercur` server when the agent asks, and you're done. The project's `AGENTS.md` tells the agent to load the `mercur` skill, then look details up in the docs.
 
-Searches across all Mercur documentation and returns:
+## Connect your agent
 
-- Relevant excerpts matching your query
-- Page titles for context
-- Direct links to documentation pages
-
-Use it when you need to look up API references, understand how a module works, find CLI commands, or retrieve examples during development.
-
----
-
-## Connect to your AI environment
+For an existing project, or an agent the template doesn't cover:
 
 <Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --transport http mercur https://docs.mercurjs.com/mcp
+    ```
+
+    Add `--scope project` to write it to `.mcp.json` and share it with your team. Run `/mcp` to check the connection.
+  </Tab>
   <Tab title="Cursor">
-    <Steps>
-      <Step title="Open MCP settings">
-        1. Press <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>
-        2. Search for **Open MCP settings**
-        3. Select **Add custom MCP**
-      </Step>
-      <Step title="Configure the server">
-        Add the following to your `mcp.json`:
+    Add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
 
-        ```json
-        {
-          "mcpServers": {
-            "mercur": {
-              "url": "https://docs.mercurjs.com/mcp"
-            }
-          }
+    ```json
+    {
+      "mcpServers": {
+        "mercur": {
+          "url": "https://docs.mercurjs.com/mcp"
         }
-        ```
-      </Step>
-      <Step title="Use it">
-        Restart Cursor and ask: **"Search Mercur docs for how to add a block"**
-      </Step>
-    </Steps>
-
-    See [Cursor MCP docs](https://docs.cursor.com/en/context/mcp) for more.
+      }
+    }
+    ```
   </Tab>
   <Tab title="VS Code">
-    <Steps>
-      <Step title="Create MCP config">
-        Create a file at `.vscode/mcp.json` in your project root.
-      </Step>
-      <Step title="Configure the server">
-        ```json
-        {
-          "servers": {
-            "mercur": {
-              "type": "http",
-              "url": "https://docs.mercurjs.com/mcp"
-            }
-          }
-        }
-        ```
-      </Step>
-      <Step title="Use it">
-        Open the Copilot Chat panel and ask: **"List available MCP servers."**
-      </Step>
-    </Steps>
+    Add to `.vscode/mcp.json`:
 
-    See [VS Code MCP docs](https://code.visualstudio.com/docs/copilot/chat/mcp-servers) for more.
+    ```json
+    {
+      "servers": {
+        "mercur": {
+          "type": "http",
+          "url": "https://docs.mercurjs.com/mcp"
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Codex">
+    ```bash
+    codex mcp add mercur --url https://docs.mercurjs.com/mcp
+    ```
   </Tab>
   <Tab title="Windsurf">
-    <Steps>
-      <Step title="Open MCP config">
-        1. Press <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>
-        2. Search for **Open Windsurf MCP Configuration**
-      </Step>
-      <Step title="Configure the server">
-        ```json
-        {
-          "mcpServers": {
-            "mercur": {
-              "serverUrl": "https://docs.mercurjs.com/mcp"
-            }
-          }
+    Open **Windsurf MCP Configuration** from the command palette and add:
+
+    ```json
+    {
+      "mcpServers": {
+        "mercur": {
+          "serverUrl": "https://docs.mercurjs.com/mcp"
         }
-        ```
-      </Step>
-      <Step title="Use it">
-        Open Cascade and ask: **"Search Mercur docs for seller setup"**
-      </Step>
-    </Steps>
+      }
+    }
+    ```
   </Tab>
-  <Tab title="Claude">
-    <Steps>
-      <Step title="Add the MCP server">
-        1. Go to Claude → Settings → **Connectors**
-        2. Select **Add custom connector**
-        3. Enter:
-           - **Name**: Mercur
-           - **URL**: `https://docs.mercurjs.com/mcp`
-        4. Save
-      </Step>
-      <Step title="Use it">
-        In chat, click the **attachments (+)** button and select your Mercur MCP connector.
-      </Step>
-    </Steps>
+  <Tab title="Claude Desktop">
+    Go to **Settings → Connectors → Add custom connector** and enter:
 
-    See [Claude connector docs](https://modelcontextprotocol.io/docs/tutorials/use-remote-mcp-server) for more.
+    - **Name**: Mercur
+    - **URL**: `https://docs.mercurjs.com/mcp`
   </Tab>
-  <Tab title="Claude Code">
-    <Steps>
-      <Step title="Install the MCP server">
-        ```bash
-        claude mcp add --transport http mercur https://docs.mercurjs.com/mcp
-        ```
-      </Step>
-      <Step title="Verify installation">
-        ```bash
-        claude mcp list
-        ```
-      </Step>
-      <Step title="Use it">
-        Claude Code can now query Mercur documentation directly during any conversation.
-      </Step>
-    </Steps>
+  <Tab title="Other clients">
+    Add `https://docs.mercurjs.com/mcp` as a remote (streamable HTTP) server. If your client only supports local commands, bridge it with `mcp-remote`:
 
-    See [Claude Code MCP docs](https://docs.anthropic.com/en/docs/claude-code/mcp) for more.
+    ```json
+    {
+      "mcpServers": {
+        "mercur": {
+          "command": "bunx",
+          "args": ["mcp-remote", "https://docs.mercurjs.com/mcp"]
+        }
+      }
+    }
+    ```
   </Tab>
 </Tabs>
 
----
+## What the agent can do
 
-## Choosing an approach
+The server exposes three tools:
 
-| Approach | Best for |
-|----------|----------|
-| **[Bundled docs](/rc/resources/ai/overview)** | Coding agents inside a project: version-matched, offline, no setup |
-| **MCP Server** | Live search from your editor, always the latest published docs |
-| **[llms.txt](https://docs.mercurjs.com/llms-full.txt)** | Feeding full context to a chat assistant (Claude, ChatGPT) |
+| Tool | What it does |
+| --- | --- |
+| `search_mercur_js_documentation` | Searches the docs for a query and returns matching excerpts with page titles and links |
+| `query_docs_filesystem_mercur_js_documentation` | Reads the docs as a read-only virtual filesystem: `cat` or `head` a page (`/some/page.mdx`), or `rg` for an exact keyword or pattern |
+| `submit_feedback` | Reports a page that is wrong, outdated, or confusing to the docs team |
+
+An agent typically searches, then reads the full page it found. Typical uses:
+
+- look up a module's data models, workflows, and events before changing it
+- find the right CLI command or block
+- check a route's request and response shape before calling it from the typed client
+- pull a how-to guide for the task at hand
+
+Try it with a prompt such as **"Search the Mercur docs for how commission rules are resolved."**
+
+<Note>
+  The server reads the published documentation. It does not connect to your marketplace: it cannot read or change sellers, orders, or any other data.
+</Note>
+
+## Without MCP
+
+Every page is also available as plain text for agents and chat assistants that don't speak MCP:
+
+| Resource | URL |
+| --- | --- |
+| Page index | [`llms.txt`](https://docs.mercurjs.com/llms.txt) |
+| Full docs in one file | [`llms-full.txt`](https://docs.mercurjs.com/llms-full.txt) |
+| Any page as Markdown | append `.md` to its URL |

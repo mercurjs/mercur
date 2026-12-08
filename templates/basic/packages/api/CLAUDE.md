@@ -25,6 +25,10 @@ If `src/` does not exist yet, create only the folders needed for the feature:
 - `src/jobs`
 - `src/scripts`
 
+## Skill
+
+Load the `mercur` skill (`.claude/skills/mercur/SKILL.md` at the project root) before backend work. The parts that apply here: `reference/VENDOR-API.md` for routes and seller scoping, `reference/WORKFLOWS-AND-MODULES.md` for workflows, hooks, events and links, `reference/MARKETPLACE-MODEL.md` for the domain, `reference/TYPED-CLIENT.md` for codegen, `reference/CUSTOM-FIELDS.md` for extra data on entities, `reference/CONFIGURATION.md` for `medusa-config.ts`.
+
 ## Choosing the right backend surface
 
 - Use a **route** when you need an HTTP endpoint.
@@ -48,7 +52,7 @@ If a block touches backend code, inspect:
 
 Run these from `packages/api` unless noted otherwise:
 - `dev`
-- `dev:codegen`
+- `codegen`
 - `build`
 - `test:integration:http`
 - `test:integration:modules`
@@ -78,6 +82,6 @@ After non-trivial backend changes, verify the smallest relevant set:
 - `test:integration:http` for changed route behavior
 - `test:integration:modules` for module-level behavior
 - `test:unit` for local utility or service logic
-- `dev:codegen` or equivalent codegen verification when generated types changed
+- `codegen` when generated types changed
 
 If a block was installed, also verify the files landed in the expected `src/*` locations.
