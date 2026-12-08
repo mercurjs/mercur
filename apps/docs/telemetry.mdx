@@ -100,8 +100,8 @@ Applies to `@mercurjs/cli` and `create-mercur-app`.
 
 | Event | When | Extra properties |
 | --- | --- | --- |
-| `cli_command_executed` | Every command | `command`, `flags` (flag names; values kept only for booleans and fixed choices, otherwise `<redacted>`), `exit_code`, `duration_ms`, `error_category` (`network`, `fs`, `validation`, `registry`, `install`, `database`, `unknown`) |
-| `project_created` | `create-mercur-app` finished | `template`, `package_manager`, `with_storefront`, `skip_db` |
+| `cli_command_executed` | Every command | `command`, `flags` (flag names; values kept only for booleans and fixed choices, otherwise `<redacted>`), `exit_code`, `duration_ms`, `error_category` (`network`, `fs`, `validation`, `registry`, `install`, `database`, `unknown`), `error_reason` (the failed step of a `database` error, e.g. `postgres_unreachable`, `postgres_auth`, `migrate`, `seed`) |
+| `project_created` | `create-mercur-app` finished | `template`, `package_manager`, `with_storefront`, `skip_db`, `db_setup` (`local`, `docker`, `connection_string`, `skipped`) |
 | `block_added` | `mercurjs add` succeeded | `block` (official registry only, otherwise `<custom-registry>`), `registry_kind`, `overwrite` |
 
 Properties on every CLI event: `schema_version`, `source`, `cli_version`,

@@ -1,22 +1,29 @@
+import os from "node:os";
+import path from "path";
+
+import { execa } from "execa";
+import type { Ora } from "ora";
+import pg from "pg";
+import prompts from "prompts";
+
 import {
   checkPostgres,
   classifyPostgresError,
   hostAndPort,
   printPostgresFix,
+  type PostgresFailure,
 } from "./check-postgres";
+import { isDockerAvailable, startDockerPostgres } from "./docker-postgres";
 import { getPackageManager } from "./get-package-manager";
+import { highlighter } from "./highlighter";
 import { logger } from "./logger";
 import { manageEnvFiles } from "./manage-env-files";
 import { markDemoDataSeeded } from "./mark-demo-data";
 import { spinner } from "./spinner";
-import { execa } from "execa";
-import type { Ora } from "ora";
-import path from "path";
-import pg from "pg";
-import prompts from "prompts";
 
 const DEFAULT_DB_HOST = "localhost";
 const DEFAULT_DB_PORT = 5432;
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "::1"];
 const API_DIR = "packages/api";
 const ADMIN_EMAIL = "admin@mercur-test.com";
 
@@ -25,84 +32,303 @@ interface DbSetupArgs {
   spinner?: Ora;
 }
 
+export type DatabaseFailureReason =
+  | "postgres_unreachable"
+  | "postgres_auth"
+  | "postgres_unknown"
+  | "database_missing"
+  | "database_exists"
+  | "database_create"
+  | "docker"
+  | "build"
+  | "migrate"
+  | "seed";
+
+export type DatabaseSource = "local" | "docker" | "connection_string";
+
 export interface PreparedDatabase {
   dbName: string;
   connectionString: string;
 }
 
+export type PrepareDatabaseResult =
+  | ({ status: "ready"; source: DatabaseSource } & PreparedDatabase)
+  | { status: "skipped"; reason: DatabaseFailureReason }
+  | { status: "failed"; reason: DatabaseFailureReason };
+
 export interface SetupDatabaseResult {
   success: boolean;
   dbName: string;
   connectionString: string | null;
+  reason?: DatabaseFailureReason;
   inviteToken?: string | null;
   publishableKey?: string | null;
 }
 
+interface Server {
+  host: string;
+  port: number;
+}
+
+interface Login {
+  user: string;
+  password: string;
+}
+
+type Target =
+  | { kind: "connection-string"; connectionString: string }
+  | ({ kind: "server"; source: "local" | "docker"; login?: Login } & Server);
+
+type Attempt =
+  | { ok: true; database: PreparedDatabase }
+  | { ok: false; reason: DatabaseFailureReason; failure?: PostgresFailure; message?: string };
+
+const POSTGRES_FAILURE_REASONS: Record<PostgresFailure["reason"], DatabaseFailureReason> = {
+  unreachable: "postgres_unreachable",
+  auth: "postgres_auth",
+  "missing-database": "database_missing",
+  unknown: "postgres_unknown",
+};
+
+const postgresFailure = (failure: PostgresFailure): Attempt => ({
+  ok: false,
+  reason: POSTGRES_FAILURE_REASONS[failure.reason],
+  failure,
+});
+
 /**
  * Resolves credentials and creates the project database before anything is
- * downloaded or installed, so a missing or misconfigured PostgreSQL fails in
- * seconds instead of after the dependency install.
+ * downloaded or installed, so a missing or misconfigured PostgreSQL surfaces in
+ * seconds instead of after the dependency install. A failure is not fatal: an
+ * interactive run is offered a way forward, and a non-interactive run that
+ * didn't ask for a specific database scaffolds without one.
  */
 export async function prepareDatabase(args: {
   projectName: string;
   dbConnectionString?: string;
   dbHost?: string;
   dbPort?: number;
+  /** The database was chosen with flags, so falling back silently would be wrong. */
+  explicit?: boolean;
   spinner?: Ora;
-}): Promise<PreparedDatabase | null> {
-  const host = args.dbHost ?? DEFAULT_DB_HOST;
-  const port = args.dbPort ?? DEFAULT_DB_PORT;
+}): Promise<PrepareDatabaseResult> {
+  const interactive = Boolean(process.stdin.isTTY);
+  const server: Server = {
+    host: args.dbHost ?? DEFAULT_DB_HOST,
+    port: args.dbPort ?? DEFAULT_DB_PORT,
+  };
 
-  if (args.dbConnectionString) {
-    const check = await checkPostgres({ connectionString: args.dbConnectionString });
-    if (!check.ok) {
-      args.spinner?.stop();
-      printPostgresFix(check, hostAndPort(args.dbConnectionString, { host, port }));
-      return null;
+  let target: Target = args.dbConnectionString
+    ? { kind: "connection-string", connectionString: args.dbConnectionString }
+    : { kind: "server", source: "local", ...server };
+
+  const run = (): Promise<Attempt> =>
+    target.kind === "connection-string"
+      ? useConnectionString(target.connectionString, args.projectName)
+      : createProjectDatabase({
+          target,
+          projectName: args.projectName,
+          interactive,
+          spinner: args.spinner,
+        });
+
+  let attempt = await run();
+
+  while (!attempt.ok) {
+    args.spinner?.stop();
+
+    const failedAt =
+      target.kind === "connection-string"
+        ? hostAndPort(target.connectionString, server)
+        : { host: target.host, port: target.port };
+
+    if (attempt.failure) {
+      printPostgresFix(attempt.failure, failedAt, { skipDbHint: !interactive && Boolean(args.explicit) });
+    } else if (attempt.message) {
+      logger.error(attempt.message);
     }
-    return {
-      dbName: databaseNameOf(args.dbConnectionString) ?? args.projectName,
-      connectionString: args.dbConnectionString,
-    };
+
+    if (!interactive) {
+      if (args.explicit) {
+        return { status: "failed", reason: attempt.reason };
+      }
+      logger.warn("No usable PostgreSQL found, so the project is created without a database.");
+      return { status: "skipped", reason: attempt.reason };
+    }
+
+    const isLocal = LOCAL_HOSTS.includes(failedAt.host);
+    const choice = await askRecovery({
+      canRetry: attempt.reason !== "docker",
+      canUseDocker: isLocal && (await isDockerAvailable()),
+    });
+
+    if (choice === "skip") {
+      return { status: "skipped", reason: attempt.reason };
+    }
+    if (!choice) {
+      return { status: "failed", reason: attempt.reason };
+    }
+
+    if (choice === "connection-string") {
+      const connectionString = await askConnectionString();
+      if (!connectionString) {
+        continue;
+      }
+      target = { kind: "connection-string", connectionString };
+    }
+
+    if (choice === "docker") {
+      args.spinner?.start("Starting PostgreSQL in Docker (the first run downloads the image)...");
+      try {
+        const container = await startDockerPostgres(server.port);
+        args.spinner?.info(
+          `PostgreSQL is running in the Docker container ${highlighter.info(container.containerName)}.`
+        );
+        target = {
+          kind: "server",
+          source: "docker",
+          host: container.host,
+          port: container.port,
+          login: { user: container.user, password: container.password },
+        };
+      } catch (err) {
+        attempt = {
+          ok: false,
+          reason: "docker",
+          message: `Could not start PostgreSQL in Docker${err instanceof Error ? `: ${err.message}` : ""}.`,
+        };
+        continue;
+      }
+    }
+
+    args.spinner?.start("Preparing database...");
+    attempt = await run();
   }
 
-  const credentials = await resolveCredentials({ host, port, spinner: args.spinner });
-  if (!credentials) {
-    return null;
+  return {
+    status: "ready",
+    source: target.kind === "connection-string" ? "connection_string" : target.source,
+    ...attempt.database,
+  };
+}
+
+type Recovery = "docker" | "retry" | "connection-string" | "skip";
+
+async function askRecovery({
+  canRetry,
+  canUseDocker,
+}: {
+  canRetry: boolean;
+  canUseDocker: boolean;
+}): Promise<Recovery | undefined> {
+  const choices: { title: string; value: Recovery }[] = [];
+  if (canUseDocker) {
+    choices.push({ title: "Start PostgreSQL in Docker for me", value: "docker" });
+  }
+  if (canRetry) {
+    choices.push({ title: "Try again", value: "retry" });
+  }
+  choices.push(
+    { title: "Enter a PostgreSQL connection string", value: "connection-string" },
+    { title: "Continue without a database (set it up later)", value: "skip" }
+  );
+
+  const { recovery } = await prompts({
+    type: "select",
+    name: "recovery",
+    message: "How would you like to continue?",
+    choices,
+    initial: 0,
+  });
+
+  return recovery as Recovery | undefined;
+}
+
+async function askConnectionString(): Promise<string | undefined> {
+  const { connectionString } = await prompts({
+    type: "text",
+    name: "connectionString",
+    message: "PostgreSQL connection string",
+    initial: "postgresql://postgres:postgres@localhost:5432/postgres",
+    format: (value: string) => value.trim(),
+    validate: (value: string) =>
+      /^postgres(ql)?:\/\/.+/.test(value.trim()) || "Expected postgresql://user:password@host:port/database",
+  });
+
+  return connectionString || undefined;
+}
+
+async function useConnectionString(connectionString: string, projectName: string): Promise<Attempt> {
+  const check = await checkPostgres({ connectionString });
+  if (!check.ok) {
+    return postgresFailure(check);
+  }
+  return {
+    ok: true,
+    database: { dbName: databaseNameOf(connectionString) ?? projectName, connectionString },
+  };
+}
+
+async function createProjectDatabase({
+  target,
+  projectName,
+  interactive,
+  spinner: spinnerRef,
+}: {
+  target: Server & { login?: Login };
+  projectName: string;
+  interactive: boolean;
+  spinner?: Ora;
+}): Promise<Attempt> {
+  const { host, port } = target;
+
+  const credentials = await resolveCredentials({
+    host,
+    port,
+    logins: target.login ? [target.login] : credentialCandidates(),
+    interactive: interactive && !target.login,
+    spinner: spinnerRef,
+  });
+  if (!("client" in credentials)) {
+    return postgresFailure(credentials);
   }
 
   const { client } = credentials;
   try {
-    const dbName = await pickDatabaseName(
+    const dbName = await pickDatabaseName({
       client,
-      args.projectName.replace(/[^a-zA-Z0-9]/g, "-"),
-      args.spinner
-    );
+      initial: projectName.replace(/[^a-zA-Z0-9]/g, "-"),
+      interactive,
+      spinner: spinnerRef,
+    });
     if (!dbName) {
-      return null;
+      return { ok: false, reason: "database_exists" };
     }
 
-    if (args.spinner) {
-      args.spinner.text = `Creating database "${dbName}"...`;
+    if (spinnerRef) {
+      spinnerRef.text = `Creating database "${dbName}"...`;
     }
     await client.query(`CREATE DATABASE "${dbName}"`);
 
     return {
-      dbName,
-      connectionString: formatConnectionString({
-        user: credentials.user,
-        password: credentials.password,
-        host,
-        port,
-        db: dbName,
-      }),
+      ok: true,
+      database: {
+        dbName,
+        connectionString: formatConnectionString({
+          user: credentials.user,
+          password: credentials.password,
+          host,
+          port,
+          db: dbName,
+        }),
+      },
     };
   } catch (err) {
-    args.spinner?.stop();
-    logger.error(
-      `Error creating database${err instanceof Error ? `: ${err.message}` : ""}.`
-    );
-    return null;
+    return {
+      ok: false,
+      reason: "database_create",
+      message: `Error creating database${err instanceof Error ? `: ${err.message}` : ""}.`,
+    };
   } finally {
     await client.end().catch(() => {});
   }
@@ -119,14 +345,14 @@ export async function initializeDatabase(
     databaseUri: connectionString,
   });
 
-  const migrated = await runMigrations({ projectDir, spinner, connectionString });
-  if (!migrated) {
-    return { success: false, dbName, connectionString: null };
+  const migration = await runMigrations({ projectDir, spinner, connectionString });
+  if (!migration.ok) {
+    return { success: false, dbName, connectionString: null, reason: migration.step };
   }
 
   const seeded = await seedDatabase({ projectDir, spinner });
   if (!seeded) {
-    return { success: false, dbName, connectionString: null };
+    return { success: false, dbName, connectionString: null, reason: "seed" };
   }
 
   await markDemoDataSeeded({ connectionString });
@@ -214,44 +440,85 @@ async function connectToMaintenanceDb(connection: {
   }
 }
 
+/**
+ * Logins worth trying before asking: the libpq environment, the stock
+ * `postgres` superuser with no password or the Docker image's usual one, and
+ * the OS user, which Homebrew and Postgres.app make the superuser.
+ */
+export function credentialCandidates(
+  env: NodeJS.ProcessEnv = process.env,
+  osUser: string = osUsername()
+): Login[] {
+  const candidates: Login[] = [
+    { user: env.PGUSER ?? "", password: env.PGPASSWORD ?? "" },
+    { user: "postgres", password: "" },
+    { user: "postgres", password: "postgres" },
+    { user: osUser, password: "" },
+  ];
+
+  const seen = new Set<string>();
+  return candidates.filter(({ user, password }) => {
+    const key = `${user}\0${password}`;
+    if (!user || seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+}
+
+function osUsername(): string {
+  try {
+    return os.userInfo().username;
+  } catch {
+    return "";
+  }
+}
+
 async function resolveCredentials({
   host,
   port,
+  logins,
+  interactive,
   spinner: spinnerRef,
 }: {
   host: string;
   port: number;
+  logins: Login[];
+  interactive: boolean;
   spinner?: Ora;
-}): Promise<Credentials | null> {
+}): Promise<Credentials | PostgresFailure> {
   if (spinnerRef) {
     spinnerRef.text = `Connecting to PostgreSQL at ${host}:${port}...`;
   }
 
-  try {
-    const client = await connectToMaintenanceDb({ user: "postgres", password: "", host, port });
-    return { client, user: "postgres", password: "" };
-  } catch (err) {
-    const result = classifyPostgresError(err);
-    if (result.reason !== "auth") {
-      spinnerRef?.stop();
-      printPostgresFix(result, { host, port });
-      return null;
+  let rejection: PostgresFailure = {
+    ok: false,
+    reason: "auth",
+    message: "no login was accepted",
+  };
+
+  for (const login of logins) {
+    try {
+      const client = await connectToMaintenanceDb({ ...login, host, port });
+      return { client, ...login };
+    } catch (err) {
+      rejection = classifyPostgresError(err);
+      if (rejection.reason !== "auth") {
+        return rejection;
+      }
     }
+  }
+
+  if (!interactive) {
+    return rejection;
   }
 
   spinnerRef?.stop();
 
-  if (!process.stdin.isTTY) {
-    printPostgresFix(
-      { ok: false, reason: "auth", message: `user "postgres" without a password was rejected` },
-      { host, port }
-    );
-    return null;
-  }
-
   logger.break();
   logger.log(
-    `Couldn't connect to PostgreSQL at ${host}:${port} as "postgres" without a password. Enter the credentials Mercur should use to create the project database.`
+    `PostgreSQL at ${host}:${port} needs a username and password. Enter the credentials Mercur should use to create the project database.`
   );
   logger.break();
 
@@ -274,13 +541,8 @@ async function resolveCredentials({
       },
     ]);
 
-    // User cancelled (Ctrl+C) or no TTY
     if (!answers.postgresUsername) {
-      printPostgresFix(
-        { ok: false, reason: "auth", message: "no credentials entered" },
-        { host, port }
-      );
-      return null;
+      return { ok: false, reason: "auth", message: "no credentials entered" };
     }
 
     const user = answers.postgresUsername as string;
@@ -293,29 +555,40 @@ async function resolveCredentials({
       return { client, user, password };
     } catch (err) {
       spinnerRef?.stop();
-      const result = classifyPostgresError(err);
-      if (attempt < MAX_ATTEMPTS && result.reason === "auth") {
-        logger.warn(`Attempt ${attempt}/${MAX_ATTEMPTS} failed: ${result.message}`);
+      rejection = classifyPostgresError(err);
+      if (attempt < MAX_ATTEMPTS && rejection.reason === "auth") {
+        logger.warn(`Attempt ${attempt}/${MAX_ATTEMPTS} failed: ${rejection.message}`);
         continue;
       }
-      printPostgresFix(result, { host, port });
-      return null;
+      return rejection;
     }
   }
 
-  return null;
+  return rejection;
 }
 
-async function pickDatabaseName(
-  client: pg.Client,
-  initial: string,
-  spinnerRef?: Ora
-): Promise<string | null> {
+async function pickDatabaseName({
+  client,
+  initial,
+  interactive,
+  spinner: spinnerRef,
+}: {
+  client: pg.Client;
+  initial: string;
+  interactive: boolean;
+  spinner?: Ora;
+}): Promise<string | null> {
   let dbName = initial;
+  let suffix = 2;
 
   while (await doesDbExist(client, dbName)) {
+    if (!interactive) {
+      dbName = `${initial}-${suffix++}`;
+      continue;
+    }
+
     spinnerRef?.stop();
-    const { newDbName } = !process.stdin.isTTY ? { newDbName: undefined } : await prompts({
+    const { newDbName } = await prompts({
       type: "text",
       name: "newDbName",
       message: `A database named "${dbName}" already exists. Enter a name for the new database:`,
@@ -397,7 +670,9 @@ async function runMigrations({
   projectDir,
   spinner: parentSpinner,
   connectionString,
-}: DbSetupArgs & { connectionString: string }): Promise<boolean> {
+}: DbSetupArgs & { connectionString: string }): Promise<
+  { ok: true } | { ok: false; step: "build" | "migrate" }
+> {
   const apiDir = path.join(projectDir, API_DIR);
   const packageManager = await getPackageManager(apiDir);
   const migrationSpinner = parentSpinner || spinner("Running migrations...").start();
@@ -419,11 +694,13 @@ async function runMigrations({
         : ["npx"];
 
   let output = "";
+  let step: "build" | "migrate" = "build";
   try {
     // Build first - compiles TypeScript so ts-node is not needed
     migrationSpinner.text = "Building project...";
     await execa(buildCmd[0], buildCmd.slice(1), { cwd: apiDir });
 
+    step = "migrate";
     migrationSpinner.text = "Running database migrations...";
     const result = await execa(
       runnerCmd[0],
@@ -441,7 +718,7 @@ async function runMigrations({
     if (!parentSpinner) {
       migrationSpinner.succeed("Migrations completed successfully.");
     }
-    return true;
+    return { ok: true };
   }
 
   migrationSpinner.fail("Failed to run migrations.");
@@ -455,7 +732,7 @@ async function runMigrations({
       hostAndPort(connectionString, { host: DEFAULT_DB_HOST, port: DEFAULT_DB_PORT })
     );
   }
-  return false;
+  return { ok: false, step };
 }
 
 async function createAdminInvite({ projectDir }: { projectDir: string }): Promise<string | null> {
