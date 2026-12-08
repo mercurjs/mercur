@@ -20,7 +20,8 @@ import { _DataTable } from "../../../../../components/table/data-table"
 import { TextCell } from "../../../../../components/table/table-cells/common/text-cell"
 import { useDataTable } from "../../../../../hooks/use-data-table"
 import { useQueryParams } from "../../../../../hooks/use-query-params"
-import { useUpdateProductAttribute } from "../../../../../hooks/api/product-attributes"
+import { useDeleteProductAttributeValue } from "../../../../../hooks/api/product-attributes"
+import { deletePossibleValue } from "./utils"
 
 type AttributePossibleValuesSectionProps = {
   attribute: ProductAttributeDTO
@@ -35,42 +36,30 @@ const PossibleValueActions = ({
 }) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
-  const { mutateAsync } = useUpdateProductAttribute(attribute.id)
+  const { mutateAsync } = useDeleteProductAttributeValue(attribute.id, value.id)
   const [inUseOpen, setInUseOpen] = useState(false)
 
-  const handleDelete = async () => {
-    const res = await prompt({
-      title: t("general.areYouSure"),
-      description: t("attributes.deletePossibleValue.confirmation", {
-        value: value.name,
-      }),
-      confirmText: t("actions.delete"),
-      cancelText: t("actions.cancel"),
+  const handleDelete = () =>
+    deletePossibleValue({
+      confirm: () =>
+        prompt({
+          title: t("general.areYouSure"),
+          description: t("attributes.deletePossibleValue.confirmation", {
+            value: value.name,
+          }),
+          confirmText: t("actions.delete"),
+          cancelText: t("actions.cancel"),
+        }),
+      deleteValue: () => mutateAsync(),
+      onSuccess: () =>
+        toast.success(
+          t("attributes.deletePossibleValue.successToast", {
+            value: value.name,
+          })
+        ),
+      onInUse: () => setInUseOpen(true),
+      onError: (message) => toast.error(message),
     })
-
-    if (!res) return
-
-    const remainingValues = (attribute.values ?? [])
-      .filter((pv) => pv.id !== value.id)
-      .map((pv) => ({ id: pv.id, name: pv.name, rank: pv.rank }))
-
-    try {
-      await mutateAsync({ possible_values: remainingValues })
-      toast.success(
-        t("attributes.deletePossibleValue.successToast", {
-          value: value.name,
-        })
-      )
-    } catch (err: any) {
-      const isInUse = err.message?.includes("can't be deleted")
-
-      if (isInUse) {
-        setInUseOpen(true)
-      } else {
-        toast.error(err.message)
-      }
-    }
-  }
 
   return (
     <>
