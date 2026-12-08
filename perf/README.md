@@ -220,27 +220,10 @@ DATASET=large SCALE=0.05 ADMIN_EMAIL=admin@mercur.dev ADMIN_PASSWORD=... \
 
 ### Running from the deployment's region
 
-Medusa Cloud runs `mercur.medusajs.app` in AWS eu-central-1 (its CNAME is
-`t1-aws-euc1-cdn.medusajs.app`). Runs from a laptop add about 40 ms of
-network per request, so the published runs come from an EC2 instance in that
-region. `perf/ec2/` holds the scripts:
-
-```bash
-perf/ec2/launch.sh            # c6i.xlarge, Ubuntu 24.04, k6 installed on boot
-ssh ubuntu@$(cat perf/ec2/.instance-ip)
-echo '<admin password>' > ~/.perf-admin-password
-mercur/perf/ec2/run.sh large-420vu-euc1 1      # runs in tmux; label, SCALE
-tmux attach -t large-420vu-euc1
-perf/ec2/terminate.sh         # when done
-```
-
-`launch.sh` needs AWS credentials with EC2 and SSM read access. It imports
-`~/.ssh/id_ed25519.pub` as the key pair and opens port 22 to the launching
-machine's IP only. Copy results back with `scp` into `perf/results/`.
-
-Keep the script's 2-minute ramp. Cloud autoscaling takes one to two minutes
-to add pods, so a run that jumps straight to full load needs the deployment
-pre-scaled by Medusa first.
+Runs from a laptop add tens of milliseconds of network to every request. For
+numbers you intend to publish, run k6 from a machine in the same region as the
+deployment, and keep the script's 2-minute ramp so autoscaling has time to add
+capacity.
 
 ## Server-side cache knobs
 
