@@ -339,28 +339,29 @@ export const wrapProductVariantsWithOfferPrice = async (
   }
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const { data: offers } = await query.graph({
-    entity: "offer",
-    fields: [
-      "id",
-      "variant_id",
-      "product_variant.price_set.id",
-      "prices.id",
-      "inventory_item_link.required_quantity",
-      "inventory_item_link.inventory_item.location_levels.location_id",
-      "inventory_item_link.inventory_item.location_levels.stocked_quantity",
-      "inventory_item_link.inventory_item.location_levels.reserved_quantity",
-    ],
-    filters: { variant_id: variantIds },
-  })
+  const [{ data: offers }, locationIds] = await Promise.all([
+    query.graph({
+      entity: "offer",
+      fields: [
+        "id",
+        "variant_id",
+        "product_variant.price_set.id",
+        "prices.id",
+        "inventory_item_link.required_quantity",
+        "inventory_item_link.inventory_item.location_levels.location_id",
+        "inventory_item_link.inventory_item.location_levels.stocked_quantity",
+        "inventory_item_link.inventory_item.location_levels.reserved_quantity",
+      ],
+      filters: { variant_id: variantIds },
+    }),
+    getSalesChannelStockLocationIds(
+      req.scope,
+      req.publishable_key_context?.sales_channel_ids ?? []
+    ),
+  ])
   if (!offers.length) {
     return
   }
-
-  const locationIds = await getSalesChannelStockLocationIds(
-    req.scope,
-    req.publishable_key_context?.sales_channel_ids ?? []
-  )
 
   const priceSetToVariant = new Map<string, string>()
   const priceIdToOffer = new Map<string, string>()
