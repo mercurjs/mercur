@@ -40,6 +40,7 @@ yarn-error.log*
 
 apps/backend/.medusa
 integration-tests/.medusa
+integration-tests/static
 packages/modules/*
 
 # Local spec tracker (not versioned)
