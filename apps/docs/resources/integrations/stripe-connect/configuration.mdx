@@ -92,8 +92,10 @@ Registered with the id `stripe`, so Medusa exposes it as `pp_stripe-connector_st
 | `automaticPaymentMethods` | `boolean` | `false` | Turn on Stripe's automatic payment methods on the PaymentIntent |
 | `paymentDescription` | `string` | - | Description set on the PaymentIntent |
 | `orderGroupMetadataKey` | `string` | `mercur_order_group_id` | Metadata key carrying the order group id on the PaymentIntent |
+| `capture` | `boolean` | `false` | Capture the PaymentIntent at checkout (needed for BLIK, Przelewy24, iDEAL) |
+| `manualCapturePaymentMethods` | `string[]` | - | Payment method types kept on manual capture when `capture` is true |
 
-Capture is always manual. The plugin's capture job decides when to capture, so there's no `capture` option.
+Capture is manual by default, and the plugin's capture job decides when to capture. To capture at checkout instead, set `capture: true` as described in [Capturing at checkout](/resources/integrations/stripe-connect/payments-and-capture#capturing-at-checkout). This provider-level `capture` boolean is separate from the plugin-level `capture` object (`captureBeforeAcceptance`, `authorizationWindowMs`, `safetyBufferMs`), which tunes the capture job.
 
 ## Payout provider
 
