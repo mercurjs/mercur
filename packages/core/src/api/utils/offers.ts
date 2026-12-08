@@ -215,7 +215,91 @@ type StoreRequestWithContext = MedusaStoreRequest<unknown> & {
   }
 }
 
-type OfferByVariantRow = { id: string; variant_id: string }
+type OfferLocationLevel = {
+  location_id: string
+  stocked_quantity?: number | null
+  reserved_quantity?: number | null
+}
+
+export type OfferInventoryLink = {
+  required_quantity?: number | null
+  inventory_item?: {
+    location_levels?: OfferLocationLevel[] | null
+  } | null
+}
+
+type OfferStockRow = {
+  id: string
+  variant_id: string
+  inventory_item_link?: OfferInventoryLink[] | null
+}
+
+export const getSalesChannelStockLocationIds = async (
+  scope: MedusaContainer,
+  salesChannelIds: string[]
+): Promise<Set<string>> => {
+  if (!salesChannelIds.length) {
+    return new Set()
+  }
+
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: channels } = await query.graph(
+    {
+      entity: "sales_channel",
+      fields: ["stock_locations.id"],
+      filters: { id: salesChannelIds },
+    },
+    {
+      cache: {
+        enable: true,
+        // Linking a location to the channel only clears this link tag.
+        tags: ["LinkSalesChannelStockLocation:list:*"],
+        computeAutomaticTags: true,
+      },
+    }
+  )
+
+  return new Set<string>(
+    channels
+      .flatMap(
+        (channel: { stock_locations?: ({ id?: string } | null)[] | null }) =>
+          channel.stock_locations ?? []
+      )
+      .map((location: { id?: string } | null) => location?.id)
+      .filter((id: string | undefined): id is string => Boolean(id))
+  )
+}
+
+export const getOfferInventoryQuantity = (
+  offer: { inventory_item_link?: OfferInventoryLink[] | null },
+  locationIds: Set<string>
+): number => {
+  const links = offer.inventory_item_link ?? []
+  if (!links.length) {
+    return 0
+  }
+
+  let offerAvailability = Number.POSITIVE_INFINITY
+  for (const link of links) {
+    const requiredQuantity = link.required_quantity ?? 1
+    const available = (link.inventory_item?.location_levels ?? [])
+      .filter((level) => locationIds.has(level.location_id))
+      .reduce(
+        (sum, level) =>
+          sum +
+          Math.max(
+            0,
+            (level.stocked_quantity ?? 0) - (level.reserved_quantity ?? 0)
+          ),
+        0
+      )
+    const itemAvailability =
+      requiredQuantity > 0 ? Math.floor(available / requiredQuantity) : 0
+    offerAvailability = Math.min(offerAvailability, itemAvailability)
+  }
+
+  return Number.isFinite(offerAvailability) ? offerAvailability : 0
+}
 
 type PriceableVariant = {
   id: string
@@ -258,6 +342,10 @@ const OFFER_PRICE_CACHE_TAGS = [
   "PriceListRule:list:*",
   "Offer:list:*",
   "LinkOfferPrice:list:*",
+  "InventoryLevel:list:*",
+  "LinkOfferInventoryItem:list:*",
+  "SalesChannel:list:*",
+  "LinkSalesChannelStockLocation:list:*",
 ]
 
 const TAX_LINES_CACHE_TAGS = [
@@ -277,12 +365,13 @@ export const withVariantPriceSetField = (fields: string[]): string[] =>
     : [...fields, VARIANT_PRICE_SET_FIELD]
 
 /**
- * Sets each variant's cheapest offer as `variant.offer_id` + its
- * `variant.calculated_price`, in place. Offer prices share the variant price
- * set scoped by an `offer_id` rule, so passing the union of offer ids as the
- * pricing context lets one batched `calculatePrices` return the lowest matching
- * price per price set; `offer_id` is recovered from the winning price row via
- * its `offer_id` price rule. Variants without an offer get `null` for both.
+ * Sets each variant's cheapest priced in-stock offer (cheapest overall when
+ * none is) as `variant.offer_id` + its `variant.calculated_price`, in place.
+ * Offer prices share the variant price set scoped by an `offer_id` rule, so
+ * passing the union of offer ids as the pricing context lets one batched
+ * `calculatePrices` return the lowest matching price per price set; `offer_id`
+ * is recovered from the winning price row via its `offer_id` price rule.
+ * Variants without an offer get `null` for both.
  * No-ops without a pricing context (caller did not request calculated prices).
  *
  * The variant's price set id must already be on the row
@@ -322,6 +411,7 @@ export const wrapProductVariantsWithOfferPrice = async (
             "mercur:store-offer-prices",
             Array.from(priceSetToVariant.entries()).sort(),
             req.pricingContext,
+            [...(req.publishable_key_context?.sales_channel_ids ?? [])].sort(),
           ],
           tags: OFFER_PRICE_CACHE_TAGS,
           ttl: OFFER_PRICE_CACHE_TTL,
@@ -351,28 +441,85 @@ const calculateOfferPrices = async (
   const byVariant: Record<string, OfferPriceHit> = {}
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const { data: offers } = await query.graph({
-    entity: "offer",
-    fields: ["id", "variant_id"],
-    filters: { variant_id: Array.from(new Set(variantIds)) },
-  })
+  const [{ data: offers }, locationIds] = await Promise.all([
+    query.graph({
+      entity: "offer",
+      fields: [
+        "id",
+        "variant_id",
+        "inventory_item_link.required_quantity",
+        "inventory_item_link.inventory_item.location_levels.location_id",
+        "inventory_item_link.inventory_item.location_levels.stocked_quantity",
+        "inventory_item_link.inventory_item.location_levels.reserved_quantity",
+      ],
+      filters: { variant_id: Array.from(new Set(variantIds)) },
+    }),
+    getSalesChannelStockLocationIds(
+      req.scope,
+      req.publishable_key_context?.sales_channel_ids ?? []
+    ),
+  ])
   if (!offers.length) {
     return byVariant
   }
 
-  const offerIds = Array.from(
-    new Set((offers as OfferByVariantRow[]).map((offer) => offer.id))
+  const offersByVariant = new Map<string, { all: string[]; inStock: string[] }>()
+  for (const offer of offers as OfferStockRow[]) {
+    const variantOffers = offersByVariant.get(offer.variant_id) ?? {
+      all: [],
+      inStock: [],
+    }
+    variantOffers.all.push(offer.id)
+    if (getOfferInventoryQuantity(offer, locationIds) > 0) {
+      variantOffers.inStock.push(offer.id)
+    }
+    offersByVariant.set(offer.variant_id, variantOffers)
+  }
+
+  const pricingModule = req.scope.resolve(Modules.PRICING)
+  const calculatePricesForOffers = async (
+    priceSetIds: string[],
+    offerIds: string[]
+  ) => {
+    const context: Record<string, unknown> = {
+      ...(req.pricingContext as Record<string, unknown>),
+      offer_id: offerIds,
+    }
+    return (await pricingModule.calculatePrices(
+      { id: priceSetIds },
+      { context: context as Record<string, string | number> }
+    )) as unknown as CalculatedPriceRow[]
+  }
+
+  const calculated = await calculatePricesForOffers(
+    Array.from(priceSetToVariant.keys()),
+    Array.from(offersByVariant.values()).flatMap(({ all, inStock }) =>
+      inStock.length ? inStock : all
+    )
   )
 
-  const context: Record<string, unknown> = {
-    ...(req.pricingContext as Record<string, unknown>),
-    offer_id: offerIds,
+  // In-stock offers may have no price in the request currency; those variants
+  // fall back to all of their offers.
+  const pricedPriceSetIds = new Set(calculated.map((calc) => calc.id))
+  const retryPriceSetIds: string[] = []
+  const retryOfferIds: string[] = []
+  for (const [priceSetId, variantId] of priceSetToVariant) {
+    const variantOffers = offersByVariant.get(variantId)
+    if (
+      !variantOffers ||
+      pricedPriceSetIds.has(priceSetId) ||
+      variantOffers.inStock.length === variantOffers.all.length
+    ) {
+      continue
+    }
+    retryPriceSetIds.push(priceSetId)
+    retryOfferIds.push(...variantOffers.all)
   }
-  const pricingModule = req.scope.resolve(Modules.PRICING)
-  const calculated = (await pricingModule.calculatePrices(
-    { id: Array.from(priceSetToVariant.keys()) },
-    { context: context as Record<string, string | number> }
-  )) as unknown as CalculatedPriceRow[]
+  if (retryPriceSetIds.length) {
+    calculated.push(
+      ...(await calculatePricesForOffers(retryPriceSetIds, retryOfferIds))
+    )
+  }
 
   const winningPriceIds = calculated
     .map((calc) => calc.calculated_price?.id)
