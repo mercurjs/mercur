@@ -50,3 +50,8 @@ docs/specs/
 .env.bak
 
 .playwright-mcp/
+
+# load-test artefacts
+*.dump
+perf/results/*.csv
+perf/ec2/.instance-*
