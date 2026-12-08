@@ -1,6 +1,6 @@
 import { Migration } from "@medusajs/framework/mikro-orm/migrations"
 
-export class Migration20261021000000 extends Migration {
+export class Migration20261021000000Offer extends Migration {
   override async up(): Promise<void> {
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_offer_seller_id_created_at" ON "offer" ("seller_id", "created_at") WHERE deleted_at IS NULL;`
