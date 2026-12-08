@@ -650,10 +650,6 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
                 return createdOrders.map((order) => ({ id: order.id }))
             })
 
-            const orderIds = transform({ createdOrders }, ({ createdOrders }) => {
-                return createdOrders.map((order) => order.id)
-            })
-
             parallelize(
                 createLinksStep(linksToCreate),
                 updateCartsStep([updateCompletedAt]),
