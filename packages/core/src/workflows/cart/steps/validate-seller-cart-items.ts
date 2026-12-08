@@ -1,5 +1,5 @@
 import { CartLineItemDTO, CartWorkflowDTO } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, ProductStatus } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { Logger } from "@medusajs/medusa"
 import { resolveOrderableSellerIds } from "../../seller/utils"
@@ -8,6 +8,7 @@ type ValidateSellerCartItemsStepInput = {
     cart: Omit<CartWorkflowDTO, "items"> & {
         items: (CartLineItemDTO & {
             offer?: { id: string; seller_id?: string } | null
+            variant?: { product?: { status?: string } | null } | null
         })[]
     }
 }
@@ -34,6 +35,19 @@ export const validateSellerCartItemsStep = createStep(
             throw new MedusaError(
                 MedusaError.Types.INVALID_DATA,
                 `The cart items required to be assigned to a seller but some of them are missing`
+            )
+        }
+
+        const itemsOfUnpublishedProducts = items.filter(
+            (item) => item.variant_id && item.variant?.product?.status !== ProductStatus.PUBLISHED
+        )
+
+        if (itemsOfUnpublishedProducts.length > 0) {
+            throw new MedusaError(
+                MedusaError.Types.INVALID_DATA,
+                `Cart items ${itemsOfUnpublishedProducts
+                    .map((item) => item.id)
+                    .join(", ")} belong to a product that is not published`
             )
         }
 
