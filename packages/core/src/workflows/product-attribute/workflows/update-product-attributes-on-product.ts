@@ -442,15 +442,6 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
       ({ exclusivePlan }) => ({ ids: exclusivePlan.removeIds }),
     )
 
-    when(
-      { exclusivePlan },
-      ({ exclusivePlan }) => exclusivePlan.shouldRemove,
-    ).then(() =>
-      deleteProductAttributeValuesWorkflow.runAsStep({
-        input: removeValueInput,
-      }),
-    )
-
     const exclusiveDismissLinks = transform(
       { input, exclusivePlan },
       ({ input, exclusivePlan }) =>
@@ -468,6 +459,15 @@ export const updateProductAttributesOnProductWorkflow = createWorkflow(
     ).then(() =>
       dismissRemoteLinkStep(exclusiveDismissLinks).config({
         name: "upd-pa-exclusive-dismiss-links",
+      }),
+    )
+
+    when(
+      { exclusivePlan },
+      ({ exclusivePlan }) => exclusivePlan.shouldRemove,
+    ).then(() =>
+      deleteProductAttributeValuesWorkflow.runAsStep({
+        input: removeValueInput,
       }),
     )
 
