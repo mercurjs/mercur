@@ -1,6 +1,6 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
-import { validateAndTransformQuery } from "@medusajs/framework"
 
 import { vendorShippingOptionTypeQueryConfig } from "./query-config"
 import {
@@ -14,7 +14,7 @@ export const vendorShippingOptionTypesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/shipping-option-types",
     middlewares: [
       requirePermission("shipping_options", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingOptionTypesParams,
         vendorShippingOptionTypeQueryConfig.list
       ),
@@ -25,7 +25,7 @@ export const vendorShippingOptionTypesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/shipping-option-types/:id",
     middlewares: [
       requirePermission("shipping_options", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetShippingOptionTypeParams,
         vendorShippingOptionTypeQueryConfig.retrieve
       ),

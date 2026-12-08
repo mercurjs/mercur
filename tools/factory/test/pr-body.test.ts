@@ -72,8 +72,8 @@ const order: WorkOrder = {
   ci: { state: "pass", checks: [{ name: "Integration tests passed", state: "pass", url: "https://ci/1" }] },
   uiEvidence: [],
   stages: [
-    { name: "classifier", executor: "claude-cli", sessionId: "abc", startedAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:00:05Z", turns: 1, exitCode: 0, logPath: null },
-    { name: "builder", executor: "paseo", sessionId: "def", startedAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:10:00Z", turns: null, exitCode: 0, logPath: null },
+    { name: "classifier", executor: "claude-cli", sessionId: "abc", agentId: null, startedAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:00:05Z", turns: 1, exitCode: 0, logPath: null },
+    { name: "builder", executor: "paseo", sessionId: "def", agentId: "agt", startedAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:10:00Z", turns: null, exitCode: 0, logPath: null },
   ],
   evidence: [{ kind: "test", summary: "head: pass 1/1", recordedAt: "2026-01-01T00:00:00Z" }],
   updatedAt: "2026-01-01T00:00:00Z",

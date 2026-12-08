@@ -1,8 +1,8 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import {
@@ -30,7 +30,7 @@ export const vendorFulfillmentSetsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("fulfillment_sets", "edit"),
       validateAndTransformBody(VendorCreateServiceZone),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorFulfillmentSetParams,
         vendorFulfillmentSetQueryConfig.retrieve
       ),
@@ -41,7 +41,7 @@ export const vendorFulfillmentSetsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/fulfillment-sets/:id/service-zones/:zone_id",
     middlewares: [
       requirePermission("fulfillment_sets", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorServiceZoneParams,
         vendorServiceZoneQueryConfig.retrieve
       ),
@@ -53,7 +53,7 @@ export const vendorFulfillmentSetsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("fulfillment_sets", "edit"),
       validateAndTransformBody(VendorUpdateServiceZone),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorFulfillmentSetParams,
         vendorFulfillmentSetQueryConfig.retrieve
       ),
@@ -64,7 +64,7 @@ export const vendorFulfillmentSetsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/fulfillment-sets/:id/service-zones/:zone_id",
     middlewares: [
       requirePermission("fulfillment_sets", "manage"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorFulfillmentSetParams,
         vendorFulfillmentSetQueryConfig.retrieve
       ),

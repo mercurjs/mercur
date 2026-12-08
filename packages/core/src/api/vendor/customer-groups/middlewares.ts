@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { vendorCustomerGroupQueryConfig } from "./query-config"
@@ -24,7 +24,7 @@ export const vendorCustomerGroupsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/customer-groups",
     middlewares: [
       requirePermission("customer_groups", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCustomerGroupsParams,
         vendorCustomerGroupQueryConfig.list
       ),
@@ -37,7 +37,7 @@ export const vendorCustomerGroupsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("customer_groups", "edit"),
       validateAndTransformBody(VendorCreateCustomerGroup),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCustomerGroupParams,
         vendorCustomerGroupQueryConfig.retrieve
       ),
@@ -48,7 +48,7 @@ export const vendorCustomerGroupsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/customer-groups/:id",
     middlewares: [
       requirePermission("customer_groups", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCustomerGroupParams,
         vendorCustomerGroupQueryConfig.retrieve
       ),
@@ -60,7 +60,7 @@ export const vendorCustomerGroupsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("customer_groups", "edit"),
       validateAndTransformBody(VendorUpdateCustomerGroup),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCustomerGroupParams,
         vendorCustomerGroupQueryConfig.retrieve
       ),
@@ -79,7 +79,7 @@ export const vendorCustomerGroupsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("customer_groups", "edit"),
       validateAndTransformBody(VendorManageCustomerGroupCustomers),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCustomerGroupParams,
         vendorCustomerGroupQueryConfig.retrieve
       ),

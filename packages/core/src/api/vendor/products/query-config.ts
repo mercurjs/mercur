@@ -1,3 +1,20 @@
+export const vendorProductAllowedRelations = [
+  "sales_channels",
+  "tags",
+  "type",
+  "variants.options.option",
+  "variants.offers.prices.price_rules",
+  "variants.offers.shipping_profile",
+  "variants.offers.inventory_items",
+]
+
+export const vendorProductVariantAllowedRelations = [
+  "options.option",
+  "images.variants",
+  "product.images.variants",
+  "inventory_items.inventory.location_levels",
+]
+
 export const vendorProductFields = [
   "id",
   "title",
@@ -74,11 +91,13 @@ export const vendorProductRetrieveFields = [...vendorProductFields]
 export const vendorProductQueryConfig = {
   list: {
     defaults: vendorProductFields,
+    allowedRelations: vendorProductAllowedRelations,
     defaultLimit: 50,
     isList: true,
   },
   retrieve: {
     defaults: vendorProductRetrieveFields,
+    allowedRelations: vendorProductAllowedRelations,
     isList: false,
   },
 }
@@ -122,11 +141,13 @@ export const vendorProductVariantFields = [
 export const vendorProductVariantQueryConfig = {
   list: {
     defaults: vendorProductVariantFields,
+    allowedRelations: vendorProductVariantAllowedRelations,
     defaultLimit: 50,
     isList: true,
   },
   retrieve: {
     defaults: vendorProductVariantFields,
+    allowedRelations: vendorProductVariantAllowedRelations,
     isList: false,
   },
 }

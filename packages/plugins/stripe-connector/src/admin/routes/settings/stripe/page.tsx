@@ -21,7 +21,7 @@ import { useMemo } from "react"
 
 import { useSendTestNotification, useStripeNotifications, useStripeStatus } from "../../../hooks/api/stripe"
 import { PAGE_SIZE, useStripeTableQuery } from "../../../hooks/use-stripe-table-query"
-import type { AdminPayoutStatusResponse, NotificationRow } from "../../../lib/client"
+import { backendUrl, type AdminPayoutStatusResponse, type NotificationRow } from "../../../lib/client"
 import { StripeIcon } from "../../../components/stripe-icon"
 import { SettingsProviders } from "../../../providers/settings-providers"
 
@@ -109,8 +109,6 @@ const StripeGeneralSection = ({ configured, lastWebhookAt, notificationUrl }: St
 }
 
 const StripeWebhooksSection = () => {
-  const backend = import.meta.env.VITE_MERCUR_BACKEND_URL || "http://localhost:9000"
-
   return (
     <Container className="divide-y p-0" data-testid="stripe-settings-webhooks-section">
       <div className="px-6 py-4">
@@ -121,11 +119,11 @@ const StripeWebhooksSection = () => {
           Register both endpoints in the Stripe dashboard.
         </Text>
       </div>
-      <SectionRow title="Connect endpoint" value={<code className="txt-compact-small select-all">{`${backend}/hooks/payout`}</code>} />
+      <SectionRow title="Connect endpoint" value={<code className="txt-compact-small select-all">{`${backendUrl}/hooks/payout`}</code>} />
       <SectionRow title="Connect events" value={PAYOUT_EVENTS.join(", ")} />
       <SectionRow
         title="Payment endpoint"
-        value={<code className="txt-compact-small select-all">{`${backend}/hooks/payment/pp_stripe-connector_stripe`}</code>}
+        value={<code className="txt-compact-small select-all">{`${backendUrl}/hooks/payment/pp_stripe-connector_stripe`}</code>}
       />
       <SectionRow title="Payment events" value={PAYMENT_EVENTS.join(", ")} />
     </Container>

@@ -1,10 +1,10 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   MiddlewareRoute,
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 import { createLinkBody } from "@medusajs/medusa/api/utils/validators"
 
@@ -25,7 +25,7 @@ export const vendorStockLocationsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/stock-locations",
     middlewares: [
       requirePermission("stock_locations", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetStockLocationsParams,
         vendorStockLocationQueryConfig.list
       ),
@@ -38,7 +38,7 @@ export const vendorStockLocationsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("stock_locations", "edit"),
       validateAndTransformBody(VendorCreateStockLocation),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetStockLocationParams,
         vendorStockLocationQueryConfig.retrieve
       ),
@@ -49,7 +49,7 @@ export const vendorStockLocationsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/stock-locations/:id",
     middlewares: [
       requirePermission("stock_locations", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetStockLocationParams,
         vendorStockLocationQueryConfig.retrieve
       ),
@@ -61,7 +61,7 @@ export const vendorStockLocationsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("stock_locations", "edit"),
       validateAndTransformBody(VendorUpdateStockLocation),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetStockLocationParams,
         vendorStockLocationQueryConfig.retrieve
       ),
@@ -80,7 +80,7 @@ export const vendorStockLocationsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("stock_locations", "edit"),
       validateAndTransformBody(createLinkBody()),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetStockLocationParams,
         vendorStockLocationQueryConfig.retrieve
       ),
@@ -92,7 +92,7 @@ export const vendorStockLocationsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("stock_locations", "edit"),
       validateAndTransformBody(VendorCreateStockLocationFulfillmentSet),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetStockLocationParams,
         vendorStockLocationQueryConfig.retrieve
       ),
@@ -104,7 +104,7 @@ export const vendorStockLocationsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("stock_locations", "edit"),
       validateAndTransformBody(createLinkBody()),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetStockLocationParams,
         vendorStockLocationQueryConfig.retrieve
       ),

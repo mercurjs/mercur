@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import {
   restrictVendorFields,
@@ -11,7 +12,6 @@ import {
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 import { applyOfferedProductsFilter } from "../../utils"
 import { isProductVisibleToSeller } from "./helpers"
@@ -101,7 +101,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "view"),
       restrictVendorFields(VENDOR_CATALOG_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductsParams,
         vendorProductQueryConfig.list
       ),
@@ -114,7 +114,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "edit"),
       validateAndTransformBody(VendorCreateProduct),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductParams,
         vendorProductQueryConfig.retrieve
       ),
@@ -128,7 +128,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
       requirePermission("products", "view"),
       ensureProductVisibleToSeller,
       restrictVendorFields(VENDOR_CATALOG_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductParams,
         vendorProductQueryConfig.retrieve
       ),
@@ -141,7 +141,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
       requirePermission("products", "edit"),
       ensureProductVisibleToSeller,
       validateAndTransformBody(VendorUpdateProduct),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductParams,
         vendorProductQueryConfig.retrieve
       ),
@@ -172,7 +172,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
       requirePermission("products", "view"),
       ensureProductVisibleToSeller,
       restrictVendorFields(VENDOR_CATALOG_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductVariantsParams,
         vendorProductVariantQueryConfig.list
       ),
@@ -185,7 +185,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
       requirePermission("products", "edit"),
       ensureProductVisibleToSeller,
       validateAndTransformBody(VendorAddProductVariant),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductParams,
         vendorProductQueryConfig.retrieve
       ),
@@ -199,7 +199,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
       requirePermission("products", "view"),
       ensureProductVisibleToSeller,
       restrictVendorFields(VENDOR_CATALOG_FIELD_SEGMENTS),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductVariantParams,
         vendorProductVariantQueryConfig.retrieve
       ),
@@ -213,7 +213,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
       ensureProductVisibleToSeller,
       ensureVariantBelongsToProduct,
       validateAndTransformBody(VendorUpdateProductVariant),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductParams,
         vendorProductQueryConfig.retrieve
       ),
@@ -246,7 +246,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
       requirePermission("products", "edit"),
       ensureProductVisibleToSeller,
       validateAndTransformBody(VendorBatchProductAttributes),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductParams,
         vendorProductQueryConfig.retrieve
       ),

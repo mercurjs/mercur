@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
+import { userInfo } from "node:os"
 import { tmpdir } from "node:os"
 import { config, readClaudeToken } from "./config.ts"
 import { candidateSchema, classificationSchema, findingsSchema, reviewSchema, verdictSchema } from "./schemas.ts"
@@ -79,6 +80,7 @@ async function runClaudeCli(req: StageRequest): Promise<StageResponse> {
     ok: error === null,
     output,
     sessionId: parsed?.session_id ?? null,
+    agentId: null,
     turns: parsed?.num_turns ?? null,
     denials: (parsed?.permission_denials ?? []).map((d) => ({ tool: d.tool_name, input: JSON.stringify(d.tool_input).slice(0, 300) })),
     error,
@@ -86,7 +88,7 @@ async function runClaudeCli(req: StageRequest): Promise<StageResponse> {
   }
 }
 
-async function runPaseo(req: StageRequest): Promise<StageResponse> {
+async function connectPaseo() {
   const { DaemonClient } = await import("@getpaseo/client/internal/daemon-client")
   const { createPaseoApi } = await import("@getpaseo/client")
   const dc = new DaemonClient({
@@ -96,35 +98,60 @@ async function runPaseo(req: StageRequest): Promise<StageResponse> {
     localCredential: () => readFileSync(config.paseoCredential, "utf8").trim(),
   })
   await dc.connect()
-  const paseo = createPaseoApi(dc)
-  // A runner killed mid-stage leaves its session editing the shared worktree; stop it first.
+  return { dc, paseo: createPaseoApi(dc) }
+}
+
+/**
+ * A finished session stays in Paseo for a maintainer to read and steer from the app. It is
+ * switched to plan mode, so steering cannot edit the shared worktree while other orders use
+ * it, and its idle Claude process is stopped; Paseo resumes it with full history on the next
+ * message.
+ */
+async function park(dc: Awaited<ReturnType<typeof connectPaseo>>["dc"], agentId: string): Promise<void> {
+  await dc.setAgentMode(agentId, "plan").catch(() => {})
+  const pids = (await exec(["pgrep", "-u", userInfo().username, "-f", "claude "])).stdout.trim().split("\n").filter(Boolean)
+  for (const pid of pids) {
+    try {
+      if (readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").includes(`PASEO_AGENT_ID=${agentId}`)) process.kill(Number(pid), "SIGTERM")
+    } catch {}
+  }
+}
+
+async function runPaseo(req: StageRequest): Promise<StageResponse> {
+  const { dc, paseo } = await connectPaseo()
+  // A runner killed mid-stage leaves its session working in the shared worktree; stop it first.
   const activeFile = join(dirname(config.worktree), ".factory-active-agent")
   if (existsSync(activeFile)) {
     const stale = readFileSync(activeFile, "utf8").trim()
-    if (stale) {
-      await dc.cancelAgent(stale).catch(() => {})
-      await paseo.agents.ref(stale).archive().catch(() => {})
-    }
+    if (stale) await dc.cancelAgent(stale).catch(() => {})
   }
   const denials: StageResponse["denials"] = []
   const deadline = Date.now() + req.timeoutMs
-  const agent = await paseo.agents.create({
-    cwd: req.cwd,
-    title: req.title,
-    labels: { factory: req.stage },
-    config: {
-      provider: `claude/${req.model}`,
-      modeId: "default",
-      options: {
-        allowedTools: req.allowedTools,
-        disallowedTools: req.disallowedTools,
-        ...(req.additionalDirectories.length ? { additionalDirectories: req.additionalDirectories } : {}),
+  let agent: ReturnType<typeof paseo.agents.ref>
+  if (req.resumeAgentId) {
+    agent = paseo.agents.ref(req.resumeAgentId)
+    await dc.setAgentMode(req.resumeAgentId, "default")
+    writeFileSync(activeFile, req.resumeAgentId)
+    await agent.send(req.prompt)
+  } else {
+    agent = await paseo.agents.create({
+      cwd: req.cwd,
+      title: req.title,
+      labels: { factory: req.stage },
+      config: {
+        provider: `claude/${req.model}`,
+        modeId: "default",
+        options: {
+          allowedTools: req.allowedTools,
+          disallowedTools: req.disallowedTools,
+          ...(req.additionalDirectories.length ? { additionalDirectories: req.additionalDirectories } : {}),
+        },
       },
-    },
-    prompt: req.prompt,
-    outputSchema: req.outputSchema,
-  })
-  writeFileSync(activeFile, agent.id)
+      prompt: req.prompt,
+      outputSchema: req.outputSchema,
+    })
+    writeFileSync(activeFile, agent.id)
+  }
 
   let lastMessage: string | null = null
   let error: string | null = null
@@ -170,17 +197,28 @@ async function runPaseo(req: StageRequest): Promise<StageResponse> {
   }
 
   const output = extractJson(lastMessage)
-  const sessionId = agent.current()?.runtimeInfo?.sessionId ?? agent.id
-  // An idle session keeps its Claude process alive; archive it once the stage is done.
-  await dc.cancelAgent(agent.id).catch(() => {})
-  await agent.archive().catch(() => {})
+  const sessionId = (await agent.refresh().catch(() => null))?.agent.runtimeInfo?.sessionId ?? agent.current()?.runtimeInfo?.sessionId ?? null
+  await park(dc, agent.id)
   rmSync(activeFile, { force: true })
   await dc.close().catch(() => {})
   if (!error && output === null) error = "no structured output"
-  return { ok: error === null, output, sessionId, turns: null, denials, error, lastMessage }
+  return { ok: error === null, output, sessionId, agentId: agent.id, turns: null, denials, error, lastMessage }
+}
+
+/** What a maintainer has done in a parked session: when they last wrote, and whether it has finished answering. */
+async function inspect(agentId: string): Promise<{ status: string; lastUserMessageAt: string | null }> {
+  const { dc } = await connectPaseo()
+  const found = await dc.fetchAgent(agentId)
+  await dc.close().catch(() => {})
+  const agent = found?.agent
+  return { status: agent?.status ?? "missing", lastUserMessageAt: agent?.lastUserMessageAt ?? null }
 }
 
 async function main(): Promise<void> {
+  if (process.argv[2] === "inspect" && process.argv[3]) {
+    console.log(JSON.stringify(await inspect(process.argv[3])))
+    return
+  }
   const req = stageRequestSchema.parse(JSON.parse(await new Response(Bun.stdin.stream()).text()))
   const res = req.executor === "claude-cli" ? await runClaudeCli(req) : await runPaseo(req)
   console.log(JSON.stringify(res))
@@ -189,7 +227,7 @@ async function main(): Promise<void> {
 if (import.meta.main) {
   main().catch((err: unknown) => {
     const message = err instanceof Error ? err.message : String(err)
-    console.log(JSON.stringify({ ok: false, output: null, sessionId: null, turns: null, denials: [], error: message, lastMessage: null }))
+    console.log(JSON.stringify({ ok: false, output: null, sessionId: null, agentId: null, turns: null, denials: [], error: message, lastMessage: null }))
     process.exit(1)
   })
 }

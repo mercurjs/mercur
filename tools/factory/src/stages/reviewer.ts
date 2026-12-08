@@ -1,9 +1,9 @@
 import { config, MEDUSA_DIRS, paths } from "../config.ts"
 import { runStage, type StageRun } from "../executor/index.ts"
-import { renderPrompt } from "../prompts.ts"
+import { continuePrompt, renderPrompt, type Resume } from "../prompts.ts"
 import { jsonSchema, reviewSchema, type Review, type WorkOrder } from "../schemas.ts"
 
-export async function review(order: WorkOrder, attempt: number): Promise<StageRun<Review>> {
+export async function review(order: WorkOrder, attempt: number, resume?: Resume): Promise<StageRun<Review>> {
   const f = order.findings
   if (!f || !order.baseSha) throw new Error("review needs findings and a base sha")
   const prompt = renderPrompt("reviewer", {
@@ -22,7 +22,8 @@ export async function review(order: WorkOrder, attempt: number): Promise<StageRu
       executor: "paseo",
       stage: "reviewer",
       title: `#${order.source.number} mercur-review${order.revisions ? ` r${order.revisions}` : ""}`,
-      prompt,
+      prompt: resume ? continuePrompt(resume.note) : prompt,
+      ...(resume ? { resumeAgentId: resume.agentId } : {}),
       cwd: config.worktree,
       model: config.models.code,
       outputSchema: jsonSchema(reviewSchema),

@@ -304,6 +304,80 @@ medusaIntegrationTestRunner({
         expect(await calc(offerA.id)).toEqual(500)
         expect(await calc(offerB.id)).toEqual(1000)
       })
+
+      it("rejects prices that are not scoped to the caller's offer of that variant", async () => {
+        const create = (price: Record<string, unknown>) =>
+          api
+            .post(
+              "/vendor/price-lists",
+              {
+                title: "Unscoped",
+                description: "unscoped",
+                type: "override",
+                status: "active",
+                prices: [
+                  { variant_id: variantId, currency_code: "usd", amount: 1, ...price },
+                ],
+              },
+              seller1Headers
+            )
+            .catch((e) => e.response)
+
+        expect((await create({})).status).toEqual(400)
+        expect(
+          (await create({ rules: { offer_id: offerB.id } })).status
+        ).toEqual(404)
+        expect(
+          (
+            await create({
+              rules: { offer_id: offerA.id, customer_group_id: "cusgroup_x" },
+            })
+          ).status
+        ).toEqual(400)
+
+        const other = await createVendorProduct(
+          api,
+          (
+            await createSellerUser(appContainer, {
+              email: "pl-vendor-other-variant@test.com",
+              name: "OtherVariantOwner",
+            })
+          ).headers,
+          { title: "Other Product", sku: "V-OTHER-1" }
+        )
+        expect(
+          (
+            await create({
+              variant_id: other.variants[0].id,
+              rules: { offer_id: offerA.id },
+            })
+          ).status
+        ).toEqual(404)
+
+        const priceListId = (
+          await api.post(
+            "/vendor/price-lists",
+            { title: "Batch", description: "batch", type: "override", status: "active" },
+            seller1Headers
+          )
+        ).data.price_list.id
+
+        const unscopedBatch = await api
+          .post(
+            `/vendor/price-lists/${priceListId}/prices/batch`,
+            {
+              create: [
+                { variant_id: variantId, currency_code: "usd", amount: 1 },
+              ],
+            },
+            seller1Headers
+          )
+          .catch((e) => e.response)
+        expect(unscopedBatch.status).toEqual(400)
+
+        expect(await calc(offerA.id)).toEqual(1000)
+        expect(await calc(offerB.id)).toEqual(1000)
+      })
     })
   },
 })

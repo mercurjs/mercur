@@ -36,6 +36,7 @@ export const defaultVendorReservationFields = [
 
 export const retrieveTransformQueryConfig = {
   defaults: defaultVendorReservationFields,
+  allowedRelations: ["line_item"],
   isList: false,
 }
 

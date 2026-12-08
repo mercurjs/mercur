@@ -1,6 +1,6 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
-import { validateAndTransformQuery } from "@medusajs/framework"
 
 import { vendorReturnReasonQueryConfig } from "./query-config"
 import {
@@ -14,7 +14,7 @@ export const vendorReturnReasonsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/return-reasons",
     middlewares: [
       requirePermission("return_reasons", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnReasonsParams,
         vendorReturnReasonQueryConfig.list
       ),
@@ -25,7 +25,7 @@ export const vendorReturnReasonsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/return-reasons/:id",
     middlewares: [
       requirePermission("return_reasons", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnReasonParams,
         vendorReturnReasonQueryConfig.retrieve
       ),

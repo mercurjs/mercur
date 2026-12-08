@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import {
   MedusaNextFunction,
@@ -5,9 +6,6 @@ import {
   MedusaResponse,
   MiddlewareRoute,
 } from "@medusajs/framework/http"
-import {
-  validateAndTransformQuery,
-} from "@medusajs/framework"
 
 import { filterAttributesByCategoryLinkOrGlobal } from "../../utils"
 import { vendorProductAttributeQueryConfig } from "./query-config"
@@ -48,7 +46,7 @@ export const vendorProductAttributesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/product-attributes",
     middlewares: [
       requirePermission("product_attributes", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductAttributesParams,
         vendorProductAttributeQueryConfig.list
       ),
@@ -62,7 +60,7 @@ export const vendorProductAttributesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/product-attributes/:id",
     middlewares: [
       requirePermission("product_attributes", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetProductAttributeParams,
         vendorProductAttributeQueryConfig.retrieve
       ),

@@ -32,7 +32,8 @@ Steps:
 Verdict:
 - `approve`: every criterion passes, the spec is green, nothing blocking.
 - `request-changes`: fixable problems; list each one in `blockingFindings` as an instruction
-  the Builder can act on.
+  the Builder can act on. The Builder may not edit the reproducing spec, so ask for extra
+  coverage as a new spec file next to it.
 - `reject`: the approach is wrong or unsafe and should not be revised.
 
 Reply with a JSON object with exactly these keys: `verdict`, `criteria` (`[{ "criterion", "evidence",

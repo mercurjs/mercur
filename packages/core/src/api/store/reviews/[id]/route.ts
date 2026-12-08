@@ -22,7 +22,8 @@ export const POST = async (
 
   await updateReviewWorkflow.run({
     container: req.scope,
-    input: { id: id!, ...req.validatedBody },
+    // A customer edit is new, unmoderated content.
+    input: { id: id!, ...req.validatedBody, status: "pending" },
   })
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)

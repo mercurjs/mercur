@@ -1,3 +1,4 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { applySellerLinkFilter, requirePermission } from "../../utils"
 import {
   AuthenticatedMedusaRequest,
@@ -7,7 +8,6 @@ import {
 } from "@medusajs/framework/http"
 import {
   validateAndTransformBody,
-  validateAndTransformQuery,
 } from "@medusajs/framework"
 
 import { validateSellerOrder } from "../orders/helpers"
@@ -50,7 +50,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/returns",
     middlewares: [
       requirePermission("orders.returns", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsParams,
         vendorReturnQueryConfig.list
       ),
@@ -62,7 +62,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/returns/:id",
     middlewares: [
       requirePermission("orders.returns", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -74,7 +74,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsReturnReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -86,7 +86,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -98,7 +98,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsRequestItemsReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -110,7 +110,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsRequestItemsActionReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -121,7 +121,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/returns/:id/request-items/:action_id",
     middlewares: [
       requirePermission("orders.returns", "manage"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -133,7 +133,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsShippingReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -145,7 +145,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsShippingActionReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -156,7 +156,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/returns/:id/shipping-method/:action_id",
     middlewares: [
       requirePermission("orders.returns", "manage"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -168,7 +168,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsConfirmRequestReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -180,7 +180,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostCancelReturnReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -199,7 +199,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReceiveReturnsReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -218,7 +218,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsConfirmRequestReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -230,7 +230,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsReceiveItemsReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -242,7 +242,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsRequestItemsActionReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -253,7 +253,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/returns/:id/receive-items/:action_id",
     middlewares: [
       requirePermission("orders.returns", "manage"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -265,7 +265,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsReceiveItemsReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -277,7 +277,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("orders.returns", "edit"),
       validateAndTransformBody(VendorPostReturnsRequestItemsActionReq),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),
@@ -288,7 +288,7 @@ export const vendorReturnsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/returns/:id/dismiss-items/:action_id",
     middlewares: [
       requirePermission("orders.returns", "manage"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetReturnsOrderParams,
         vendorReturnQueryConfig.retrieve
       ),

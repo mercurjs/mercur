@@ -1,6 +1,6 @@
+import { validateAndTransformVendorQuery } from "../../utils/vendor-query-fields"
 import { requirePermission } from "../../utils"
 import { MiddlewareRoute } from "@medusajs/framework/http"
-import { validateAndTransformQuery } from "@medusajs/framework"
 
 import { vendorCurrencyQueryConfig } from "./query-config"
 import { VendorGetCurrenciesParams, VendorGetCurrencyParams } from "./validators"
@@ -11,7 +11,7 @@ export const vendorCurrenciesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/currencies",
     middlewares: [
       requirePermission("regions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCurrenciesParams,
         vendorCurrencyQueryConfig.list
       ),
@@ -22,7 +22,7 @@ export const vendorCurrenciesMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/currencies/:code",
     middlewares: [
       requirePermission("regions", "view"),
-      validateAndTransformQuery(
+      validateAndTransformVendorQuery(
         VendorGetCurrencyParams,
         vendorCurrencyQueryConfig.retrieve
       ),

@@ -413,10 +413,15 @@ const Item = ({
   reservation?: AdminReservation
 }) => {
   const { t } = useTranslation()
-  const original_price =
-    item.variant?.prices?.find((price) => price.currency_code === currencyCode)
-      ?.amount || 0
+  // The variant's price set holds every seller's offer prices; compare against
+  // this line's own offer.
+  const offerPrices =
+    (item as unknown as {
+      offer?: { prices?: { currency_code: string; amount: number }[] | null }
+    }).offer?.prices ?? []
   const price = item.unit_price
+  const original_price =
+    offerPrices.find((p) => p.currency_code === currencyCode)?.amount ?? price
 
   const offerInventoryLinks =
     (item as unknown as {

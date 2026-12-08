@@ -13,6 +13,7 @@ export const stageRequestSchema = z.object({
   disallowedTools: z.array(z.string()),
   additionalDirectories: z.array(z.string()).default([]),
   timeoutMs: z.number().int().positive(),
+  resumeAgentId: z.string().optional(),
 })
 export type StageRequest = z.input<typeof stageRequestSchema>
 
@@ -20,6 +21,7 @@ export const stageResponseSchema = z.object({
   ok: z.boolean(),
   output: z.unknown(),
   sessionId: z.string().nullable(),
+  agentId: z.string().nullable().default(null),
   turns: z.number().int().nullable(),
   denials: z.array(z.object({ tool: z.string(), input: z.string() })),
   error: z.string().nullable(),

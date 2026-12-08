@@ -20,6 +20,12 @@ export const config = {
   paseoUrl: env.FACTORY_PASEO_URL ?? "ws://127.0.0.1:6767/ws",
   paseoCredential: env.FACTORY_PASEO_CREDENTIAL ?? "/srv/paseo/local-credential",
   evidenceBranch: "factory-evidence",
+  // "gh" uses whoever `gh auth login` holds (local dev); the server posts as the GitHub App.
+  githubAuth: env.FACTORY_GH_AUTH === "gh" ? "gh" : "app",
+  githubApp: {
+    appId: env.FACTORY_GH_APP_ID ?? "6115010",
+    keyPath: env.FACTORY_GH_APP_KEY ?? "/etc/factory/github-app.pem",
+  },
   medusaSource: env.FACTORY_MEDUSA_SOURCE ?? "/srv/medusa",
   models: {
     classifier: env.FACTORY_MODEL_CLASSIFIER ?? "sonnet",
