@@ -22,6 +22,7 @@ import {
 
 import {
   SCALAR_VALUE_TYPES,
+  validateProductAttributesCategoryStep,
   validateProductAttributesNotInternalStep,
   validateProductAttributeValuesStep,
 } from "../../product-attribute/steps"
@@ -99,7 +100,14 @@ export const productEditUpdateAttributesWorkflow: ReturnWorkflow<
 
     const { data: touchedAttributes } = useQueryGraphStep({
       entity: "product_attribute",
-      fields: ["id", "name", "type", "validation", "is_internal"],
+      fields: [
+        "id",
+        "name",
+        "type",
+        "validation",
+        "is_internal",
+        "categories.id",
+      ],
       filters: transform({ input }, ({ input }) => ({
         id: [
           ...(input.add ?? []).flatMap((ref) => ("id" in ref ? [ref.id] : [])),
@@ -156,6 +164,7 @@ export const productEditUpdateAttributesWorkflow: ReturnWorkflow<
       entity: "product",
       fields: [
         "id",
+        "categories.id",
         "product_attribute_values.id",
         "product_attribute_values.name",
         "product_attribute_values.attribute.id",
@@ -163,6 +172,38 @@ export const productEditUpdateAttributesWorkflow: ReturnWorkflow<
       ],
       filters: transform({ input }, ({ input }) => ({ id: input.product_id })),
     }).config({ name: "load-current-attributes-for-diff" })
+
+    validateProductAttributesCategoryStep(
+      transform(
+        { input, touchedAttributes, currentProducts },
+        ({ input, touchedAttributes, currentProducts }) => {
+          const product = currentProducts?.[0]
+          const linkedAttributeIds = new Set(
+            ((product?.product_attribute_values ?? []) as LinkedValue[]).map(
+              (value) => value?.attribute?.id,
+            ),
+          )
+          const newAttributeIds = new Set(
+            [
+              ...(input.add ?? []).flatMap((ref) =>
+                "id" in ref ? [ref.id] : [],
+              ),
+              ...(input.update ?? []).map((ref) => ref.id),
+            ].filter((id) => !linkedAttributeIds.has(id)),
+          )
+          return {
+            product_category_ids: (product?.categories ?? []).map((c) => c.id),
+            attributes: (touchedAttributes as ProductAttributeDTO[])
+              .filter((a) => newAttributeIds.has(a.id))
+              .map((a) => ({
+                id: a.id,
+                name: a.name,
+                category_ids: (a.categories ?? []).map((c) => c.id),
+              })),
+          }
+        },
+      ),
+    )
 
     const actions = transform(
       { input, currentProducts },
