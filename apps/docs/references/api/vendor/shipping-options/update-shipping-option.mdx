@@ -1,0 +1,162 @@
+---
+title: "Update Shipping Option"
+api: "POST /vendor/shipping-options/{id}"
+description: "Update one of the seller's shipping options."
+---
+
+Updates the shipping option and returns it. An option that is not linked to the seller returns `404`.
+
+<Note>
+  A price with a `region_id` requires that region to be assigned to the seller. A price with a `currency_code` requires a region with that currency to be assigned to the seller.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The shipping option's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned shipping option. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="name" type="string">
+  The shipping option's name.
+</ParamField>
+
+<ParamField body="shipping_profile_id" type="string">
+  ID of the shipping profile the option applies to.
+</ParamField>
+
+<ParamField body="provider_id" type="string">
+  ID of the fulfillment provider that handles the option.
+</ParamField>
+
+<ParamField body="price_type" type="string">
+  `flat` or `calculated`.
+</ParamField>
+
+<ParamField body="prices" type="object[]">
+  The option's prices. Pass `id` to update an existing price.
+  <Expandable title="properties">
+    <ParamField body="id" type="string">ID of an existing price.</ParamField>
+    <ParamField body="amount" type="number">Price amount.</ParamField>
+    <ParamField body="currency_code" type="string">Currency code, e.g. `usd`.</ParamField>
+    <ParamField body="region_id" type="string">Region ID.</ParamField>
+    <ParamField body="rules" type="object[]">
+      Conditions on the cart's item total for the price to apply.
+      <Expandable title="properties">
+        <ParamField body="attribute" type="string" required>Always `item_total`.</ParamField>
+        <ParamField body="operator" type="string" required>One of `gte`, `lte`, `gt`, `lt`, `eq`.</ParamField>
+        <ParamField body="value" type="number" required>The amount to compare against.</ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="type_id" type="string">
+  ID of an existing shipping option type. Cannot be combined with `type`.
+</ParamField>
+
+<ParamField body="type" type="object">
+  A new shipping option type for the option. Cannot be combined with `type_id`.
+  <Expandable title="properties">
+    <ParamField body="label" type="string" required>The type's label.</ParamField>
+    <ParamField body="code" type="string" required>The type's code.</ParamField>
+    <ParamField body="description" type="string">The type's description.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="rules" type="object[]">
+  The option's rules. Pass `id` to update an existing rule.
+  <Expandable title="properties">
+    <ParamField body="id" type="string">ID of an existing rule.</ParamField>
+    <ParamField body="attribute" type="string" required>The attribute the rule checks.</ParamField>
+    <ParamField body="operator" type="string" required>One of `in`, `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `nin`.</ParamField>
+    <ParamField body="value" type="string | string[]" required>The value(s) to compare against.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="data" type="object">
+  Data passed to the fulfillment provider.
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  Custom key-value pairs.
+</ParamField>
+
+## Response
+
+<ResponseField name="shipping_option" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The shipping option's ID.</ResponseField>
+    <ResponseField name="name" type="string">The shipping option's name.</ResponseField>
+    <ResponseField name="price_type" type="string">`flat` or `calculated`.</ResponseField>
+    <ResponseField name="provider_id" type="string">ID of the fulfillment provider.</ResponseField>
+    <ResponseField name="data" type="object">Data passed to the fulfillment provider.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="type" type="object">The shipping option type.</ResponseField>
+    <ResponseField name="prices" type="object[]">The prices, each with its `price_rules`.</ResponseField>
+    <ResponseField name="rules" type="object[]">The shipping option rules.</ResponseField>
+    <ResponseField name="service_zone" type="object">The service zone the option belongs to.</ResponseField>
+    <ResponseField name="shipping_profile" type="object">The shipping profile.</ResponseField>
+    <ResponseField name="provider" type="object">The fulfillment provider.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/shipping-options/so_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "Standard Shipping",
+    "prices": [{ "id": "price_01HXYZ", "amount": 12 }]
+  }'
+```
+
+```ts JS Client
+const { shipping_option } = await client.vendor.shippingOptions.$id.mutate({
+  $id: "so_01HXYZ",
+  name: "Standard Shipping",
+  prices: [{ id: "price_01HXYZ", amount: 12 }],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "shipping_option": {
+    "id": "so_01HXYZ",
+    "name": "Standard Shipping",
+    "price_type": "flat",
+    "provider_id": "manual_manual",
+    "data": null,
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "type": {
+      "id": "sotype_01HXYZ",
+      "label": "Standard",
+      "description": "Ships in 3-5 days",
+      "code": "standard"
+    },
+    "prices": [
+      { "id": "price_01HXYZ", "amount": 12, "currency_code": "usd", "price_rules": [] }
+    ],
+    "rules": [],
+    "service_zone": { "id": "serzo_01HXYZ", "name": "United States" },
+    "shipping_profile": { "id": "sp_01HXYZ", "name": "Default" },
+    "provider": { "id": "manual_manual", "is_enabled": true }
+  }
+}
+```
+</ResponseExample>

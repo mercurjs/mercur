@@ -1,0 +1,80 @@
+---
+title: "Delete Location Level"
+api: "DELETE /vendor/inventory-items/{id}/location-levels/{location_id}"
+description: "Remove an inventory item from a stock location."
+---
+
+Deletes the item's inventory level at the stock location and returns the inventory item as `parent`.
+
+<Note>
+  The level cannot be deleted while it has reserved, incoming, or stocked quantity. To remove a level that still has stock, use [Batch Location Levels](/rc/references/api/vendor/inventory-items/batch-location-levels) with `force`.
+</Note>
+
+An inventory item that does not belong to the seller returns `404`. A missing level for the item and location returns `404` as well.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The inventory item's ID.
+</ParamField>
+
+<ParamField path="location_id" type="string" required>
+  The stock location's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned `parent`. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  The deleted inventory level's ID.
+</ResponseField>
+
+<ResponseField name="object" type="string">
+  Always `inventory-level`.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean">
+  Always `true`.
+</ResponseField>
+
+<ResponseField name="parent" type="object">
+  The inventory item the level belonged to.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/vendor/inventory-items/iitem_01HXYZ/location-levels/sloc_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { id, deleted, parent } =
+  await client.vendor.inventoryItems.$id.locationLevels.$locationId.delete({
+    $id: "iitem_01HXYZ",
+    $locationId: "sloc_01HXYZ",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "iloc_01HXYZ",
+  "object": "inventory-level",
+  "deleted": true,
+  "parent": {
+    "id": "iitem_01HXYZ",
+    "sku": "ACME-SHIRT-M",
+    "stocked_quantity": 0,
+    "reserved_quantity": 0,
+    "location_levels": []
+  }
+}
+```
+</ResponseExample>

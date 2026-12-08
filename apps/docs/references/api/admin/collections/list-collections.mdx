@@ -1,0 +1,82 @@
+---
+title: "List Collections"
+api: "GET /admin/collections"
+description: "Retrieve a paginated list of product collections."
+---
+
+Returns product collections with their images. Mercur overrides the Medusa route to return each collection's `media_images`.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">Maximum number of records to return.</ParamField>
+<ParamField query="offset" type="number" default="0">Number of records to skip.</ParamField>
+<ParamField query="order" type="string">Field to sort by, prefix with `-` for descending order.</ParamField>
+<ParamField query="fields" type="string">Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+<ParamField query="q" type="string">Search term matched against collections.</ParamField>
+<ParamField query="id" type="string | string[]">Filter by collection ID(s).</ParamField>
+<ParamField query="title" type="string | string[]">Filter by title(s).</ParamField>
+<ParamField query="handle" type="string | string[]">Filter by handle(s).</ParamField>
+<ParamField query="created_at" type="object">Filter by creation date using operators like `$gte` and `$lte`.</ParamField>
+<ParamField query="updated_at" type="object">Filter by update date using operators like `$gte` and `$lte`.</ParamField>
+<ParamField query="deleted_at" type="object">Filter by deletion date using operators like `$gte` and `$lte`.</ParamField>
+
+## Response
+
+<ResponseField name="collections" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The collection's ID.</ResponseField>
+    <ResponseField name="title" type="string">The collection's title.</ResponseField>
+    <ResponseField name="handle" type="string">The collection's handle.</ResponseField>
+    <ResponseField name="media_images" type="object[]">The collection's images, each with `id`, `url`, `type`, `is_thumbnail`, `is_banner`, and `rank`. The icon has `type` set to `icon`.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="count" type="number">Total number of matching collections.</ResponseField>
+<ResponseField name="offset" type="number">Number of records skipped.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of records returned.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/collections?q=summer&limit=20' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { collections, count } = await client.admin.collections.query({
+  q: "summer",
+  limit: 20,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "collections": [
+    {
+      "id": "pcol_01HXYZ",
+      "title": "Summer",
+      "handle": "summer",
+      "media_images": [
+        {
+          "id": "medimg_01HXYZ",
+          "url": "https://cdn.example.com/summer.png",
+          "type": null,
+          "is_thumbnail": true,
+          "is_banner": false,
+          "rank": 0
+        }
+      ],
+      "metadata": null,
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

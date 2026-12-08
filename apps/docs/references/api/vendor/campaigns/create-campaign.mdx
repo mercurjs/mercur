@@ -1,0 +1,110 @@
+---
+title: "Create Campaign"
+api: "POST /vendor/campaigns"
+description: "Create a campaign owned by the seller."
+---
+
+Creates a campaign and links it to the seller.
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned campaign. Prefix with `+`/`-` to add to or remove from the defaults. The `promotions` relation is not returned by default; request it with `+promotions.*`.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="name" type="string" required>
+  The campaign's name.
+</ParamField>
+
+<ParamField body="campaign_identifier" type="string" required>
+  The campaign's identifier.
+</ParamField>
+
+<ParamField body="description" type="string">
+  The campaign's description.
+</ParamField>
+
+<ParamField body="budget" type="object">
+  The campaign's budget.
+  <Expandable title="properties">
+    <ParamField body="type" type="string" required>`spend`, `usage`, `use_by_attribute`, or `spend_by_attribute`.</ParamField>
+    <ParamField body="limit" type="number">The budget limit.</ParamField>
+    <ParamField body="currency_code" type="string">Currency of the budget. Required when `type` is `spend`; must not be set when `type` is `usage`.</ParamField>
+    <ParamField body="attribute" type="string">The attribute the budget is tracked by. Required when `type` is `use_by_attribute` or `spend_by_attribute`.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="starts_at" type="string">
+  Date the campaign starts.
+</ParamField>
+
+<ParamField body="ends_at" type="string">
+  Date the campaign ends.
+</ParamField>
+
+## Response
+
+<ResponseField name="campaign" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The campaign's ID.</ResponseField>
+    <ResponseField name="name" type="string">The campaign's name.</ResponseField>
+    <ResponseField name="description" type="string">The campaign's description.</ResponseField>
+    <ResponseField name="campaign_identifier" type="string">The campaign's identifier.</ResponseField>
+    <ResponseField name="budget" type="object">The campaign budget with `id`, `type`, `currency_code`, `limit`, `used`, and `attribute`, or `null`.</ResponseField>
+    <ResponseField name="starts_at" type="string">Date the campaign starts, or `null`.</ResponseField>
+    <ResponseField name="ends_at" type="string">Date the campaign ends, or `null`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/campaigns' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "Summer Sale",
+    "campaign_identifier": "summer-sale-2026",
+    "budget": { "type": "usage", "limit": 1000 },
+    "starts_at": "2026-06-01T00:00:00.000Z",
+    "ends_at": "2026-08-31T00:00:00.000Z"
+  }'
+```
+
+```ts JS Client
+const { campaign } = await client.vendor.campaigns.mutate({
+  name: "Summer Sale",
+  campaign_identifier: "summer-sale-2026",
+  budget: { type: "usage", limit: 1000 },
+  starts_at: "2026-06-01T00:00:00.000Z",
+  ends_at: "2026-08-31T00:00:00.000Z",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "campaign": {
+    "id": "procamp_01HXYZ",
+    "name": "Summer Sale",
+    "description": null,
+    "campaign_identifier": "summer-sale-2026",
+    "budget": {
+      "id": "probudg_01HXYZ",
+      "type": "usage",
+      "currency_code": null,
+      "limit": 1000,
+      "used": 0
+    },
+    "starts_at": "2026-06-01T00:00:00.000Z",
+    "ends_at": "2026-08-31T00:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

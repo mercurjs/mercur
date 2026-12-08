@@ -1,0 +1,110 @@
+---
+title: "List Campaigns"
+api: "GET /vendor/campaigns"
+description: "Retrieve a paginated list of the seller's campaigns."
+---
+
+Returns the campaigns owned by the seller, with their budget.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  The maximum number of campaigns to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of campaigns to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against campaign fields.
+</ParamField>
+
+<ParamField query="campaign_identifier" type="string">
+  Filter by campaign identifier.
+</ParamField>
+
+<ParamField query="budget_type" type="string">
+  Filter by budget type: `spend`, `usage`, `use_by_attribute`, or `spend_by_attribute`.
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter by a status derived from the campaign dates. `active`: started (or no start date) and not ended. `scheduled`: starts in the future. `expired`: `ends_at` is in the past.
+</ParamField>
+
+<ParamField query="budget" type="object">
+  Filter by budget.
+  <Expandable title="properties">
+    <ParamField query="currency_code" type="string">Filter by the budget's currency code.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="campaigns" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The campaign's ID.</ResponseField>
+    <ResponseField name="name" type="string">The campaign's name.</ResponseField>
+    <ResponseField name="description" type="string">The campaign's description.</ResponseField>
+    <ResponseField name="campaign_identifier" type="string">The campaign's identifier.</ResponseField>
+    <ResponseField name="budget" type="object">The campaign budget with `id`, `type`, `currency_code`, `limit`, `used`, and `attribute`, or `null`.</ResponseField>
+    <ResponseField name="starts_at" type="string">Date the campaign starts, or `null`.</ResponseField>
+    <ResponseField name="ends_at" type="string">Date the campaign ends, or `null`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching campaigns.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped campaigns.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned campaigns.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/campaigns?status=active' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { campaigns, count } = await client.vendor.campaigns.query({
+  status: "active",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "campaigns": [
+  {
+      "id": "procamp_01HXYZ",
+      "name": "Summer Sale",
+      "description": null,
+      "campaign_identifier": "summer-sale-2026",
+      "budget": {
+        "id": "probudg_01HXYZ",
+        "type": "usage",
+        "currency_code": null,
+        "limit": 1000,
+        "used": 0
+      },
+      "starts_at": "2026-06-01T00:00:00.000Z",
+      "ends_at": "2026-08-31T00:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

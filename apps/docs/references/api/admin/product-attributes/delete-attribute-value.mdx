@@ -31,9 +31,9 @@ curl -X DELETE 'http://localhost:9000/admin/product-attributes/pattr_01HXYZABCDE
 
 ```ts JS Client
 const { product_attribute } =
-  await client.admin.productAttributes.$id.values.$value_id.delete({
+  await client.admin.productAttributes.$id.values.$valueId.delete({
     $id: "pattr_01HXYZABCDEF",
-    $value_id: "pattrval_01HXYZABCDEF",
+    $valueId: "pattrval_01HXYZABCDEF",
   })
 ```
 </RequestExample>

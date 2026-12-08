@@ -1,0 +1,138 @@
+---
+title: "Batch Price List Prices"
+api: "POST /vendor/price-lists/{id}/prices/batch"
+description: "Create, update, and delete prices in a price list."
+---
+
+Creates, updates, and deletes prices of the price list in one request.
+
+<Note>
+  Every created or updated price must carry an `offer_id` rule. The offer must belong to the seller and list the price's `variant_id`, otherwise the request returns `404`. Besides `offer_id`, only the `region_id` rule is allowed. Price IDs in `update` and `delete` must belong to this price list.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The price list's ID.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="create" type="object[]">
+  Prices to create.
+  <Expandable title="properties">
+    <ParamField body="currency_code" type="string" required>Currency code, e.g. `usd`.</ParamField>
+    <ParamField body="amount" type="number" required>Price amount.</ParamField>
+    <ParamField body="variant_id" type="string" required>ID of the product variant the offer lists.</ParamField>
+    <ParamField body="rules" type="object" required>Price rules as attribute-to-value pairs. `offer_id` is required; `region_id` is optional.</ParamField>
+    <ParamField body="min_quantity" type="number">Minimum quantity for the price to apply.</ParamField>
+    <ParamField body="max_quantity" type="number">Maximum quantity for the price to apply.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="update" type="object[]">
+  Prices to update.
+  <Expandable title="properties">
+    <ParamField body="id" type="string" required>The price's ID.</ParamField>
+    <ParamField body="variant_id" type="string" required>ID of the product variant the offer lists.</ParamField>
+    <ParamField body="rules" type="object" required>Price rules as attribute-to-value pairs. `offer_id` is required; `region_id` is optional.</ParamField>
+    <ParamField body="currency_code" type="string">Currency code.</ParamField>
+    <ParamField body="amount" type="number">Price amount.</ParamField>
+    <ParamField body="min_quantity" type="number">Minimum quantity for the price to apply.</ParamField>
+    <ParamField body="max_quantity" type="number">Maximum quantity for the price to apply.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="delete" type="string[]">
+  IDs of the prices to delete.
+</ParamField>
+
+## Response
+
+<ResponseField name="created" type="object[]">
+  The created prices.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The price's ID.</ResponseField>
+    <ResponseField name="currency_code" type="string">The price's currency code.</ResponseField>
+    <ResponseField name="amount" type="number">The price amount.</ResponseField>
+    <ResponseField name="min_quantity" type="number">Minimum quantity for the price to apply, or `null`.</ResponseField>
+    <ResponseField name="max_quantity" type="number">Maximum quantity for the price to apply, or `null`.</ResponseField>
+    <ResponseField name="price_set" type="object">The price set, with the `variant` it belongs to (`id`).</ResponseField>
+    <ResponseField name="price_rules" type="object[]">The price's rules with `attribute` and `value`, including the `offer_id` rule.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="updated" type="object[]">
+  The updated prices, in the same shape as `created`.
+</ResponseField>
+
+<ResponseField name="deleted" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string[]">IDs of the deleted prices.</ResponseField>
+    <ResponseField name="object" type="string">Always `price`.</ResponseField>
+    <ResponseField name="deleted" type="boolean">Always `true`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/price-lists/plist_01HXYZ/prices/batch' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "create": [
+      {
+        "currency_code": "usd",
+        "amount": 2000,
+        "variant_id": "variant_01HXYZ",
+        "rules": { "offer_id": "offer_01HXYZ" }
+      }
+    ],
+    "delete": ["price_01HABC"]
+  }'
+```
+
+```ts JS Client
+const { created, updated, deleted } =
+  await client.vendor.priceLists.$id.prices.batch.mutate({
+    $id: "plist_01HXYZ",
+    create: [
+      {
+        currency_code: "usd",
+        amount: 2000,
+        variant_id: "variant_01HXYZ",
+        rules: { offer_id: "offer_01HXYZ" },
+      },
+    ],
+    delete: ["price_01HABC"],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "created": [
+    {
+      "id": "price_01HXYZ",
+      "currency_code": "usd",
+      "amount": 2000,
+      "min_quantity": null,
+      "max_quantity": null,
+      "price_set": { "variant": { "id": "variant_01HXYZ" } },
+      "price_rules": [{ "attribute": "offer_id", "value": "offer_01HXYZ" }]
+    }
+  ],
+  "updated": [],
+  "deleted": {
+    "id": ["price_01HABC"],
+    "object": "price",
+    "deleted": true
+  }
+}
+```
+</ResponseExample>

@@ -1,0 +1,81 @@
+---
+title: "Remove Price List Products"
+api: "POST /vendor/price-lists/{id}/products"
+description: "Remove every price of the given products from a price list."
+---
+
+Deletes the price list's prices for all variants of the given products and returns the price list.
+
+<Note>
+  The route only removes products. `remove` must contain at least one product ID, otherwise the request returns `400`. To add prices, use [Batch Price List Prices](/rc/references/api/vendor/price-lists/batch-price-list-prices).
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The price list's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned price list. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="remove" type="string[]" required>
+  IDs of the products whose prices are removed from the price list.
+</ParamField>
+
+## Response
+
+<ResponseField name="price_list" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The price list's ID.</ResponseField>
+    <ResponseField name="title" type="string">The price list's title.</ResponseField>
+    <ResponseField name="description" type="string">The price list's description.</ResponseField>
+    <ResponseField name="type" type="string">`sale` or `override`.</ResponseField>
+    <ResponseField name="status" type="string">`active` or `draft`.</ResponseField>
+    <ResponseField name="starts_at" type="string">Date the price list starts applying, or `null`.</ResponseField>
+    <ResponseField name="ends_at" type="string">Date the price list stops applying, or `null`.</ResponseField>
+    <ResponseField name="rules" type="object">Price list rules as attribute-to-values pairs, e.g. `{"customer.groups.id": ["cusgroup_01..."]}`.</ResponseField>
+    <ResponseField name="prices" type="object[]">Prices with `id`, `currency_code`, `amount`, `min_quantity`, `max_quantity`, `variant_id`, and `rules` as attribute-to-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/price-lists/plist_01HXYZ/products' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "remove": ["prod_01HXYZ"] }'
+```
+
+```ts JS Client
+const { price_list } = await client.vendor.priceLists.$id.products.mutate({
+  $id: "plist_01HXYZ",
+  remove: ["prod_01HXYZ"],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "price_list": {
+    "id": "plist_01HXYZ",
+    "title": "Summer Sale",
+    "description": "Seasonal discount",
+    "type": "sale",
+    "status": "draft",
+    "rules": {},
+    "prices": []
+  }
+}
+```
+</ResponseExample>

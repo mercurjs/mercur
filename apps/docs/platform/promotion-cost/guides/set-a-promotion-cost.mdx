@@ -1,0 +1,96 @@
+---
+title: "Set who covers a promotion"
+sidebarTitle: "Set a promotion cost"
+description: "Create or update a promotion's cost record with upsertPromotionCostsWorkflow."
+---
+
+Run `upsertPromotionCostsWorkflow` to set a promotion’s cost bearer from your own code, for example when a script creates campaign promotions or a custom route lets operators change the split.
+
+## Before you begin
+
+Check what the workflow leaves to you before you build on it:
+
+- **No promotion check**: the workflow doesn’t verify that `promotion_id` exists
+- **No value check**: it stores `shared_marketplace_percentage` as passed, for any `cost_bearer`
+- **Keyed by promotion**: a second run for the same promotion updates its record
+
+<Steps>
+  <Step title="Set the cost for one promotion">
+    Run the workflow with the promotion id and the cost bearer:
+
+    ```ts title="src/api/admin/promotion-coverage/[id]/route.ts" {14-22}
+    import type {
+      AuthenticatedMedusaRequest,
+      MedusaResponse,
+    } from "@medusajs/framework/http"
+    import type { PromotionCostBearer } from "@mercurjs/types"
+    import { upsertPromotionCostsWorkflow } from "@mercurjs/core/workflows"
+
+    type Body = { cost_bearer: PromotionCostBearer; percentage?: number }
+
+    export async function POST(
+      req: AuthenticatedMedusaRequest<Body>,
+      res: MedusaResponse
+    ) {
+      const { cost_bearer, percentage } = req.body
+      const { result } = await upsertPromotionCostsWorkflow(req.scope).run({
+        input: {
+          promotion_id: req.params.id,
+          cost_bearer,
+          shared_marketplace_percentage:
+            cost_bearer === "shared" ? percentage ?? null : null,
+        },
+      })
+
+      res.json({ promotion_cost: result[0] })
+    }
+    ```
+
+    The workflow returns an array of records, even for a single input. Passing `null` for the percentage clears a value left over from an earlier `shared` setting.
+  </Step>
+  <Step title="Set the cost for many promotions">
+    Pass an array to write several promotions in one run:
+
+    ```ts
+    import { upsertPromotionCostsWorkflow } from "@mercurjs/core/workflows"
+
+    const { result: costs } = await upsertPromotionCostsWorkflow(container).run({
+      input: [
+        { promotion_id: "promo_01JD8Q1234567", cost_bearer: "marketplace" },
+        {
+          promotion_id: "promo_01JD8Q1234568",
+          cost_bearer: "shared",
+          shared_marketplace_percentage: 40,
+        },
+      ],
+    })
+    ```
+
+    The result lists the created records first, then the updated ones, so don’t rely on input order. Match on `promotion_id`.
+  </Step>
+</Steps>
+
+## Validate the input yourself
+
+The built-in Admin route accepts a percentage from 0 to 100 and stores it only for `shared`. Apply the same rules in your own route:
+
+```ts
+import { MedusaError } from "@medusajs/framework/utils"
+
+if (cost_bearer === "shared") {
+  if (typeof percentage !== "number" || percentage < 0 || percentage > 100) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "A shared cost needs a percentage from 0 to 100"
+    )
+  }
+}
+```
+
+Put this block before the workflow call. The column is an integer, so pass a whole number.
+
+## Next steps
+
+- [Read the cost back from a promotion](/platform/promotion-cost/guides/read-promotion-costs)
+- [Learn what each cost bearer means](/platform/promotion-cost/concepts/cost-bearer)
+- [Check the workflow’s input and compensation](/platform/promotion-cost/reference/workflows)

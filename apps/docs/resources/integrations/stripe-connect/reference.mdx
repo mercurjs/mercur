@@ -1,7 +1,7 @@
 ---
 title: "Stripe Connect reference"
 sidebarTitle: "Reference"
-description: "Scheduled jobs, subscribers, webhook events, admin and vendor routes, events, statuses and reasons, notification signatures and the tables the Stripe connector plugin adds."
+description: "Scheduled jobs, subscribers, webhook events, admin and vendor routes, workflows, events, statuses and reasons, notification signatures and the tables the Stripe connector plugin adds."
 ---
 
 ## Scheduled jobs
@@ -20,16 +20,22 @@ All times are UTC. Every job writes a [job run](/resources/integrations/stripe-c
 
 The jobs are staggered by a minute so captures land before the payout run that pays them.
 
+A job that is turned off still starts on its schedule and writes a job run. The run does nothing and records why, for example `skipped: "transfers disabled"`. `payout-alert-failed-operations` always counts what is failed, and sends no email without `alerting.technicalEmail`.
+
+Each job holds a lock named `payout:<job>` for the length of its run, for 15 minutes at most. A run that finds the lock taken is skipped and writes no job run. Scheduled runs, **Run now** and the subscribers that record their work under a job all take the same lock.
+
+The plugin's options are listed in [Configuration](/resources/integrations/stripe-connect/configuration#plugin).
+
 ## Subscribers
 
 | Event | Runs |
 | --- | --- |
 | `order_group.created` | Opens the order group's capture |
 | `order.fulfillment_created`, `order.canceled` | Refreshes the capture, then the order's payout pass, recorded as a `payout-process-transfers` run |
-| `payment.captured` | The payout pass for the captured orders |
+| `payment.captured` | Refreshes the capture of the payment's order group, then the payout pass for the payment's order, recorded as a `payout-process-transfers` run |
 | `refundPaymentWorkflow` hook `paymentRefunded` | The reversal pass for the order, recorded as a `payout-process-reversals` run |
 | `payout_account.updated` | Queues the seller's orders that were waiting for an active account |
-| `payout.webhook_received` | Applies Stripe bank `payout.*` events to settlements |
+| `payout.webhook_received` | Verifies the event with the plugin's `webhookSecret`, records the time as the last webhook, and applies Stripe bank `payout.*` events to settlements. Does nothing without the plugin's `apiKey` and `webhookSecret` |
 | `payout.failed`, `payout.reversal_failed`, `stripe_connector.settlement_payout_failed` | Posts the failure to `notifications.url`, once per failure, when it is set |
 
 ## Webhook events
@@ -67,20 +73,34 @@ All routes need an authenticated admin user. `GET` routes need `payouts:view`, t
 | --- | --- | --- |
 | `GET` | `/admin/stripe/status` | Whether the plugin is configured, its options without secrets, the jobs, failing counts and the last webhook time |
 | `GET` | `/admin/stripe/jobs` | Every job with its schedule, checkpoint, last run, next run and failing items |
-| `GET` | `/admin/stripe/jobs/:job/runs` | A job's run history |
-| `POST` | `/admin/stripe/jobs/:job/run` | Runs a job now |
-| `GET` | `/admin/stripe/captures` | Lists captures. Filter by `status` and `expires_at` |
+| `GET` | `/admin/stripe/jobs/:job/runs` | A job's run history, newest first. `offset` and `limit`, 20 by default and 200 at most |
+| `POST` | `/admin/stripe/jobs/:job/run` | Runs a job now and returns its run. Optional body: `seller_id`, `order_id`, `order_group_id`. Answers `409` when the job is already running |
+| `GET` | `/admin/stripe/captures` | Lists captures, soonest expiry first. Filter by `order_group_id`, `status`, `expires_at` and `created_at` |
 | `GET` | `/admin/stripe/captures/:order_group_id` | One order group's capture |
 | `POST` | `/admin/stripe/captures/:order_group_id/capture` | Captures it now |
 | `POST` | `/admin/stripe/captures/:order_group_id/cancel` | Cancels the authorization |
-| `GET` | `/admin/stripe/settlements` | Lists settlements. Filter by `status`, `payout_status` and `period_end` |
+| `GET` | `/admin/stripe/settlements` | Lists settlements, latest period first. Filter by `id`, `account_id`, `currency_code`, `status`, `payout_status`, `period_start` and `period_end` |
 | `GET` | `/admin/stripe/settlements/:id` | One settlement with its lines |
 | `POST` | `/admin/stripe/settlements/:id/retry` | Retries the settlement's bank payout |
-| `GET` | `/admin/stripe/adjustments` | Lists adjustments. Filter by `type` and `status` |
-| `POST` | `/admin/stripe/adjustments` | Creates an adjustment: `seller_id`, `type`, `amount`, `currency_code`, optional `reason` |
+| `GET` | `/admin/stripe/adjustments` | Lists adjustments. Filter by `account_id`, `type` and `status` |
+| `POST` | `/admin/stripe/adjustments` | Creates an adjustment: `seller_id` or `account_id`, `type`, a positive `amount`, a three-letter `currency_code`, optional `reason` |
 | `POST` | `/admin/stripe/accounts/:id/ignore` | Ignores a store's payouts, or stops ignoring them: `{ "ignored": true }` |
-| `GET` | `/admin/stripe/notifications` | The notification delivery log |
+| `GET` | `/admin/stripe/notifications` | The notification delivery log, newest first. `offset` and `limit`, 20 by default and 200 at most |
 | `POST` | `/admin/stripe/notifications/test` | Sends a test notification |
+
+The list routes for captures, settlements and adjustments return 20 rows by default. An unknown `:job` answers `404`.
+
+The body of `POST /admin/stripe/jobs/:job/run` narrows the run. Each job reads one field and ignores the others:
+
+| Job | Field | Effect |
+| --- | --- | --- |
+| `payout-sync-onboarding` | `seller_id` | Prepares that seller's account, whatever the checkpoint |
+| `payout-validate-captures` | `order_group_id` | Refreshes and settles that order group's capture only |
+| `payout-process-transfers` | `order_id` | Decides that order's payout only |
+| `payout-process-reversals` | `order_id` | Reverses that order's refunds only |
+| `payout-process-settlements` | `seller_id` | Retries and builds that seller's settlements only. Pending adjustments of every seller are still sent |
+
+A run narrowed this way leaves the job's checkpoints where they are.
 
 Payout accounts, payouts and their retries use core's routes under `/admin/payout-accounts` and `/admin/payouts`. See the [Payout module](/platform/payout/overview).
 
@@ -90,17 +110,124 @@ Scoped to the authenticated seller, with `payouts:view`.
 
 | Method | Path | Does |
 | --- | --- | --- |
-| `GET` | `/vendor/stripe/settlements` | The seller's settlements |
+| `GET` | `/vendor/stripe/settlements` | The seller's settlements, latest period first. Same filters as the admin list |
 | `GET` | `/vendor/stripe/settlements/:id` | One of the seller's settlements with its lines |
 
 The seller's payout account and onboarding use core's `/vendor/payout-accounts` routes.
+
+## Workflows
+
+Every job, subscriber and route above runs a workflow. The package has no `workflows` entry point, so import each workflow from its own file:
+
+```ts
+import { processPayoutsWorkflow } from "@mercurjs/stripe-connector-plugin/workflows/payouts/workflows/process-payouts"
+import { jobWorkflow } from "@mercurjs/stripe-connector-plugin/workflows/jobs"
+
+const { result: stats } = await processPayoutsWorkflow(container).run({
+  input: { order_ids: ["order_01..."] },
+})
+```
+
+The path is `workflows/<area>/workflows/<file>`. A table that covers one area gives the file. The others give the path below `workflows/`.
+
+### Captures
+
+Area `captures`.
+
+| Workflow | File | Input | Does | Run by |
+| --- | --- | --- | --- | --- |
+| `syncCapturesWorkflow` | `sync-captures` | `{ order_group_ids?: string[] }` | Writes the capture of each given order group. Without ids, refreshes every open capture and opens one for every authorized cart payment. Returns the captures it created or updated | The `order_group.created` subscriber, and the capture and payout workflows below |
+| `processCapturesWorkflow` | `process-captures` | `{ order_group_id?: string }` | Runs `syncCapturesWorkflow`, then returns the captures that are due as `settle: { order_group_id, capture_id, action }[]` with `stats: { synced, pending, expired }`. `ready` gives `capture` and `cancelable` gives `cancel`. A `failed` capture gives `capture` when something is left to capture, and `cancel` otherwise | `payout-validate-captures` |
+| `settleStripeCaptureWorkflow` | `settle-stripe-capture` | `{ order_group_id: string, action: "capture" \| "cancel" }` | Captures the capturable amount, or cancels the payment, and sets the capture to `captured` or `canceled`. When less than the authorized amount is captured, it captures that amount on the PaymentIntent first. Throws when the capture isn't `pending`, `ready`, `cancelable` or `failed`, or when nothing is left to capture | `payout-validate-captures`, once per due capture |
+| `settleOrderGroupPaymentWorkflow` | `settle-order-group-payment` | `{ order_group_id: string, action: "capture" \| "cancel" }` | Runs `syncCapturesWorkflow` for the order group, then `settleStripeCaptureWorkflow` | `POST /admin/stripe/captures/:order_group_id/capture` and `/cancel` |
+| `failStripeCaptureWorkflow` | `fail-stripe-capture` | `{ id: string, status_reason: string }` | Sets the capture to `failed` with the reason, cut to 1,024 characters | `payout-validate-captures`, when settling a capture fails |
+
+### Payouts
+
+Area `payouts`.
+
+| Workflow | File | Input | Does | Run by |
+| --- | --- | --- | --- | --- |
+| `processPayoutsWorkflow` | `process-payouts` | `{ order_ids?: string[] }` | Selects the orders to pay and passes them to core's `createOrderPayoutsWorkflow` with `transfers.requiredFulfillmentStatus`. With `order_ids`, it decides those orders. Without, it takes up to 100 failed or held payouts, up to 100 orders created since the checkpoint, and up to 100 orders of one seller whose account just became active. Orders of ignored stores are left out. Returns the run's counts. Does nothing with `transfers.enabled: false` | `payout-process-transfers`, and the two workflows below |
+| `processOrderChangedPayoutsWorkflow` | `process-order-changed-payouts` | `{ order_id: string }` | Runs `syncCapturesWorkflow` for the order's group, then `processPayoutsWorkflow` for the order | The `order.fulfillment_created` and `order.canceled` subscriber |
+| `processPaymentCapturedPayoutsWorkflow` | `process-payment-captured-payouts` | `{ payment_id: string }` | Runs `syncCapturesWorkflow` for the capture on the payment's collection, then `processPayoutsWorkflow` for the order of that collection, when it has one | The `payment.captured` subscriber |
+| `queueAwaitingAccountPayoutsWorkflow` | `queue-awaiting-account-payouts` | `{ id: string }`, a payout account | When the account is `active`, queues its seller for the next payout run, which pays the seller's orders that have no payout yet. Returns the seller id, or `null` | The `payout_account.updated` subscriber |
+
+### Reversals
+
+Area `reversals`.
+
+| Workflow | File | Input | Does | Run by |
+| --- | --- | --- | --- | --- |
+| `processReversalsWorkflow` | `process-reversals` | `{ order_ids?: string[] }` | Selects orders and passes them to core's `createPayoutReversalsWorkflow`. With `order_ids`, it takes those orders. Without, it takes the orders of up to 100 refunds created since the checkpoint and of up to 100 failed or held reversals. Returns the run's counts. Does nothing with `reversals.enabled: false` | `payout-process-reversals`, and the `paymentRefunded` hook with the refunded order |
+
+### Settlements and adjustments
+
+Areas `settlements` and `adjustments`.
+
+| Workflow | File | Input | Does | Run by |
+| --- | --- | --- | --- | --- |
+| `processSettlementsWorkflow` | `settlements/workflows/process-settlements` | `{ seller_id?: string, now?: Date }` | Sends pending, failed and held adjustments whose account can receive payouts. In `plugin` mode, retries the bank payouts that failed, were held or got no answer. Then builds one settlement per account and currency from the paid payouts, reversals and adjustments no settlement holds yet. In `plugin` mode it sends each new settlement's bank payout. Emits `stripe_connector.settlement_created` and `stripe_connector.settlement_payout_failed`. Does nothing with `settlements.enabled: false` | `payout-process-settlements` |
+| `retrySettlementPayoutWorkflow` | `settlements/workflows/retry-settlement-payout` | `{ id: string }` | Sends the settlement's bank payout again. The bank payout must be `pending`, `failed` or `on_hold`, or `processing` without a Stripe payout id, and the account must have payouts enabled. Emits `stripe_connector.settlement_payout_failed` when it fails or is held again | `POST /admin/stripe/settlements/:id/retry` |
+| `createAdjustmentsWorkflow` | `adjustments/workflows/create-adjustments` | `{ account_id?: string, seller_id?: string, type, amount: number, currency_code: string, reason?: string, created_by?: string }` | Creates a `pending` adjustment on the payout account, or on the seller's payout account when only `seller_id` is given. `type` is `subscription`, `extra_invoice` or `extra_credit`. Throws when the seller has no payout account. Returns the created adjustments | `POST /admin/stripe/adjustments` |
+
+### Accounts and onboarding
+
+Areas `accounts` and `onboarding`.
+
+| Workflow | File | Input | Does | Run by |
+| --- | --- | --- | --- | --- |
+| `ignorePayoutAccountWorkflow` | `accounts/workflows/ignore-payout-account` | `{ id: string, ignored: boolean }` | Sets `payout_ignored` to `"true"` or `"false"` on the metadata of the account's seller. The payout account isn't changed. Throws when the account has no seller | `POST /admin/stripe/accounts/:id/ignore` |
+| `selectOnboardingSellersWorkflow` | `onboarding/workflows/select-onboarding-sellers` | `{ seller_ids?: string[] }` | Returns `{ seller_ids, checkpoint }`: the given sellers, or up to 100 sellers updated since the checkpoint, oldest first. Only `open` and `pending_approval` sellers are returned | `payout-sync-onboarding`, which then runs core's `createOrRefreshSellerPayoutAccountWorkflow` for each seller |
+
+### Alerts and notifications
+
+Areas `alerts`, `kyc` and `notifications`.
+
+| Workflow | File | Input | Does | Run by |
+| --- | --- | --- | --- | --- |
+| `alertFailedOperationsWorkflow` | `alerts/workflows/alert-failed-operations` | None | Reads every failed capture, payout, reversal, settlement bank payout and adjustment, and emails them to `alerting.technicalEmail` when there is at least one. Returns the count of each, `total` and `sent` | `payout-alert-failed-operations` |
+| `notifyKycAttentionWorkflow` | `kyc/workflows/notify-kyc-attention` | `{ account_ids: string[] }` | Emails the given payout accounts whose KYC status isn't `approved` to `alerting.technicalEmail`. Returns `{ attention, sent }` | `payout-monitor-kyc`, after it runs core's `syncPayoutAccountWorkflow` for every account with a Stripe account |
+| `notifyOperatorWorkflow` | `notifications/workflows/notify-operator` | `{ type: string, payload: object }` | Posts `{ type, payload }` to `notifications.url` and logs the delivery. When every attempt fails, emails the technical contact, as `notifications.mailOnEndpointDown` and the cooldown allow. Returns the logged notification, or `null` when no URL is set | `POST /admin/stripe/notifications/test`, and `notifyOperationFailedWorkflow` |
+| `notifyOperationFailedWorkflow` | `notifications/workflows/notify-operation-failed` | `{ operation: "payout" \| "payout_reversal" \| "settlement", id: string }` | Builds the [notification](#notification-types) for the record and runs `notifyOperatorWorkflow`, once per failure. Sends nothing when the record is no longer failed | The `payout.failed`, `payout.reversal_failed` and `stripe_connector.settlement_payout_failed` subscriber |
+
+### Webhooks and checkpoints
+
+Areas `webhooks` and `common`.
+
+| Workflow | File | Input | Does | Run by |
+| --- | --- | --- | --- | --- |
+| `processStripeBankPayoutWebhookWorkflow` | `webhooks/workflows/process-stripe-bank-payout-webhook` | `{ type: string, received_at: string, payout?: { id, status, failure_code, failure_message } }` | Stores `received_at` as the last webhook time. For `payout.paid`, `payout.failed`, `payout.canceled` and `payout.updated`, updates the settlement with that Stripe payout id, and emits `stripe_connector.settlement_payout_failed` when its bank payout is now `failed`. Returns the settlement, or `null` | The `payout.webhook_received` subscriber |
+| `setStripeCheckpointsWorkflow` | `common/workflows/set-checkpoints` | `{ checkpoints: { key: string, value: string \| null }[] }` | Writes the given [checkpoints](#checkpoints) | `payout-sync-onboarding`, after its sellers are processed |
+
+### Job runner
+
+`jobWorkflow(job, container, scope?)` from `workflows/jobs` returns the function a job runs. The function resolves to the run's stats.
+
+| Argument | Description |
+| --- | --- |
+| `job` | One of the seven [job names](#scheduled-jobs) |
+| `container` | The Medusa container |
+| `scope` | Optional `{ seller_id?, order_id?, order_group_id? }`, with the same effect as the body of `POST /admin/stripe/jobs/:job/run` |
+
+| Job | Runs |
+| --- | --- |
+| `payout-sync-onboarding` | `selectOnboardingSellersWorkflow`, core's `createOrRefreshSellerPayoutAccountWorkflow` per seller, then `setStripeCheckpointsWorkflow` |
+| `payout-validate-captures` | `processCapturesWorkflow`, then `settleStripeCaptureWorkflow` per due capture, and `failStripeCaptureWorkflow` for each one that fails |
+| `payout-process-transfers` | `processPayoutsWorkflow` |
+| `payout-process-reversals` | `processReversalsWorkflow` |
+| `payout-process-settlements` | `processSettlementsWorkflow` |
+| `payout-alert-failed-operations` | `alertFailedOperationsWorkflow` |
+| `payout-monitor-kyc` | Core's `syncPayoutAccountWorkflow` per account, then `notifyKycAttentionWorkflow` |
+
+The scheduled jobs, **Run now** and the `paymentRefunded` hook pass that function to `runJob(container, job, trigger, run)` from `@mercurjs/stripe-connector-plugin/utils/run-job`. `runJob` takes the job's lock, writes the job run with the stats or the error, and returns it, or `null` when the job is already running.
 
 ## Events
 
 | Event | Emitted by | Data |
 | --- | --- | --- |
 | `stripe_connector.settlement_created` | The settlement job, once per settlement | `{ id, account_id, seller_id, currency_code, amount }` |
-| `stripe_connector.settlement_payout_failed` | The settlement job, a bank payout retry, or a `payout.failed` / `payout.canceled` webhook, once per failed bank payout | `{ id }` |
+| `stripe_connector.settlement_payout_failed` | The settlement job or a bank payout retry, once per bank payout that failed or was held, and a `payout.failed` or `payout.canceled` webhook | `{ id }` |
 
 Core's payout module emits `payout_account.updated`, `payout.failed`, `payout.reversal_failed` and `payout.webhook_received`.
 
@@ -149,6 +276,20 @@ Each held, failed or aborted record carries a stable `status_reason`:
 
 Every request body is `{ "type": "...", "payload": { ... } }`.
 
+`settlement.payout_failed` is sent when the bank payout is `failed`, or held with `insufficient_available_balance`. A bank payout held because the account can't receive payouts yet sends nothing.
+
+## Alert emails
+
+Alert emails are created on Medusa's notification module with the `email` channel, `alerting.technicalEmail` as the recipient and `alerting.from` as the sender. Each carries a subject and a plain-text body, and a template name with data for providers that render their own:
+
+| Template | Sent by | Data |
+| --- | --- | --- |
+| `payout-operations-failed` | `payout-alert-failed-operations` | `captures`, `payouts`, `reversals`, `settlements`, `adjustments` |
+| `payout-kyc-required` | `payout-monitor-kyc` | `accounts`: `{ account_id, kyc_status, disabled_reason }[]` |
+| `payout-notification-endpoint-down` | A notification that failed every attempt | `url`, the endpoint's origin, and `error` |
+
+A project without an email provider still runs the jobs. The failed send is logged as a warning.
+
 ## Notification signatures
 
 With `notifications.secret` set, every notification carries:
@@ -181,6 +322,48 @@ The plugin's `stripe_connector` module adds:
 | `connector_job_run` | Every job run with its trigger, status and counts |
 | `connector_checkpoint` | Each job's checkpoint and the last webhook time |
 | `connector_notification` | Every notification delivery with its attempts and response |
+
+### Columns
+
+Every table also has `id`, `created_at`, `updated_at` and `deleted_at`.
+
+| Table | Id prefix | Columns |
+| --- | --- | --- |
+| `stripe_capture` | `scap` | `order_group_id` (unique), `payment_collection_id`, `payment_id`, `currency_code`, `authorized_amount`, `capturable_amount`, `orders_total`, `orders_decided`, `status`, `status_reason`, `authorized_at`, `expires_at` |
+| `stripe_settlement` | `stl` | `display_id`, `account_id`, `currency_code`, `period_start`, `period_end`, `payouts_total`, `reversals_total`, `adjustments_total`, `amount`, `payout_amount`, `payout_currency_code`, `status`, `payout_status`, `provider_payout_id`, `status_reason`, `data`. Unique per `account_id`, `currency_code` and `period_end` |
+| `stripe_settlement_line` | `stlln` | `settlement_id`, `type`, `amount`, `payout_id`, `payout_reversal_id`, `adjustment_id`. A payout, reversal or adjustment appears on one line at most |
+| `stripe_adjustment` | `adj` | `account_id`, `type`, `amount`, `currency_code`, `reason`, `created_by`, `status`, `status_reason`, `provider_transfer_id`, `data` |
+| `connector_job_run` | `cjrun` | `job`, `trigger`, `status`, `started_at`, `finished_at`, `stats`, `error` |
+| `connector_checkpoint` | `cchk` | `key` (unique), `value` |
+| `connector_notification` | `cnotif` | `type`, `url`, `payload`, `attempts`, `response_status`, `error`, `delivered` |
+
+| Column | Values |
+| --- | --- |
+| `stripe_capture.status` | `pending`, `ready`, `cancelable`, `captured`, `canceled`, `expired`, `failed`. See [capture statuses](/resources/integrations/stripe-connect/payments-and-capture#capture-statuses) |
+| `stripe_settlement.status` | `open`, `paid_out`, `failed`, `aborted`. See [settlement statuses](/resources/integrations/stripe-connect/payouts-and-settlements#settlement-statuses) |
+| `stripe_settlement.payout_status`, `stripe_adjustment.status` | A [payout status](#payout-statuses). The settlement's is empty when there is no bank payout to send |
+| `stripe_settlement_line.type` | `payout`, `reversal`, `adjustment_credit`, `adjustment_debit` |
+| `stripe_adjustment.type` | `subscription`, `extra_invoice`, `extra_credit` |
+| `connector_job_run.trigger` | `schedule`, `manual`, `subscriber` |
+| `connector_job_run.status` | `running`, `succeeded`, `failed` |
+
+`payout_amount` and `payout_currency_code` hold the bank payout when it is sent in another amount or currency than the settlement's. Both are empty when the bank payout is `amount` in `currency_code`.
+
+`connector_notification.url` holds the endpoint's origin only.
+
+### Checkpoints
+
+| Key | Holds |
+| --- | --- |
+| `onboarding` | The `updated_at` of the last seller the onboarding job read |
+| `transfers` | The last order the payout job read |
+| `transfers_backlog` | The payout job's position in the failed and held payouts |
+| `transfers_awaiting_account:<seller_id>` | A seller whose account became active, and the payout job's position in their orders |
+| `reversals` | The last refund the reversal job read |
+| `reversals_backlog` | The reversal job's position in the failed and held reversals |
+| `last_webhook_at` | When the last verified Connect webhook arrived |
+| `notification_endpoint_down_mailed_at` | When the last endpoint-down email was sent |
+| `notified:<type>:<id>` | A failure that was already sent to the notification endpoint. A settlement's key ends with its Stripe payout id |
 
 ### Links
 

@@ -1,0 +1,89 @@
+---
+title: "List Price List Prices"
+api: "GET /vendor/price-lists/{id}/prices"
+description: "Retrieve a paginated list of the prices in a price list."
+---
+
+Returns the prices of the price list, each with its variant and price rules.
+
+<Note>A price list that does not belong to the seller returns `404`.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The price list's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  The maximum number of prices to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of prices to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="prices" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The price's ID.</ResponseField>
+    <ResponseField name="currency_code" type="string">The price's currency code.</ResponseField>
+    <ResponseField name="amount" type="number">The price amount.</ResponseField>
+    <ResponseField name="min_quantity" type="number">Minimum quantity for the price to apply, or `null`.</ResponseField>
+    <ResponseField name="max_quantity" type="number">Maximum quantity for the price to apply, or `null`.</ResponseField>
+    <ResponseField name="price_set" type="object">The price set, with the `variant` it belongs to (`id`).</ResponseField>
+    <ResponseField name="price_rules" type="object[]">The price's rules with `attribute` and `value`, including the `offer_id` rule.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching prices.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped prices.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned prices.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/price-lists/plist_01HXYZ/prices' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { prices, count } = await client.vendor.priceLists.$id.prices.query({
+  $id: "plist_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "prices": [
+    {
+      "id": "price_01HXYZ",
+      "currency_code": "usd",
+      "amount": 2000,
+      "min_quantity": null,
+      "max_quantity": null,
+      "price_set": { "variant": { "id": "variant_01HXYZ" } },
+      "price_rules": [{ "attribute": "offer_id", "value": "offer_01HXYZ" }]
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

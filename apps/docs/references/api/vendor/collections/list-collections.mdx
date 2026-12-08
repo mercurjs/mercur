@@ -1,0 +1,110 @@
+---
+title: "List Collections"
+api: "GET /vendor/collections"
+description: "Retrieve a paginated list of product collections."
+---
+
+Returns the marketplace's product collections.
+
+<Note>
+  Collections are shared across the marketplace. When `products` is requested through `fields`, each collection carries only the products linked to the current seller.
+</Note>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="10">
+  The maximum number of collections to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of collections to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against collection fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by collection ID(s).
+</ParamField>
+
+<ParamField query="title" type="string | string[]">
+  Filter by title(s).
+</ParamField>
+
+<ParamField query="handle" type="string | string[]">
+  Filter by handle(s).
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="deleted_at" type="object">
+  Filter by deletion date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="collections" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The collection's ID.</ResponseField>
+    <ResponseField name="title" type="string">The collection's title.</ResponseField>
+    <ResponseField name="handle" type="string">The collection's handle.</ResponseField>
+    <ResponseField name="media_images" type="object[]">Collection images with `id`, `url`, `type`, `is_thumbnail`, `is_banner`, and `rank`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching collections.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped collections.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned collections.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/collections?limit=10' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { collections, count } = await client.vendor.collections.query({
+  limit: 10,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "collections": [
+    {
+      "id": "pcol_01HXYZ",
+      "title": "Summer",
+      "handle": "summer",
+      "media_images": [],
+      "metadata": null,
+      "created_at": "2026-01-15T10:00:00.000Z",
+      "updated_at": "2026-01-15T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 10
+}
+```
+</ResponseExample>

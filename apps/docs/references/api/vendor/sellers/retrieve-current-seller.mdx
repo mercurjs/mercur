@@ -4,7 +4,7 @@ api: "GET /vendor/sellers/me"
 description: "Retrieve the seller the request is scoped to."
 ---
 
-Returns the seller identified by the current seller context (`x-seller-id` header or session), including address, payment details, and professional details.
+Returns the seller identified by the current seller context (`x-seller-id` header or session), including its address. Payment and professional details are not returned by this route and cannot be requested through `fields`; read them with [Retrieve Seller](/rc/references/api/vendor/sellers/retrieve-seller).
 
 ## Query parameters
 
@@ -25,17 +25,17 @@ Returns the seller identified by the current seller context (`x-seller-id` heade
     <ResponseField name="logo" type="string">Logo URL.</ResponseField>
     <ResponseField name="banner" type="string">Banner URL.</ResponseField>
     <ResponseField name="website_url" type="string">Website URL.</ResponseField>
+    <ResponseField name="external_id" type="string">The seller's ID in an external system.</ResponseField>
     <ResponseField name="currency_code" type="string">Default currency.</ResponseField>
     <ResponseField name="status" type="enum">One of `open`, `pending_approval`, `suspended`, `terminated`.</ResponseField>
     <ResponseField name="approved_at" type="string">Approval timestamp.</ResponseField>
     <ResponseField name="rejected_at" type="string">Rejection timestamp.</ResponseField>
     <ResponseField name="is_premium" type="boolean">Whether the seller has premium status.</ResponseField>
+    <ResponseField name="default_leadtime_to_ship" type="number">Default lead time to ship.</ResponseField>
     <ResponseField name="closed_from" type="string">Start of a temporary store closure.</ResponseField>
     <ResponseField name="closed_to" type="string">End of a temporary store closure.</ResponseField>
     <ResponseField name="closure_note" type="string">Closure message shown to customers.</ResponseField>
     <ResponseField name="address" type="object">The seller's address.</ResponseField>
-    <ResponseField name="payment_details" type="object">The seller's bank details.</ResponseField>
-    <ResponseField name="professional_details" type="object">The seller's business registration details.</ResponseField>
     <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
   </Expandable>
 </ResponseField>

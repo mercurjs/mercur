@@ -1,0 +1,98 @@
+---
+title: "Create, update, and delete with images"
+sidebarTitle: "Create with images"
+description: "Write a product category or collection and its images in one workflow run."
+---
+
+Use the combined workflows when one operation should write a category or collection and its images together. Each one wraps Medusa’s own category or collection workflow and the matching set workflow, so a failure in the image step rolls the record back too.
+
+<Steps>
+  <Step title="Create a category with images">
+    Run `createProductCategoryWithImagesWorkflow` with the category fields under `product_category`:
+
+    ```ts title="src/scripts/seed-categories.ts"
+    import type { ExecArgs } from "@medusajs/framework/types"
+    import { createProductCategoryWithImagesWorkflow } from "@mercurjs/core/workflows"
+
+    export default async function seedCategories({ container }: ExecArgs) {
+      const { result: categoryId } =
+        await createProductCategoryWithImagesWorkflow(container).run({
+          input: {
+            product_category: { name: "Shoes", is_active: true },
+            media: [
+              { url: "https://cdn.example.com/shoes-1.jpg", is_thumbnail: true },
+              { url: "https://cdn.example.com/shoes-2.jpg", is_banner: true },
+            ],
+            icon: "https://cdn.example.com/shoes-icon.svg",
+          },
+        })
+
+      console.log(categoryId)
+    }
+    ```
+
+    `product_category` is passed to Medusa’s `createProductCategoriesWorkflow` as is. The workflow returns the new category’s id, not the category.
+  </Step>
+  <Step title="Create a collection with images">
+    `createProductCollectionWithImagesWorkflow` takes the collection fields under `collection` and returns the new collection’s id:
+
+    ```ts
+    import { createProductCollectionWithImagesWorkflow } from "@mercurjs/core/workflows"
+
+    const { result: collectionId } =
+      await createProductCollectionWithImagesWorkflow(container).run({
+        input: {
+          collection: { title: "Summer", handle: "summer" },
+          media: [{ url: "https://cdn.example.com/summer-1.jpg", is_thumbnail: true }],
+        },
+      })
+    ```
+  </Step>
+  <Step title="Update fields and images together">
+    The update workflows take the record id, the fields to change under `update`, and the same `media` and `icon` inputs:
+
+    ```ts
+    import { updateProductCategoryWithImagesWorkflow } from "@mercurjs/core/workflows"
+
+    await updateProductCategoryWithImagesWorkflow(container).run({
+      input: {
+        id: "pcat_01JD8Q1234567",
+        update: { name: "Sneakers" },
+        icon: null,
+      },
+    })
+    ```
+
+    This renames the category and removes its icon. The gallery stays, because `media` is omitted. `updateProductCollectionWithImagesWorkflow` has the same input. Neither returns a result.
+  </Step>
+  <Step title="Delete the record and its images">
+    The delete workflows take the id, clear the images, then delete the record:
+
+    ```ts
+    import {
+      deleteProductCategoryWithImagesWorkflow,
+      deleteProductCollectionWithImagesWorkflow,
+    } from "@mercurjs/core/workflows"
+
+    await deleteProductCategoryWithImagesWorkflow(container).run({
+      input: { id: "pcat_01JD8Q1234567" },
+    })
+
+    await deleteProductCollectionWithImagesWorkflow(container).run({
+      input: { id: "pcol_01JD8Q1234567" },
+    })
+    ```
+
+    Each image’s link is dismissed and the image is soft deleted before the category or collection is removed.
+  </Step>
+</Steps>
+
+<Warning>
+  Deleting a category or collection with Medusa’s `deleteProductCategoriesWorkflow` or `deleteCollectionsWorkflow` leaves its images and their links behind. Use the Mercur delete workflows for records that have images.
+</Warning>
+
+## Next steps
+
+- [Replace images on an existing record](/platform/media/guides/set-images)
+- [Read images for a storefront](/platform/media/guides/read-images)
+- [Check each workflow’s input](/platform/media/reference/workflows)

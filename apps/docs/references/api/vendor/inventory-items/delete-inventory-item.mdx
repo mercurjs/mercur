@@ -1,0 +1,57 @@
+---
+title: "Delete Inventory Item"
+api: "DELETE /vendor/inventory-items/{id}"
+description: "Delete one of the seller's inventory items."
+---
+
+Deletes the inventory item and removes its links.
+
+<Note>
+  An inventory item with reserved quantity cannot be deleted.
+</Note>
+
+An inventory item that does not belong to the seller returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The inventory item's ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  The deleted inventory item's ID.
+</ResponseField>
+
+<ResponseField name="object" type="string">
+  Always `inventory_item`.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean">
+  Always `true`.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/vendor/inventory-items/iitem_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { id, deleted } = await client.vendor.inventoryItems.$id.delete({
+  $id: "iitem_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "iitem_01HXYZ",
+  "object": "inventory_item",
+  "deleted": true
+}
+```
+</ResponseExample>

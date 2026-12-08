@@ -5,7 +5,7 @@ description: "Operator routes under /admin/* for sellers, commissions, payouts, 
 
 The Admin API is the marketplace operator's surface.
 
-It extends Medusa's standard admin routes with the marketplace domains below. Everything else, such as regions, currencies, users, or API keys, comes from Medusa core unchanged. Authentication and shared conventions are covered in [API conventions](/rc/references/api/conventions).
+It extends Medusa's standard admin routes with the marketplace domains below. Everything else, such as currencies or API keys, comes from Medusa core unchanged. Regions and users also come from Medusa core, except for the routes listed under [Regions and users](#regions-and-users). Authentication and shared conventions are covered in [API conventions](/rc/references/api/conventions).
 
 ## Sellers
 
@@ -22,6 +22,8 @@ It extends Medusa's standard admin routes with the marketplace domains below. Ev
 | `POST` | `/admin/sellers/:id/payment-details` | Upsert payment details |
 | `POST` `DELETE` | `/admin/sellers/:id/professional-details` | Upsert / remove professional details |
 | `GET` | `/admin/sellers/:id/products` | List the seller's products |
+| `POST` | `/admin/sellers/:id/regions` | Batch add and remove the regions a seller is assigned to |
+| `GET` | `/admin/sellers/statistics` | Seller statistics |
 
 ### Members and invites
 
@@ -49,6 +51,16 @@ It extends Medusa's standard admin routes with the marketplace domains below. Ev
 | --- | --- | --- |
 | `GET` | `/admin/payouts` | List payouts across the marketplace |
 | `GET` | `/admin/payouts/:id` | Retrieve a payout |
+| `POST` | `/admin/payouts/:id/retry` | Retry a payout |
+
+### Payout accounts
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` `POST` | `/admin/payout-accounts` | List payout accounts across sellers / attach an existing provider account to a seller |
+| `GET` | `/admin/payout-accounts/:id` | Retrieve a payout account |
+| `POST` | `/admin/payout-accounts/:id/sync` | Pull the account's state from the payout provider |
+| `POST` | `/admin/payout-accounts/:id/refresh-link` | Publish a new onboarding or login link |
 
 ## Products (master catalog)
 
@@ -66,11 +78,13 @@ Products are shared catalog records. See [master products](/platform/catalog/con
 | `POST` | `/admin/products/:id/attributes/batch` | Batch add / update / remove product attributes |
 | `GET` `POST` | `/admin/products/:id/variants` | List / create variants |
 | `GET` `POST` `DELETE` | `/admin/products/:id/variants/:variant_id` | Retrieve / update / delete a variant |
+| `POST` | `/admin/products/:id/variants/:variant_id/attributes/batch` | Batch update a variant's attributes |
 
 ### Product changes
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| `GET` | `/admin/product-changes` | List product change requests |
 | `POST` | `/admin/product-changes/:id/confirm` | Confirm a change request directly |
 | `POST` | `/admin/product-changes/:id/cancel` | Cancel a change request |
 
@@ -81,6 +95,14 @@ Products are shared catalog records. See [master products](/platform/catalog/con
 | `GET` | `/admin/offers` | List offers (supports `group_by_seller`) |
 | `GET` `DELETE` | `/admin/offers/:id` | Retrieve / delete an offer |
 | `POST` | `/admin/offers/batch` | Batch create offers |
+| `GET` | `/admin/offers/statistics` | Offer statistics |
+
+### Offer conditions
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` `POST` | `/admin/offer-conditions` | List / create offer conditions |
+| `GET` `POST` `DELETE` | `/admin/offer-conditions/:id` | Retrieve / update / delete an offer condition |
 
 ## Product attributes
 
@@ -97,16 +119,36 @@ Products are shared catalog records. See [master products](/platform/catalog/con
 | --- | --- | --- |
 | `GET` `POST` | `/admin/product-categories` | List / create categories (with media + icon) |
 | `GET` `POST` `DELETE` | `/admin/product-categories/:id` | Retrieve / update / delete a category |
-| `POST` | `/admin/product-categories/:id/products` | Batch link products |
-| `POST` | `/admin/product-categories/:id/sellers` | Batch link sellers |
+| `POST` | `/admin/product-categories/:id/products` | Batch add and remove products |
+| `POST` | `/admin/product-categories/:id/sellers` | Batch link and unlink sellers |
 | `GET` `POST` | `/admin/collections` | List / create collections (with media + icon) |
 | `GET` `POST` `DELETE` | `/admin/collections/:id` | Retrieve / update / delete a collection |
+
+## Promotions
+
+Promotions are created and updated through Medusa's routes. Mercur adds the cost route and overrides the rule lookups.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/admin/promotions/:id/cost` | Set who bears the cost of a promotion |
+| `GET` | `/admin/promotions/:id/:rule_type` | List a promotion's rules of one type |
+| `GET` | `/admin/promotions/rule-attribute-options/:rule_type` | Attributes a rule of the given type can use |
+| `GET` | `/admin/promotions/rule-value-options/:rule_type/:rule_attribute_id` | Values a rule attribute can take |
+
+## Reviews
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/admin/reviews` | List reviews across all sellers |
+| `GET` `POST` `DELETE` | `/admin/reviews/:id` | Retrieve / update / delete a review |
+| `POST` | `/admin/reviews/:id/respond` | Add the seller's response to a review |
 
 ## Orders and order groups
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/admin/orders` | List all orders across sellers |
+| `GET` | `/admin/orders/:id` | Retrieve an order |
 | `GET` | `/admin/orders/:id/commission-lines` | Commission lines computed for an order |
 | `GET` | `/admin/orders/:id/order-group` | The order group an order belongs to |
 | `GET` | `/admin/order-groups` | List order groups |
@@ -121,10 +163,17 @@ Mercur extends the Medusa RMA routes so they respect seller boundaries:
 | `POST` | `/admin/order-edits/:id/items` | Add items to an order edit |
 | `POST` | `/admin/order-edits/:id/confirm` | Confirm an order edit |
 | `POST` | `/admin/claims/:id/outbound/items` | Add outbound items to a claim |
-| `POST` `DELETE` | `/admin/claims/:id/request` | Request / cancel a claim |
+| `POST` `DELETE` | `/admin/claims/:id/request` | Confirm / cancel a claim request |
 | `POST` | `/admin/exchanges/:id/outbound/items` | Add outbound items to an exchange |
-| `POST` `DELETE` | `/admin/exchanges/:id/request` | Request / cancel an exchange |
+| `POST` `DELETE` | `/admin/exchanges/:id/request` | Confirm / cancel an exchange request |
 | `POST` | `/admin/returns/:id/receive/confirm` | Confirm receipt of a return |
+
+## Regions and users
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/admin/regions/:id/sellers` | Batch add and remove the sellers assigned to a region |
+| `GET` `POST` | `/admin/users/me` | Retrieve / update the logged-in admin user |
 
 ## Next steps
 

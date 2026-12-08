@@ -1,0 +1,43 @@
+---
+title: "Media data model"
+sidebarTitle: "Data models"
+description: "Every field and index of the MediaImage model in the Media module."
+---
+
+The Media module owns one data model, `MediaImage`. It’s defined in `packages/core/src/modules/media/models/media-image.ts` and stored in the `media_image` table. Resolve the module with `MercurModules.MEDIA`.
+
+## MediaImage
+
+One image of a product category or a product collection. Table `media_image`, id prefix `medimg`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `text` | Primary key with the prefix `medimg`, such as `medimg_01JD8Q1234567` |
+| `url` | `text` | The image URL. Required |
+| `type` | `text` | `"icon"` for the icon, `null` for a gallery image. Nullable |
+| `is_thumbnail` | `boolean` | Marks the gallery image used as the thumbnail. Default `false` |
+| `is_banner` | `boolean` | Marks the gallery image used as the banner. Default `false` |
+| `rank` | `number` | Position in the gallery, stored as an `integer`. Default `0` |
+| `metadata` | `json` | Free-form data. Nullable |
+| `created_at` | `timestamptz` | Set on creation |
+| `updated_at` | `timestamptz` | Set on every change |
+| `deleted_at` | `timestamptz` | Nullable. Set by a soft delete |
+
+The model has no column for its owner. The category or collection lives in a [module link](/platform/media/reference/links).
+
+`type` is free text in the model. The workflows write only `"icon"` and `null`. The model has no constraint that limits an owner to one thumbnail, one banner, or one icon: `setCategoryImagesWorkflow` and `setCollectionImagesWorkflow` enforce those rules.
+
+<Note>
+  The model is named `MediaImage` and its table `media_image` because Medusa’s Product module already owns a model named `Image` and a table named `image`.
+</Note>
+
+### Indexes
+
+| Index | Columns | Condition |
+| --- | --- | --- |
+| `IDX_media_image_type` | `type` | `deleted_at IS NULL` |
+| `IDX_media_image_deleted_at` | `deleted_at` | `deleted_at IS NULL` |
+
+### Relations
+
+The model defines no relations of its own. Through links, a product category and a product collection each expose their images as `media_images`.

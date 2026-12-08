@@ -1,0 +1,96 @@
+---
+title: "Create Return"
+api: "POST /vendor/returns"
+description: "Begin a return for one of the seller's orders."
+---
+
+Creates a return and opens an order change on the order. Items and a shipping method are staged on the return afterwards, then the request is confirmed.
+
+<Note>
+  The order and the stock location must belong to the seller, otherwise the request fails with `not_found`. A return cannot be created for a canceled order. The seller's ID is stored as the return's `created_by`.
+</Note>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned return. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="order_id" type="string" required>
+  ID of the order to return items from.
+</ParamField>
+
+<ParamField body="location_id" type="string">
+  ID of the seller's stock location the items are returned to.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Description stored on the order change.
+</ParamField>
+
+<ParamField body="internal_note" type="string">
+  Note stored on the order change.
+</ParamField>
+
+<ParamField body="no_notification" type="boolean">
+  Whether to suppress customer notifications.
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  Custom key-value pairs.
+</ParamField>
+
+## Response
+
+<ResponseField name="order" type="object">The order the return belongs to.</ResponseField>
+
+<ResponseField name="return" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The return's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the return belongs to.</ResponseField>
+    <ResponseField name="status" type="string">The return's status.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location the items are returned to.</ResponseField>
+    <ResponseField name="items" type="object[]">The return's items, each with its `reason`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/returns' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "order_id": "order_01HXYZABCDEF",
+    "location_id": "sloc_01HXYZABCDEF"
+  }'
+```
+
+```ts JS Client
+const { order, return: orderReturn } = await client.vendor.returns.mutate({
+  order_id: "order_01HXYZABCDEF",
+  location_id: "sloc_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order": {
+    "id": "order_01HXYZABCDEF",
+    "status": "pending",
+    "currency_code": "usd"
+  },
+  "return": {
+    "id": "return_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "status": "open",
+    "location_id": "sloc_01HXYZABCDEF",
+    "items": []
+  }
+}
+```
+</ResponseExample>

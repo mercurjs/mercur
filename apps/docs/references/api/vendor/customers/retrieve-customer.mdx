@@ -1,0 +1,73 @@
+---
+title: "Retrieve Customer"
+api: "GET /vendor/customers/{id}"
+description: "Retrieve one of the seller's customers."
+---
+
+Returns the customer with their addresses and the seller's customer groups they are in.
+
+<Note>A customer that is not linked to the seller returns `404`.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The customer's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned customer. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="customer" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The customer's ID.</ResponseField>
+    <ResponseField name="email" type="string">The customer's email.</ResponseField>
+    <ResponseField name="first_name" type="string">The customer's first name.</ResponseField>
+    <ResponseField name="last_name" type="string">The customer's last name.</ResponseField>
+    <ResponseField name="company_name" type="string">The customer's company name.</ResponseField>
+    <ResponseField name="phone" type="string">The customer's phone number.</ResponseField>
+    <ResponseField name="has_account" type="boolean">Whether the customer has a registered account.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="addresses" type="object[]">The customer's addresses.</ResponseField>
+    <ResponseField name="groups" type="object[]">The customer groups the customer is in. Only the seller's own groups are included.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/customers/cus_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { customer } = await client.vendor.customers.$id.query({
+  $id: "cus_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "customer": {
+    "id": "cus_01HXYZ",
+    "email": "jane@example.com",
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "company_name": null,
+    "phone": null,
+    "has_account": true,
+    "metadata": null,
+    "addresses": [],
+    "groups": [{ "id": "cusgroup_01HXYZ", "name": "VIP" }]
+  }
+}
+```
+</ResponseExample>

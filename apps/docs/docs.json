@@ -372,6 +372,68 @@
                 ]
               }
             ]
+          },
+          {
+            "group": "Media",
+            "icon": "image",
+            "pages": [
+              "platform/media/overview",
+              {
+                "group": "Concepts",
+                "pages": [
+                  "platform/media/concepts/media-images",
+                  "platform/media/concepts/replacing-images"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "platform/media/guides/set-images",
+                  "platform/media/guides/create-with-images",
+                  "platform/media/guides/read-images"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "platform/media/reference/data-models",
+                  "platform/media/reference/links",
+                  "platform/media/reference/workflows",
+                  "platform/media/reference/service",
+                  "platform/media/reference/events"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Promotion Cost",
+            "icon": "money-bill-transfer",
+            "pages": [
+              "platform/promotion-cost/overview",
+              {
+                "group": "Concepts",
+                "pages": [
+                  "platform/promotion-cost/concepts/cost-bearer"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "platform/promotion-cost/guides/set-a-promotion-cost",
+                  "platform/promotion-cost/guides/read-promotion-costs"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "platform/promotion-cost/reference/data-models",
+                  "platform/promotion-cost/reference/links",
+                  "platform/promotion-cost/reference/workflows",
+                  "platform/promotion-cost/reference/service",
+                  "platform/promotion-cost/reference/events"
+                ]
+              }
+            ]
           }
         ]
       },
@@ -394,6 +456,7 @@
                   "resources/tutorials/custom-api-route",
                   "resources/best-practices/subscribers-and-jobs",
                   "resources/best-practices/custom-fields",
+                  "resources/customization/custom-fields",
                   "resources/best-practices/types",
                   "resources/tutorials/attributes-and-variant-axes",
                   "resources/tutorials/master-products-and-offers"
@@ -415,8 +478,11 @@
               {
                 "group": "Blocks",
                 "pages": [
+                  "learn/blocks",
+                  "blocks",
                   "resources/tutorials/add-a-block",
-                  "resources/tutorials/build-a-block"
+                  "resources/tutorials/build-a-block",
+                  "learn/registry"
                 ]
               }
             ]
@@ -512,7 +578,9 @@
                   "references/api/admin/sellers/invite-seller-member",
                   "references/api/admin/sellers/list-member-invites",
                   "references/api/admin/sellers/delete-member-invite",
-                  "references/api/admin/sellers/resend-member-invite"
+                  "references/api/admin/sellers/resend-member-invite",
+                  "references/api/admin/sellers/retrieve-seller-statistics",
+                  "references/api/admin/sellers/set-seller-regions"
                 ]
               },
               {
@@ -536,7 +604,8 @@
                 "group": "Payouts",
                 "pages": [
                   "references/api/admin/payouts/list-payouts",
-                  "references/api/admin/payouts/retrieve-payout"
+                  "references/api/admin/payouts/retrieve-payout",
+                  "references/api/admin/payouts/retry-payout"
                 ]
               },
               {
@@ -545,7 +614,8 @@
                   "references/api/admin/offers/list-offers",
                   "references/api/admin/offers/retrieve-offer",
                   "references/api/admin/offers/delete-offer",
-                  "references/api/admin/offers/batch-create-offers"
+                  "references/api/admin/offers/batch-create-offers",
+                  "references/api/admin/offers/retrieve-offer-statistics"
                 ]
               },
               {
@@ -566,14 +636,16 @@
                   "references/api/admin/products/create-product-variant",
                   "references/api/admin/products/retrieve-product-variant",
                   "references/api/admin/products/update-product-variant",
-                  "references/api/admin/products/delete-product-variant"
+                  "references/api/admin/products/delete-product-variant",
+                  "references/api/admin/products/batch-variant-attributes"
                 ]
               },
               {
                 "group": "Product Changes",
                 "pages": [
                   "references/api/admin/product-changes/confirm-product-change",
-                  "references/api/admin/product-changes/cancel-product-change"
+                  "references/api/admin/product-changes/cancel-product-change",
+                  "references/api/admin/product-changes/list-product-changes"
                 ]
               },
               {
@@ -594,7 +666,8 @@
                 "pages": [
                   "references/api/admin/orders/list-orders",
                   "references/api/admin/orders/get-order-commission-lines",
-                  "references/api/admin/orders/get-order-order-group"
+                  "references/api/admin/orders/get-order-order-group",
+                  "references/api/admin/orders/retrieve-order"
                 ]
               },
               {
@@ -602,6 +675,109 @@
                 "pages": [
                   "references/api/admin/order-groups/list-order-groups",
                   "references/api/admin/order-groups/retrieve-order-group"
+                ]
+              },
+              {
+                "group": "Claims",
+                "pages": [
+                  "references/api/admin/claims/add-claim-outbound-items",
+                  "references/api/admin/claims/confirm-claim-request",
+                  "references/api/admin/claims/cancel-claim-request"
+                ]
+              },
+              {
+                "group": "Collections",
+                "pages": [
+                  "references/api/admin/collections/list-collections",
+                  "references/api/admin/collections/retrieve-collection",
+                  "references/api/admin/collections/create-collection",
+                  "references/api/admin/collections/update-collection",
+                  "references/api/admin/collections/delete-collection"
+                ]
+              },
+              {
+                "group": "Exchanges",
+                "pages": [
+                  "references/api/admin/exchanges/add-exchange-outbound-items",
+                  "references/api/admin/exchanges/confirm-exchange-request",
+                  "references/api/admin/exchanges/cancel-exchange-request"
+                ]
+              },
+              {
+                "group": "Offer Conditions",
+                "pages": [
+                  "references/api/admin/offer-conditions/list-offer-conditions",
+                  "references/api/admin/offer-conditions/retrieve-offer-condition",
+                  "references/api/admin/offer-conditions/create-offer-condition",
+                  "references/api/admin/offer-conditions/update-offer-condition",
+                  "references/api/admin/offer-conditions/delete-offer-condition"
+                ]
+              },
+              {
+                "group": "Order Edits",
+                "pages": [
+                  "references/api/admin/order-edits/add-order-edit-items",
+                  "references/api/admin/order-edits/confirm-order-edit"
+                ]
+              },
+              {
+                "group": "Payout Accounts",
+                "pages": [
+                  "references/api/admin/payout-accounts/list-payout-accounts",
+                  "references/api/admin/payout-accounts/retrieve-payout-account",
+                  "references/api/admin/payout-accounts/link-payout-account",
+                  "references/api/admin/payout-accounts/sync-payout-account",
+                  "references/api/admin/payout-accounts/refresh-payout-account-link"
+                ]
+              },
+              {
+                "group": "Product Categories",
+                "pages": [
+                  "references/api/admin/product-categories/list-product-categories",
+                  "references/api/admin/product-categories/retrieve-product-category",
+                  "references/api/admin/product-categories/create-product-category",
+                  "references/api/admin/product-categories/update-product-category",
+                  "references/api/admin/product-categories/batch-category-products",
+                  "references/api/admin/product-categories/batch-category-sellers",
+                  "references/api/admin/product-categories/delete-product-category"
+                ]
+              },
+              {
+                "group": "Promotions",
+                "pages": [
+                  "references/api/admin/promotions/list-promotion-rules",
+                  "references/api/admin/promotions/list-rule-attribute-options",
+                  "references/api/admin/promotions/list-rule-value-options",
+                  "references/api/admin/promotions/upsert-promotion-cost"
+                ]
+              },
+              {
+                "group": "Regions",
+                "pages": [
+                  "references/api/admin/regions/batch-region-sellers"
+                ]
+              },
+              {
+                "group": "Returns",
+                "pages": [
+                  "references/api/admin/returns/confirm-return-receive"
+                ]
+              },
+              {
+                "group": "Reviews",
+                "pages": [
+                  "references/api/admin/reviews/list-reviews",
+                  "references/api/admin/reviews/retrieve-review",
+                  "references/api/admin/reviews/update-review",
+                  "references/api/admin/reviews/respond-to-review",
+                  "references/api/admin/reviews/delete-review"
+                ]
+              },
+              {
+                "group": "Users",
+                "pages": [
+                  "references/api/admin/users/retrieve-current-user",
+                  "references/api/admin/users/update-current-user"
                 ]
               }
             ]
@@ -627,7 +803,10 @@
                   "references/api/vendor/sellers/update-member-role",
                   "references/api/vendor/sellers/remove-seller-member",
                   "references/api/vendor/sellers/retrieve-current-seller-member",
-                  "references/api/vendor/sellers/list-member-invites"
+                  "references/api/vendor/sellers/list-member-invites",
+                  "references/api/vendor/sellers/retrieve-seller",
+                  "references/api/vendor/sellers/update-seller",
+                  "references/api/vendor/sellers/check-handle-availability"
                 ]
               },
               {
@@ -654,7 +833,8 @@
                   "references/api/vendor/products/retrieve-product-variant",
                   "references/api/vendor/products/update-product-variant",
                   "references/api/vendor/products/delete-product-variant",
-                  "references/api/vendor/product-variants/list-variants"
+                  "references/api/vendor/product-variants/list-variants",
+                  "references/api/vendor/products/batch-variant-attributes"
                 ]
               },
               {
@@ -700,7 +880,355 @@
                   "references/api/vendor/payout-accounts/retrieve-payout-account",
                   "references/api/vendor/payout-accounts/create-payout-account",
                   "references/api/vendor/payout-accounts/retrieve-payout-account-by-id",
-                  "references/api/vendor/payout-accounts/create-onboarding"
+                  "references/api/vendor/payout-accounts/create-onboarding",
+                  "references/api/vendor/payout-accounts/retrieve-current-payout-account"
+                ]
+              },
+              {
+                "group": "Campaigns",
+                "pages": [
+                  "references/api/vendor/campaigns/list-campaigns",
+                  "references/api/vendor/campaigns/retrieve-campaign",
+                  "references/api/vendor/campaigns/create-campaign",
+                  "references/api/vendor/campaigns/update-campaign",
+                  "references/api/vendor/campaigns/manage-campaign-promotions",
+                  "references/api/vendor/campaigns/delete-campaign"
+                ]
+              },
+              {
+                "group": "Claims",
+                "pages": [
+                  "references/api/vendor/claims/list-claims",
+                  "references/api/vendor/claims/retrieve-claim",
+                  "references/api/vendor/claims/create-claim",
+                  "references/api/vendor/claims/add-claim-items",
+                  "references/api/vendor/claims/update-claim-item",
+                  "references/api/vendor/claims/remove-claim-item",
+                  "references/api/vendor/claims/add-inbound-items",
+                  "references/api/vendor/claims/update-inbound-item",
+                  "references/api/vendor/claims/remove-inbound-item",
+                  "references/api/vendor/claims/add-inbound-shipping-method",
+                  "references/api/vendor/claims/update-inbound-shipping-method",
+                  "references/api/vendor/claims/remove-inbound-shipping-method",
+                  "references/api/vendor/claims/add-outbound-items",
+                  "references/api/vendor/claims/update-outbound-item",
+                  "references/api/vendor/claims/remove-outbound-item",
+                  "references/api/vendor/claims/add-outbound-shipping-method",
+                  "references/api/vendor/claims/update-outbound-shipping-method",
+                  "references/api/vendor/claims/remove-outbound-shipping-method",
+                  "references/api/vendor/claims/confirm-claim-request",
+                  "references/api/vendor/claims/cancel-claim-request",
+                  "references/api/vendor/claims/cancel-claim"
+                ]
+              },
+              {
+                "group": "Collections",
+                "pages": [
+                  "references/api/vendor/collections/list-collections",
+                  "references/api/vendor/collections/retrieve-collection",
+                  "references/api/vendor/collections/manage-collection-products"
+                ]
+              },
+              {
+                "group": "Currencies",
+                "pages": [
+                  "references/api/vendor/currencies/list-currencies",
+                  "references/api/vendor/currencies/retrieve-currency"
+                ]
+              },
+              {
+                "group": "Customer Groups",
+                "pages": [
+                  "references/api/vendor/customer-groups/list-customer-groups",
+                  "references/api/vendor/customer-groups/retrieve-customer-group",
+                  "references/api/vendor/customer-groups/create-customer-group",
+                  "references/api/vendor/customer-groups/update-customer-group",
+                  "references/api/vendor/customer-groups/manage-customer-group-customers",
+                  "references/api/vendor/customer-groups/delete-customer-group"
+                ]
+              },
+              {
+                "group": "Customers",
+                "pages": [
+                  "references/api/vendor/customers/list-customers",
+                  "references/api/vendor/customers/retrieve-customer",
+                  "references/api/vendor/customers/manage-customer-customer-groups"
+                ]
+              },
+              {
+                "group": "Exchanges",
+                "pages": [
+                  "references/api/vendor/exchanges/list-exchanges",
+                  "references/api/vendor/exchanges/create-exchange",
+                  "references/api/vendor/exchanges/add-inbound-items",
+                  "references/api/vendor/exchanges/update-inbound-item",
+                  "references/api/vendor/exchanges/remove-inbound-item",
+                  "references/api/vendor/exchanges/add-inbound-shipping-method",
+                  "references/api/vendor/exchanges/update-inbound-shipping-method",
+                  "references/api/vendor/exchanges/remove-inbound-shipping-method",
+                  "references/api/vendor/exchanges/add-outbound-items",
+                  "references/api/vendor/exchanges/update-outbound-item",
+                  "references/api/vendor/exchanges/remove-outbound-item",
+                  "references/api/vendor/exchanges/add-outbound-shipping-method",
+                  "references/api/vendor/exchanges/update-outbound-shipping-method",
+                  "references/api/vendor/exchanges/remove-outbound-shipping-method",
+                  "references/api/vendor/exchanges/confirm-exchange-request",
+                  "references/api/vendor/exchanges/cancel-exchange-request",
+                  "references/api/vendor/exchanges/cancel-exchange"
+                ]
+              },
+              {
+                "group": "Feature Flags",
+                "pages": [
+                  "references/api/vendor/feature-flags/list-feature-flags"
+                ]
+              },
+              {
+                "group": "Fulfillment Providers",
+                "pages": [
+                  "references/api/vendor/fulfillment-providers/list-fulfillment-providers"
+                ]
+              },
+              {
+                "group": "Fulfillment Sets",
+                "pages": [
+                  "references/api/vendor/fulfillment-sets/create-service-zone",
+                  "references/api/vendor/fulfillment-sets/retrieve-service-zone",
+                  "references/api/vendor/fulfillment-sets/update-service-zone",
+                  "references/api/vendor/fulfillment-sets/delete-service-zone",
+                  "references/api/vendor/fulfillment-sets/delete-fulfillment-set"
+                ]
+              },
+              {
+                "group": "Inventory Items",
+                "pages": [
+                  "references/api/vendor/inventory-items/list-inventory-items",
+                  "references/api/vendor/inventory-items/retrieve-inventory-item",
+                  "references/api/vendor/inventory-items/create-inventory-item",
+                  "references/api/vendor/inventory-items/update-inventory-item",
+                  "references/api/vendor/inventory-items/list-location-levels",
+                  "references/api/vendor/inventory-items/create-location-level",
+                  "references/api/vendor/inventory-items/update-location-level",
+                  "references/api/vendor/inventory-items/batch-location-levels",
+                  "references/api/vendor/inventory-items/batch-inventory-item-levels",
+                  "references/api/vendor/inventory-items/delete-location-level",
+                  "references/api/vendor/inventory-items/delete-inventory-item"
+                ]
+              },
+              {
+                "group": "Offer Conditions",
+                "pages": [
+                  "references/api/vendor/offer-conditions/list-offer-conditions",
+                  "references/api/vendor/offer-conditions/retrieve-offer-condition"
+                ]
+              },
+              {
+                "group": "Order Edits",
+                "pages": [
+                  "references/api/vendor/order-edits/create-order-edit",
+                  "references/api/vendor/order-edits/add-order-edit-items",
+                  "references/api/vendor/order-edits/update-added-order-edit-item",
+                  "references/api/vendor/order-edits/remove-added-order-edit-item",
+                  "references/api/vendor/order-edits/update-order-edit-item-quantity",
+                  "references/api/vendor/order-edits/add-order-edit-shipping-method",
+                  "references/api/vendor/order-edits/update-order-edit-shipping-method",
+                  "references/api/vendor/order-edits/remove-order-edit-shipping-method",
+                  "references/api/vendor/order-edits/request-order-edit",
+                  "references/api/vendor/order-edits/confirm-order-edit",
+                  "references/api/vendor/order-edits/cancel-order-edit"
+                ]
+              },
+              {
+                "group": "Payments",
+                "pages": [
+                  "references/api/vendor/payments/list-payments",
+                  "references/api/vendor/payments/retrieve-payment",
+                  "references/api/vendor/payments/capture-payment",
+                  "references/api/vendor/payments/refund-payment",
+                  "references/api/vendor/payments/list-payment-providers"
+                ]
+              },
+              {
+                "group": "Price Lists",
+                "pages": [
+                  "references/api/vendor/price-lists/list-price-lists",
+                  "references/api/vendor/price-lists/retrieve-price-list",
+                  "references/api/vendor/price-lists/create-price-list",
+                  "references/api/vendor/price-lists/update-price-list",
+                  "references/api/vendor/price-lists/list-price-list-prices",
+                  "references/api/vendor/price-lists/batch-price-list-prices",
+                  "references/api/vendor/price-lists/remove-price-list-products",
+                  "references/api/vendor/price-lists/delete-price-list"
+                ]
+              },
+              {
+                "group": "Price Preferences",
+                "pages": [
+                  "references/api/vendor/price-preferences/list-price-preferences",
+                  "references/api/vendor/price-preferences/retrieve-price-preference"
+                ]
+              },
+              {
+                "group": "Product Categories",
+                "pages": [
+                  "references/api/vendor/product-categories/list-product-categories",
+                  "references/api/vendor/product-categories/retrieve-product-category",
+                  "references/api/vendor/product-categories/manage-category-products"
+                ]
+              },
+              {
+                "group": "Product Tags",
+                "pages": [
+                  "references/api/vendor/product-tags/list-product-tags",
+                  "references/api/vendor/product-tags/retrieve-product-tag"
+                ]
+              },
+              {
+                "group": "Product Types",
+                "pages": [
+                  "references/api/vendor/product-types/list-product-types",
+                  "references/api/vendor/product-types/retrieve-product-type"
+                ]
+              },
+              {
+                "group": "Promotions",
+                "pages": [
+                  "references/api/vendor/promotions/list-promotions",
+                  "references/api/vendor/promotions/retrieve-promotion",
+                  "references/api/vendor/promotions/create-promotion",
+                  "references/api/vendor/promotions/update-promotion",
+                  "references/api/vendor/promotions/list-promotion-rules",
+                  "references/api/vendor/promotions/batch-promotion-rules",
+                  "references/api/vendor/promotions/batch-promotion-target-rules",
+                  "references/api/vendor/promotions/batch-promotion-buy-rules",
+                  "references/api/vendor/promotions/list-rule-attribute-options",
+                  "references/api/vendor/promotions/list-rule-value-options",
+                  "references/api/vendor/promotions/delete-promotion"
+                ]
+              },
+              {
+                "group": "Refund Reasons",
+                "pages": [
+                  "references/api/vendor/refund-reasons/list-refund-reasons",
+                  "references/api/vendor/refund-reasons/retrieve-refund-reason"
+                ]
+              },
+              {
+                "group": "Regions",
+                "pages": [
+                  "references/api/vendor/regions/list-regions",
+                  "references/api/vendor/regions/retrieve-region"
+                ]
+              },
+              {
+                "group": "Reservations",
+                "pages": [
+                  "references/api/vendor/reservations/list-reservations",
+                  "references/api/vendor/reservations/retrieve-reservation",
+                  "references/api/vendor/reservations/create-reservation",
+                  "references/api/vendor/reservations/update-reservation",
+                  "references/api/vendor/reservations/delete-reservation"
+                ]
+              },
+              {
+                "group": "Return Reasons",
+                "pages": [
+                  "references/api/vendor/return-reasons/list-return-reasons",
+                  "references/api/vendor/return-reasons/retrieve-return-reason"
+                ]
+              },
+              {
+                "group": "Returns",
+                "pages": [
+                  "references/api/vendor/returns/list-returns",
+                  "references/api/vendor/returns/retrieve-return",
+                  "references/api/vendor/returns/create-return",
+                  "references/api/vendor/returns/update-return",
+                  "references/api/vendor/returns/add-return-items",
+                  "references/api/vendor/returns/update-return-item",
+                  "references/api/vendor/returns/remove-return-item",
+                  "references/api/vendor/returns/add-return-shipping-method",
+                  "references/api/vendor/returns/update-return-shipping-method",
+                  "references/api/vendor/returns/remove-return-shipping-method",
+                  "references/api/vendor/returns/confirm-return-request",
+                  "references/api/vendor/returns/cancel-return-request",
+                  "references/api/vendor/returns/cancel-return",
+                  "references/api/vendor/returns/begin-return-receive",
+                  "references/api/vendor/returns/cancel-return-receive",
+                  "references/api/vendor/returns/add-received-items",
+                  "references/api/vendor/returns/update-received-item",
+                  "references/api/vendor/returns/remove-received-item",
+                  "references/api/vendor/returns/add-dismissed-items",
+                  "references/api/vendor/returns/update-dismissed-item",
+                  "references/api/vendor/returns/remove-dismissed-item",
+                  "references/api/vendor/returns/confirm-return-receive"
+                ]
+              },
+              {
+                "group": "Reviews",
+                "pages": [
+                  "references/api/vendor/reviews/list-reviews",
+                  "references/api/vendor/reviews/retrieve-review",
+                  "references/api/vendor/reviews/respond-to-review"
+                ]
+              },
+              {
+                "group": "Sales Channels",
+                "pages": [
+                  "references/api/vendor/sales-channels/list-sales-channels",
+                  "references/api/vendor/sales-channels/retrieve-sales-channel",
+                  "references/api/vendor/sales-channels/manage-sales-channel-products"
+                ]
+              },
+              {
+                "group": "Shipping Option Types",
+                "pages": [
+                  "references/api/vendor/shipping-option-types/list-shipping-option-types",
+                  "references/api/vendor/shipping-option-types/retrieve-shipping-option-type"
+                ]
+              },
+              {
+                "group": "Shipping Options",
+                "pages": [
+                  "references/api/vendor/shipping-options/list-shipping-options",
+                  "references/api/vendor/shipping-options/retrieve-shipping-option",
+                  "references/api/vendor/shipping-options/create-shipping-option",
+                  "references/api/vendor/shipping-options/update-shipping-option",
+                  "references/api/vendor/shipping-options/batch-shipping-option-rules",
+                  "references/api/vendor/shipping-options/delete-shipping-option"
+                ]
+              },
+              {
+                "group": "Shipping Profiles",
+                "pages": [
+                  "references/api/vendor/shipping-profiles/list-shipping-profiles",
+                  "references/api/vendor/shipping-profiles/retrieve-shipping-profile"
+                ]
+              },
+              {
+                "group": "Stock Locations",
+                "pages": [
+                  "references/api/vendor/stock-locations/list-stock-locations",
+                  "references/api/vendor/stock-locations/retrieve-stock-location",
+                  "references/api/vendor/stock-locations/create-stock-location",
+                  "references/api/vendor/stock-locations/update-stock-location",
+                  "references/api/vendor/stock-locations/create-fulfillment-set",
+                  "references/api/vendor/stock-locations/update-fulfillment-providers",
+                  "references/api/vendor/stock-locations/update-sales-channels",
+                  "references/api/vendor/stock-locations/delete-stock-location"
+                ]
+              },
+              {
+                "group": "Stores",
+                "pages": [
+                  "references/api/vendor/stores/list-stores"
+                ]
+              },
+              {
+                "group": "Uploads",
+                "pages": [
+                  "references/api/vendor/uploads/upload-files",
+                  "references/api/vendor/uploads/upload-documents"
                 ]
               }
             ]
@@ -731,7 +1259,12 @@
                 "group": "Reviews",
                 "pages": [
                   "references/api/store/reviews/list-product-reviews",
-                  "references/api/store/reviews/list-seller-reviews"
+                  "references/api/store/reviews/list-seller-reviews",
+                  "references/api/store/reviews/list-reviews",
+                  "references/api/store/reviews/retrieve-review",
+                  "references/api/store/reviews/create-review",
+                  "references/api/store/reviews/update-review",
+                  "references/api/store/reviews/delete-review"
                 ]
               },
               {
@@ -761,7 +1294,22 @@
                   "references/api/store/order-groups/list-order-groups",
                   "references/api/store/order-groups/retrieve-order-group"
                 ]
+              },
+              {
+                "group": "Orders",
+                "pages": [
+                  "references/api/store/orders/list-orders",
+                  "references/api/store/orders/retrieve-order"
+                ]
               }
+            ]
+          },
+          {
+            "group": "Webhooks",
+            "pages": [
+              "references/api/hooks/payout-webhook",
+              "references/api/hooks/payment-webhook",
+              "references/api/hooks/refresh-onboarding"
             ]
           },
           {

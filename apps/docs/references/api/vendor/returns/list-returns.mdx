@@ -1,0 +1,124 @@
+---
+title: "List Returns"
+api: "GET /vendor/returns"
+description: "Retrieve a paginated list of returns on the seller's orders."
+---
+
+Returns the returns that belong to the seller's orders.
+
+<Note>
+  Filtering by an `order_id` that is not one of the seller's orders fails with `not_found`.
+</Note>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">
+  The maximum number of returns to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of returns to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by return ID(s).
+</ParamField>
+
+<ParamField query="order_id" type="string | string[]">
+  Filter by order ID(s).
+</ParamField>
+
+<ParamField query="status" type="string | string[]">
+  Filter by return status(es).
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="returns" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The return's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the return belongs to.</ResponseField>
+    <ResponseField name="exchange_id" type="string">ID of the exchange the return belongs to, if any.</ResponseField>
+    <ResponseField name="claim_id" type="string">ID of the claim the return belongs to, if any.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable return number.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location the items are returned to.</ResponseField>
+    <ResponseField name="order_version" type="number">The order version the return was created on.</ResponseField>
+    <ResponseField name="status" type="string">The return's status.</ResponseField>
+    <ResponseField name="refund_amount" type="number">The amount to refund for the return.</ResponseField>
+    <ResponseField name="no_notification" type="boolean">Whether customer notifications are suppressed.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_by" type="string">ID of the seller that created the return.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="canceled_at" type="string">Cancellation timestamp, if canceled.</ResponseField>
+    <ResponseField name="requested_at" type="string">Timestamp of the return request confirmation.</ResponseField>
+    <ResponseField name="received_at" type="string">Timestamp of the full receipt.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching returns.</ResponseField>
+
+<ResponseField name="offset" type="number">Number of skipped returns.</ResponseField>
+
+<ResponseField name="limit" type="number">Maximum number of returned returns.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/returns?order_id=order_01HXYZABCDEF' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { returns, count } = await client.vendor.returns.query({
+  order_id: "order_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "returns": [
+    {
+      "id": "return_01HXYZABCDEF",
+      "order_id": "order_01HXYZABCDEF",
+      "exchange_id": null,
+      "claim_id": null,
+      "display_id": 3,
+      "location_id": "sloc_01HXYZABCDEF",
+      "order_version": 2,
+      "status": "requested",
+      "refund_amount": null,
+      "no_notification": false,
+      "metadata": null,
+      "created_by": "sel_01HXYZABCDEF",
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:05:00.000Z",
+      "canceled_at": null,
+      "requested_at": "2026-06-04T10:05:00.000Z",
+      "received_at": null
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

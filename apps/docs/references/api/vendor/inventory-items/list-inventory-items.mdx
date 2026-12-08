@@ -1,0 +1,160 @@
+---
+title: "List Inventory Items"
+api: "GET /vendor/inventory-items"
+description: "Retrieve a paginated list of the seller's inventory items."
+---
+
+Returns the inventory items linked to the seller, each with its location levels.
+
+<Note>
+  Inventory is offer-scoped: an inventory item backs one or more of the seller's offers, not a product variant. Add `+offers.product` to `fields` to see what an item is sold as.
+</Note>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">
+  The maximum number of inventory items to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of inventory items to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults. Relations that can be added: `offers.product`, `offers.product_variant.product`, `variants.product`, `variants.options`.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against inventory item fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by inventory item ID(s).
+</ParamField>
+
+<ParamField query="sku" type="string | string[]">
+  Filter by SKU(s).
+</ParamField>
+
+<ParamField query="origin_country" type="string | string[]">
+  Filter by country of origin.
+</ParamField>
+
+<ParamField query="hs_code" type="string | string[]">
+  Filter by HS code(s).
+</ParamField>
+
+<ParamField query="mid_code" type="string | string[]">
+  Filter by MID code(s).
+</ParamField>
+
+<ParamField query="material" type="string | string[]">
+  Filter by material(s).
+</ParamField>
+
+<ParamField query="requires_shipping" type="boolean">
+  Filter by whether the item requires shipping.
+</ParamField>
+
+<ParamField query="weight" type="object">
+  Filter by weight using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="length" type="object">
+  Filter by length using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="height" type="object">
+  Filter by height using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="width" type="object">
+  Filter by width using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="location_levels" type="object">
+  Filter by the item's inventory levels.
+  <Expandable title="properties">
+    <ParamField query="location_id" type="string | string[]">Stock location ID(s) the item has a level at.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="inventory_items" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The inventory item's ID.</ResponseField>
+    <ResponseField name="sku" type="string">The item's SKU.</ResponseField>
+    <ResponseField name="title" type="string">The item's title.</ResponseField>
+    <ResponseField name="description" type="string">The item's description.</ResponseField>
+    <ResponseField name="thumbnail" type="string">URL of the item's thumbnail.</ResponseField>
+    <ResponseField name="origin_country" type="string">Country of origin.</ResponseField>
+    <ResponseField name="hs_code" type="string">Harmonized System code.</ResponseField>
+    <ResponseField name="mid_code" type="string">Manufacturer Identification code.</ResponseField>
+    <ResponseField name="material" type="string">The item's material.</ResponseField>
+    <ResponseField name="requires_shipping" type="boolean">Whether the item requires shipping.</ResponseField>
+    <ResponseField name="weight" type="number">The item's weight.</ResponseField>
+    <ResponseField name="length" type="number">The item's length.</ResponseField>
+    <ResponseField name="height" type="number">The item's height.</ResponseField>
+    <ResponseField name="width" type="number">The item's width.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="stocked_quantity" type="number">Stocked quantity summed across locations.</ResponseField>
+    <ResponseField name="reserved_quantity" type="number">Reserved quantity summed across locations.</ResponseField>
+    <ResponseField name="location_levels" type="object[]">The item's inventory levels, one per stock location.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching inventory items.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped inventory items.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned inventory items.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/inventory-items?sku=ACME-SHIRT-M' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { inventory_items, count } = await client.vendor.inventoryItems.query({
+  sku: "ACME-SHIRT-M",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "inventory_items": [
+    {
+      "id": "iitem_01HXYZ",
+      "sku": "ACME-SHIRT-M",
+      "title": "Acme Shirt M",
+      "requires_shipping": true,
+      "stocked_quantity": 100,
+      "reserved_quantity": 0,
+      "location_levels": [
+        {
+          "id": "iloc_01HXYZ",
+          "inventory_item_id": "iitem_01HXYZ",
+          "location_id": "sloc_01HXYZ",
+          "stocked_quantity": 100,
+          "reserved_quantity": 0,
+          "incoming_quantity": 0,
+          "available_quantity": 100
+        }
+      ]
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

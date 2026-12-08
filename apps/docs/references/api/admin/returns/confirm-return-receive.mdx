@@ -1,0 +1,80 @@
+---
+title: "Confirm Return Receipt"
+api: "POST /admin/returns/{id}/receive/confirm"
+description: "Confirm the items received for a return."
+---
+
+Confirms the pending receive actions of the return and returns a preview of the order. Mercur overrides the Medusa route so received stock goes back to the offers' inventory.
+
+The return becomes `received` when every item is fully received, otherwise `partially_received`. Quantities received in good condition are added back to the inventory items of the returned offers at the return's stock location. Damaged quantities are not restocked. Emits `order.return_received`.
+
+<Note>The request fails with a `not_allowed` error when the returned offers track inventory and none of their inventory items is stocked at the return's location.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The return's ID.</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated list of fields to include in the returned return, prefix with `+`/`-` to add or remove from defaults.</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order with the pending changes applied.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, including the previewed changes.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods.</ResponseField>
+    <ResponseField name="order_change" type="object">The order change being previewed, with its `actions`.</ResponseField>
+    <ResponseField name="total" type="number">The order's total with the changes applied.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="return" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The return's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order.</ResponseField>
+    <ResponseField name="exchange_id" type="string | null">ID of the exchange the return belongs to, if any.</ResponseField>
+    <ResponseField name="claim_id" type="string | null">ID of the claim the return belongs to, if any.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable return number.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location receiving the items.</ResponseField>
+    <ResponseField name="status" type="string">The return's status: `received` or `partially_received` after this call.</ResponseField>
+    <ResponseField name="refund_amount" type="number">Amount to refund.</ResponseField>
+    <ResponseField name="received_at" type="string | null">When all items were received.</ResponseField>
+    <ResponseField name="items" type="object[]">The return's items with `received_quantity`, `damaged_quantity`, and `reason`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/returns/return_01HXYZABCDEF/receive/confirm' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { order_preview, return: orderReturn } =
+  await client.admin.returns.$id.receive.confirm.mutate({
+    $id: "return_01HXYZABCDEF",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF"
+  },
+  "return": {
+    "id": "return_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "location_id": "sloc_01HXYZABCDEF",
+    "status": "received",
+    "received_at": "2026-06-04T10:00:00.000Z",
+    "items": [
+      { "id": "retitem_01HXYZABCDEF", "quantity": 1, "received_quantity": 1, "damaged_quantity": 0 }
+    ]
+  }
+}
+```
+</ResponseExample>

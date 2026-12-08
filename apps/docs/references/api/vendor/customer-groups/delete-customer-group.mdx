@@ -1,0 +1,51 @@
+---
+title: "Delete Customer Group"
+api: "DELETE /vendor/customer-groups/{id}"
+description: "Delete one of the seller's customer groups."
+---
+
+Deletes the customer group. A customer group that does not belong to the seller returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The customer group's ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  The deleted customer group's ID.
+</ResponseField>
+
+<ResponseField name="object" type="string">
+  Always `customer_group`.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean">
+  Always `true`.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/vendor/customer-groups/cusgroup_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { id, deleted } = await client.vendor.customerGroups.$id.delete({
+  $id: "cusgroup_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "cusgroup_01HXYZ",
+  "object": "customer_group",
+  "deleted": true
+}
+```
+</ResponseExample>

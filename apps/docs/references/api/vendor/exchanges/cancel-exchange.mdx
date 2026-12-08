@@ -1,0 +1,49 @@
+---
+title: "Cancel Exchange"
+api: "POST /vendor/exchanges/{id}/cancel"
+description: "Cancel a confirmed exchange."
+---
+
+Cancels a confirmed exchange. The reservations of its outbound items are deleted and its return is canceled. The seller is recorded as `canceled_by`.
+
+<Note>
+  An exchange that is already canceled cannot be canceled again, and every fulfillment of the exchange's return must be canceled first.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The exchange's ID.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="no_notification" type="boolean">
+  Whether to skip the customer notification for the canceled return.
+</ParamField>
+
+## Response
+
+The response body carries an `exchange` key that is not populated; the request returns `200` with an empty object. Read the exchange with [List Exchanges](/rc/references/api/vendor/exchanges/list-exchanges) to see its `canceled_at`.
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/exchanges/oexc_01HXYZ/cancel' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{}'
+```
+
+```ts JS Client
+await client.vendor.exchanges.$id.cancel.mutate({
+  $id: "oexc_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{}
+```
+</ResponseExample>

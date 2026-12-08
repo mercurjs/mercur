@@ -1,0 +1,72 @@
+---
+title: "Retrieve Stock Location"
+api: "GET /vendor/stock-locations/{id}"
+description: "Retrieve one of the seller's stock locations."
+---
+
+Returns the stock location with its address. A location that is not linked to the seller returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The stock location's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned stock location. Prefix with `+`/`-` to add to or remove from the defaults. Besides the defaults, the relations `sales_channels`, `fulfillment_providers`, and `fulfillment_sets` (with `service_zones`, their `geo_zones`, and `shipping_options` with `rules` and `shipping_profile`) can be requested; other relations are stripped.
+</ParamField>
+
+## Response
+
+<ResponseField name="stock_location" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The stock location's ID.</ResponseField>
+    <ResponseField name="name" type="string">The stock location's name.</ResponseField>
+    <ResponseField name="address" type="object">The address with `id`, `address_1`, `address_2`, `city`, `country_code`, `phone`, `province`, `postal_code`, and `metadata`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/stock-locations/sloc_01HXYZ?fields=+fulfillment_sets.service_zones.geo_zones.*' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { stock_location } = await client.vendor.stockLocations.$id.query({
+  $id: "sloc_01HXYZ",
+  fields: "+fulfillment_sets.service_zones.geo_zones.*",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "stock_location": {
+    "id": "sloc_01HXYZ",
+    "name": "Main Warehouse",
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "address": {
+      "id": "laddr_01HXYZ",
+      "address_1": "12 Harbor Street",
+      "address_2": null,
+      "city": "New York",
+      "country_code": "us",
+      "phone": null,
+      "province": "NY",
+      "postal_code": "10001",
+      "metadata": null
+    }
+  }
+}
+```
+</ResponseExample>

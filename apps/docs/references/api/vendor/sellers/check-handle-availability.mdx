@@ -1,0 +1,47 @@
+---
+title: "Check Handle Availability"
+api: "GET /vendor/sellers/handle-availability"
+description: "Check whether a seller handle is valid and free."
+---
+
+Reports whether a handle can be used for a seller.
+
+<Note>
+  The request needs an authenticated member but no seller, so it works during registration. The `x-seller-id` header is not required.
+</Note>
+
+## Query parameters
+
+<ParamField query="handle" type="string" required>
+  The handle to check.
+</ParamField>
+
+## Response
+
+<ResponseField name="handle" type="string">The handle that was checked.</ResponseField>
+<ResponseField name="available" type="boolean">Whether the handle can be used.</ResponseField>
+<ResponseField name="reason" type="enum">Present when `available` is `false`. `invalid` when the handle is not a valid handle, `taken` when a seller already uses it.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/sellers/handle-availability?handle=acme-store' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { available, reason } =
+  await client.vendor.sellers.handleAvailability.query({
+    handle: "acme-store",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "handle": "acme-store",
+  "available": false,
+  "reason": "taken"
+}
+```
+</ResponseExample>

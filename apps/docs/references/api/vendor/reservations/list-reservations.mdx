@@ -1,0 +1,147 @@
+---
+title: "List Reservations"
+api: "GET /vendor/reservations"
+description: "Retrieve a paginated list of reservations on the seller's inventory items."
+---
+
+Returns the reservations placed on the seller's inventory items, each with its inventory item and the offers and products that item backs.
+
+<Note>
+  A reservation belongs to a seller through its inventory item. Filtering by `inventory_item_id` or `sku` only narrows the seller's own items; items of other sellers match nothing.
+</Note>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">
+  The maximum number of reservations to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of reservations to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults. The only relation that can be added is `line_item`.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against reservation fields.
+</ParamField>
+
+<ParamField query="sku" type="string">
+  Filter by the SKU of the reserved inventory item.
+</ParamField>
+
+<ParamField query="inventory_item_id" type="string | string[]">
+  Filter by inventory item ID(s).
+</ParamField>
+
+<ParamField query="location_id" type="string | string[]">
+  Filter by stock location ID(s).
+</ParamField>
+
+<ParamField query="line_item_id" type="string | string[]">
+  Filter by order line item ID(s).
+</ParamField>
+
+<ParamField query="created_by" type="string | string[]">
+  Filter by the ID(s) of the reservation's creator.
+</ParamField>
+
+<ParamField query="description" type="string | object">
+  Filter by description, as an exact value or with operators.
+</ParamField>
+
+<ParamField query="quantity" type="object">
+  Filter by reserved quantity using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="deleted_at" type="object">
+  Filter by deletion date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="reservations" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The reservation's ID.</ResponseField>
+    <ResponseField name="inventory_item_id" type="string">ID of the reserved inventory item.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location the quantity is reserved at.</ResponseField>
+    <ResponseField name="quantity" type="number">The reserved quantity.</ResponseField>
+    <ResponseField name="line_item_id" type="string">ID of the order line item the reservation is for, `null` for a manual reservation.</ResponseField>
+    <ResponseField name="description" type="string">The reservation's description.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="inventory_item" type="object">
+      The reserved inventory item with `id`, `sku`, `title`, `description`, `thumbnail`, `requires_shipping`, `origin_country`, `hs_code`, `mid_code`, `material`, `weight`, `length`, `height`, `width`, and `metadata`.
+      <Expandable title="properties">
+        <ResponseField name="offers" type="object[]">The offers backed by the inventory item, each with `id` and its `product` (`id`, `title`).</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching reservations.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped reservations.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned reservations.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/reservations?location_id=sloc_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { reservations, count } = await client.vendor.reservations.query({
+  location_id: "sloc_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "reservations": [
+    {
+      "id": "resitem_01HXYZ",
+      "inventory_item_id": "iitem_01HXYZ",
+      "location_id": "sloc_01HXYZ",
+      "quantity": 5,
+      "line_item_id": null,
+      "description": "Held for a trade show",
+      "metadata": null,
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z",
+      "inventory_item": {
+        "id": "iitem_01HXYZ",
+        "sku": "ACME-SHIRT-M",
+        "title": "Acme Shirt M",
+        "offers": [
+          {
+            "id": "offer_01HXYZ",
+            "product": { "id": "prod_01HXYZ", "title": "Acme Shirt" }
+          }
+        ]
+      }
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

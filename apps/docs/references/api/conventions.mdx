@@ -33,7 +33,7 @@ A handful of vendor routes are public by design: seller registration (`POST /ven
 
 ### Store
 
-Store routes are public. Customer authentication (session or bearer) is **required** for `/store/order-groups` and **optional** for `/store/offers` and `/store/products`, where it enriches the pricing context when present. Public seller routes only return sellers whose status is `open` and who are not inside a scheduled closure window.
+Store routes are public. Customer authentication (session or bearer) is **required** for `/store/order-groups`, the `GET /store/orders` list, and `/store/reviews`, and **optional** for `/store/offers` and `/store/products`, where it enriches the pricing context when present. Public seller routes only return sellers whose status is `open` and who are not inside a scheduled closure window.
 
 ### With the client
 
@@ -114,13 +114,15 @@ Errors follow Medusa's format:
 }
 ```
 
-Common types: `invalid_data` (400), `unauthorized` (401), `not_allowed` (403), `not_found` (404). The typed client throws these as `ClientError`.
+Common types: `invalid_data` (400), `not_allowed` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404). The typed client throws these as `ClientError`.
 
 ## Webhooks
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/hooks/payout` | Payout provider webhook receiver. The registered provider (e.g. Stripe Connect) verifies the signature and resolves the event into a payout action. |
+| `POST` | `/hooks/payment/:provider` | Payment provider webhook receiver. Overrides Medusa's route so the event is handled by the marketplace checkout instead of the stock cart completion. |
+| `GET` | `/payout/onboarding/refresh` | Public refresh URL handed to the payout provider with every onboarding link. Takes a `token` query parameter and redirects the seller to a fresh onboarding link. |
 
 ## Next steps
 

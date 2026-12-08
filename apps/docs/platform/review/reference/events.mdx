@@ -1,14 +1,37 @@
 ---
 title: "Review events"
 sidebarTitle: "Events"
-description: "The mutation events the Review module service emits, and how to subscribe to them."
+description: "The events the review workflows and the Review module service emit, with payloads and a subscriber example."
 ---
 
-Mercur defines no review events of its own, and the review workflows don’t call `emitEventStep`. The Review module service emits Medusa’s standard mutation events instead, because every method `MedusaService` generates publishes an event when it changes a `Review` row. Subscribe to these to notify a store, refresh a search index, or recompute a cached rating.
+The review workflows emit four events of their own: `review.created`, `review.updated`, `review.responded`, and `review.deleted`. The names are exported from `@mercurjs/core/workflows` as `ReviewWorkflowEvents`. Subscribe to these to notify a store, refresh a search index, or recompute a cached rating. The Review module service also emits Medusa’s standard mutation events for every write to a `Review` row, including writes that skip the workflows.
 
-## Event list
+## Workflow events
 
-Event names follow Medusa’s `<module>.<model>.<action>` pattern, with the module and the model both named `review`:
+Each workflow ends with Medusa’s `emitEventStep`:
+
+| Event | Constant | Emitted when | Payload |
+| --- | --- | --- | --- |
+| `review.created` | `ReviewWorkflowEvents.CREATED` | `createReviewWorkflow` creates a review and links it to its target | `{ id, reference, reference_id }` |
+| `review.updated` | `ReviewWorkflowEvents.UPDATED` | `updateReviewWorkflow` changes a review, including a moderation that sets `status` | `{ id, reference, reference_id }` |
+| `review.responded` | `ReviewWorkflowEvents.RESPONDED` | `respondReviewWorkflow` writes a store’s answer to `seller_note` | `{ id, reference, reference_id }` |
+| `review.deleted` | `ReviewWorkflowEvents.DELETED` | `deleteReviewWorkflow` soft deletes a review | `{ id, reference, reference_id }` |
+
+The payload names the review and its target:
+
+- **`id`**: the review id
+- **`reference`**: `"product"` or `"seller"`
+- **`reference_id`**: the product id or the seller id
+
+`review.created` takes `reference` and `reference_id` from the workflow input. The other three read the review’s `product` or `seller` link after the write. `deleteReviewWorkflow` reads the link before it deletes, because the links of a soft deleted review stop resolving.
+
+<Note>
+  `review.updated`, `review.responded`, and `review.deleted` are not emitted when the review’s target link doesn’t resolve, such as a review written with `createReviews` and never linked. `review.updated` doesn’t say which field changed. A store answer written through `respondReviewWorkflow` emits `review.responded` only, while an answer written through `updateReviewWorkflow` emits `review.updated`.
+</Note>
+
+## Module service events
+
+Every method `MedusaService` generates publishes an event when it changes a `Review` row. These fire for the workflows above and for direct service calls. Event names follow Medusa’s `<module>.<model>.<action>` pattern, with the module and the model both named `review`:
 
 | Event | Emitted when | Payload |
 | --- | --- | --- |
@@ -19,41 +42,45 @@ Event names follow Medusa’s `<module>.<model>.<action>` pattern, with the modu
 
 The payload holds only the review id. Load the review in the subscriber when you need its fields or links.
 
-<Note>
-  `review.review.updated` doesn’t say which field changed. A moderation, a customer edit, and a store answer all emit the same event, so compare against your own state when you need to tell them apart.
-</Note>
-
 ## Subscribe to an event
 
-Create a subscriber that loads the review and its links:
+Create a subscriber that reacts to a store’s answer and loads the review with its links:
 
-```ts title="src/subscribers/review-created.ts"
+```ts title="src/subscribers/review-responded.ts"
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
-export default async function reviewCreated({
+type ReviewEventData = {
+  id: string
+  reference: "product" | "seller"
+  reference_id: string
+}
+
+export default async function reviewResponded({
   event,
   container,
-}: SubscriberArgs<{ id: string }>) {
+}: SubscriberArgs<ReviewEventData>) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [review] } = await query.graph({
     entity: "review",
-    fields: ["rating", "reference", "seller.email", "product.title"],
+    fields: ["rating", "seller_note", "customer.email"],
     filters: { id: event.data.id },
   })
 
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-  logger.info(`Review ${event.data.id} rated ${review.rating}`)
+  logger.info(
+    `${event.data.reference} ${event.data.reference_id} answered review ${review.id}`
+  )
 }
 
-export const config: SubscriberConfig = { event: "review.review.created" }
+export const config: SubscriberConfig = { event: "review.responded" }
 ```
 
-This logs each new review. Replace the log with your side effect, such as a notification to `review.seller.email` for a store review.
+This logs each answer with the reviewed product or seller. Replace the log with your side effect, such as an email to `review.customer.email`.
 
-## Emit a named event
+## Emit your own event
 
-To give a moderation step its own event, wrap `updateReviewWorkflow` in your own workflow and add Medusa’s `emitEventStep`:
+Core has no publish workflow and no `review.published` event: a moderation runs `updateReviewWorkflow` and emits `review.updated`. To give a moderation step its own event, write a workflow in your project that wraps `updateReviewWorkflow` and adds Medusa’s `emitEventStep`. The `publishReviewWorkflow` below is an example of such a workflow, not a core export:
 
 ```ts title="src/workflows/publish-review.ts"
 import {
@@ -65,7 +92,7 @@ import { updateReviewWorkflow } from "@mercurjs/core/workflows"
 
 export const publishReviewWorkflow = createWorkflow(
   "publish-review",
-  (input: { id: string }) => {
+  function (input: { id: string }) {
     const review = updateReviewWorkflow.runAsStep({
       input: { id: input.id, status: "published" },
     })
@@ -76,4 +103,4 @@ export const publishReviewWorkflow = createWorkflow(
 )
 ```
 
-`review.published` is a name you define, so subscribe to the same string.
+`review.published` is a name you define, so subscribe to the same string. The run also emits `review.updated` from the nested workflow.

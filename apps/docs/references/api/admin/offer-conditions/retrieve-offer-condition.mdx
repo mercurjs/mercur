@@ -1,0 +1,62 @@
+---
+title: "Retrieve Offer Condition"
+api: "GET /admin/offer-conditions/{id}"
+description: "Retrieve an offer condition by ID."
+---
+
+Returns the offer condition.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The condition's ID.</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+
+## Response
+
+<ResponseField name="offer_condition" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The condition's ID.</ResponseField>
+    <ResponseField name="code" type="string">The condition's code.</ResponseField>
+    <ResponseField name="label" type="string">The condition's display label.</ResponseField>
+    <ResponseField name="is_active" type="boolean">Whether the condition is active.</ResponseField>
+    <ResponseField name="rank" type="number">The condition's sort position.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string | null">Deletion timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/offer-conditions/ofcond_01HXYZ' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { offer_condition } = await client.admin.offerConditions.$id.query({
+  $id: "ofcond_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "offer_condition": {
+    "id": "ofcond_01HXYZ",
+    "code": "refurbished",
+    "label": "Refurbished",
+    "is_active": true,
+    "rank": 2,
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "deleted_at": null
+  }
+}
+```
+</ResponseExample>

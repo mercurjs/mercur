@@ -1,0 +1,87 @@
+---
+title: "Confirm Return Receive"
+api: "POST /vendor/returns/{id}/receive/confirm"
+description: "Confirm the receipt of a return."
+---
+
+Confirms the staged received and dismissed items. The return's status becomes `received` when every item is received in full, otherwise `partially_received`. Stock is added back for received items, and the order's payment collection is refreshed.
+
+<Note>
+  The return must belong to one of the seller's orders, otherwise the request fails with `not_found`.
+</Note>
+
+<Note>
+  Stock is restored on the inventory items of each returned offer, at the return's `location_id`, multiplied by the offer's required quantity. Dismissed quantities are not restocked. If the returned offers have inventory items and none of them is stocked at that location, the request fails with `not_allowed`.
+</Note>
+
+<Note>
+  The workflow emits the `order.return_received` event and exposes a `returnReceived` hook.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The return's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned return. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">The order with the pending changes of the return applied.</ResponseField>
+
+<ResponseField name="return" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The return's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the return belongs to.</ResponseField>
+    <ResponseField name="status" type="string">The return's status.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location the items are returned to.</ResponseField>
+    <ResponseField name="items" type="object[]">The return's items, each with its `reason`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/returns/return_01HXYZABCDEF/receive/confirm' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { order_preview, return: orderReturn } =
+  await client.vendor.returns.$id.receive.confirm.mutate({
+    $id: "return_01HXYZABCDEF",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF",
+    "status": "pending",
+    "items": [
+      {
+        "id": "ordli_01HXYZABCDEF",
+        "quantity": 1,
+        "actions": [
+          { "id": "ordchact_01HXYZABCDEF", "action": "RECEIVE_RETURN_ITEM" }
+        ]
+      }
+    ]
+  },
+  "return": {
+    "id": "return_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "status": "received",
+    "location_id": "sloc_01HXYZABCDEF",
+    "items": []
+  }
+}
+```
+</ResponseExample>

@@ -1,0 +1,67 @@
+---
+title: "Retrieve Collection"
+api: "GET /vendor/collections/{id}"
+description: "Retrieve a product collection by ID."
+---
+
+Returns a single product collection. Responds with `404` when the collection does not exist.
+
+<Note>
+  Collections are shared across the marketplace. When `products` is requested through `fields`, each collection carries only the products linked to the current seller.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The collection's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="collection" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The collection's ID.</ResponseField>
+    <ResponseField name="title" type="string">The collection's title.</ResponseField>
+    <ResponseField name="handle" type="string">The collection's handle.</ResponseField>
+    <ResponseField name="media_images" type="object[]">Collection images with `id`, `url`, `type`, `is_thumbnail`, `is_banner`, and `rank`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/collections/pcol_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { collection } = await client.vendor.collections.$id.query({
+  $id: "pcol_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "collection": {
+    "id": "pcol_01HXYZ",
+    "title": "Summer",
+    "handle": "summer",
+    "media_images": [],
+    "metadata": null,
+    "created_at": "2026-01-15T10:00:00.000Z",
+    "updated_at": "2026-01-15T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

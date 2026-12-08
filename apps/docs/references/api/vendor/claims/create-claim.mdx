@@ -1,0 +1,58 @@
+---
+title: "Create Claim"
+api: "POST /vendor/claims"
+description: "Start a claim on one of the seller's orders."
+---
+
+Creates a draft claim and an order change for it. Add claim items, inbound items, outbound items and shipping methods, then confirm the claim request.
+
+<Note>The response carries only the claim's ID. A claim cannot be created for a canceled order.</Note>
+
+## Body parameters
+
+<ParamField body="type" type="string" required>The claim's type: `refund` or `replace`.</ParamField>
+<ParamField body="order_id" type="string" required>ID of the order to create the claim for. The order must belong to the seller.</ParamField>
+<ParamField body="description" type="string">Description of the claim.</ParamField>
+<ParamField body="internal_note" type="string">An internal note.</ParamField>
+<ParamField body="reason_id" type="string">ID of the return reason.</ParamField>
+<ParamField body="metadata" type="object">Custom key-value pairs.</ParamField>
+
+## Response
+
+<ResponseField name="claim" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The created claim's ID.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/claims' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "type": "replace",
+    "order_id": "order_01HXYZABCDEF",
+    "description": "Wrong size delivered"
+  }'
+```
+
+```ts JS Client
+const { claim } = await client.vendor.claims.mutate({
+  type: "replace",
+  order_id: "order_01HXYZABCDEF",
+  description: "Wrong size delivered",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "claim": {
+    "id": "claim_01HXYZABCDEF"
+  }
+}
+```
+</ResponseExample>

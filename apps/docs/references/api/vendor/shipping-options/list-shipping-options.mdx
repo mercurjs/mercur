@@ -1,0 +1,135 @@
+---
+title: "List Shipping Options"
+api: "GET /vendor/shipping-options"
+description: "Retrieve a paginated list of the seller's shipping options."
+---
+
+Returns the shipping options linked to the seller, with type, prices, rules, service zone, shipping profile, and provider.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">
+  The maximum number of shipping options to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of shipping options to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults. Besides the defaults, `service_zone.fulfillment_set` and its `location` can be requested; other relations are stripped.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against shipping option fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by shipping option ID(s).
+</ParamField>
+
+<ParamField query="service_zone_id" type="string | string[]">
+  Filter by service zone ID(s).
+</ParamField>
+
+<ParamField query="shipping_profile_id" type="string | string[]">
+  Filter by shipping profile ID(s).
+</ParamField>
+
+<ParamField query="provider_id" type="string | string[]">
+  Filter by fulfillment provider ID(s).
+</ParamField>
+
+<ParamField query="stock_location_id" type="string | string[]">
+  Filter by stock location ID(s). Matches options whose service zone belongs to a fulfillment set of the location.
+</ParamField>
+
+<ParamField query="shipping_option_type_id" type="string | string[]">
+  Filter by shipping option type ID(s).
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="shipping_options" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The shipping option's ID.</ResponseField>
+    <ResponseField name="name" type="string">The shipping option's name.</ResponseField>
+    <ResponseField name="price_type" type="string">`flat` or `calculated`.</ResponseField>
+    <ResponseField name="provider_id" type="string">ID of the fulfillment provider.</ResponseField>
+    <ResponseField name="data" type="object">Data passed to the fulfillment provider.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="type" type="object">The shipping option type.</ResponseField>
+    <ResponseField name="prices" type="object[]">The prices, each with its `price_rules`.</ResponseField>
+    <ResponseField name="rules" type="object[]">The shipping option rules.</ResponseField>
+    <ResponseField name="service_zone" type="object">The service zone the option belongs to.</ResponseField>
+    <ResponseField name="shipping_profile" type="object">The shipping profile.</ResponseField>
+    <ResponseField name="provider" type="object">The fulfillment provider.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching shipping options.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped shipping options.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned shipping options.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/shipping-options?stock_location_id=sloc_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { shipping_options, count } = await client.vendor.shippingOptions.query({
+  stock_location_id: "sloc_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "shipping_options": [
+    {
+      "id": "so_01HXYZ",
+      "name": "Standard Shipping",
+      "price_type": "flat",
+      "provider_id": "manual_manual",
+      "data": null,
+      "metadata": null,
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z",
+      "type": {
+        "id": "sotype_01HXYZ",
+        "label": "Standard",
+        "description": "Ships in 3-5 days",
+        "code": "standard"
+      },
+      "prices": [
+        { "id": "price_01HXYZ", "amount": 10, "currency_code": "usd", "price_rules": [] }
+      ],
+      "rules": [],
+      "service_zone": { "id": "serzo_01HXYZ", "name": "United States" },
+      "shipping_profile": { "id": "sp_01HXYZ", "name": "Default" },
+      "provider": { "id": "manual_manual", "is_enabled": true }
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

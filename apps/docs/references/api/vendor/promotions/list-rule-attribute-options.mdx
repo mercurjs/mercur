@@ -1,0 +1,86 @@
+---
+title: "List Rule Attribute Options"
+api: "GET /vendor/promotions/rule-attribute-options/{rule_type}"
+description: "Retrieve the attributes a promotion rule of the given type can use."
+---
+
+Returns the attributes available for a rule type, with their field type and supported operators.
+
+| Rule type | Attributes |
+| --- | --- |
+| `rules` | `customer_group`, `region`, `country`, `sales_channel`, `currency_code` |
+| `target-rules`, `buy-rules` | `offer`, `product_category`, `product_collection`, `product_type`, `product_tag` |
+| `target-rules`, `buy-rules` with `application_method_target_type=shipping_methods` | `shipping_option_type` |
+
+`currency_code` is required when `application_method_type` is `fixed`. With `promotion_type=buyget`, `buy-rules` also returns `buy_rules_min_quantity` and `target-rules` also returns `apply_to_quantity`.
+
+## Path parameters
+
+<ParamField path="rule_type" type="string" required>
+  `rules`, `target-rules`, or `buy-rules`. Any other value returns `400`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="promotion_type" type="string">
+  `standard` or `buyget`.
+</ParamField>
+
+<ParamField query="application_method_type" type="string">
+  `fixed` or `percentage`.
+</ParamField>
+
+<ParamField query="application_method_target_type" type="string">
+  `items`, `shipping_methods`, or `order`.
+</ParamField>
+
+## Response
+
+<ResponseField name="attributes" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The attribute's ID, used as `rule_attribute_id` when listing value options.</ResponseField>
+    <ResponseField name="value" type="string">The value to send as a rule's `attribute`, e.g. `items.metadata.offer_id`.</ResponseField>
+    <ResponseField name="label" type="string">Display label.</ResponseField>
+    <ResponseField name="field_type" type="string">`multiselect`, `select`, or `number`.</ResponseField>
+    <ResponseField name="required" type="boolean">Whether the attribute is required.</ResponseField>
+    <ResponseField name="operators" type="object[]">Supported operators, each with `id`, `value`, and `label`.</ResponseField>
+    <ResponseField name="disguised" type="boolean">`true` when the value is stored on the application method instead of a rule: `currency_code`, `buy_rules_min_quantity`, `apply_to_quantity`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/promotions/rule-attribute-options/target-rules?application_method_target_type=items' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { attributes } =
+  await client.vendor.promotions.ruleAttributeOptions.$ruleType.query({
+    $ruleType: "target-rules",
+    application_method_target_type: "items",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "attributes": [
+    {
+      "id": "offer",
+      "value": "items.metadata.offer_id",
+      "label": "Offer",
+      "required": false,
+      "field_type": "multiselect",
+      "operators": [
+        { "id": "in", "value": "in", "label": "In" },
+        { "id": "eq", "value": "eq", "label": "Equals" },
+        { "id": "ne", "value": "ne", "label": "Not In" }
+      ]
+    }
+  ]
+}
+```
+</ResponseExample>

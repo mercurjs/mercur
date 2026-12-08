@@ -1,0 +1,43 @@
+---
+title: "Refresh Onboarding Link"
+api: "GET /payout/onboarding/refresh"
+description: "Exchange an expired provider onboarding link for a fresh one and redirect the seller to it."
+---
+
+Sends a seller whose provider onboarding link expired to a fresh one. The payout provider redirects the seller's browser here; your app does not call this route.
+
+The payout module hands the provider this URL as the `refresh_url` of every onboarding link, unless you pass your own: `<onboarding.refreshBaseUrl>/payout/onboarding/refresh?token=<onboarding_token>`. The route is public. The token in the query string identifies the payout account.
+
+The route runs `refreshOnboardingWorkflow`, which finds the payout account that owns the token, creates a new onboarding link for it, and rotates the token. Each refresh URL therefore works once.
+
+## Query parameters
+
+<ParamField query="token" type="string" required>
+  The payout account's current onboarding token.
+</ParamField>
+
+## Response
+
+A `302` redirect to the new onboarding link's URL. There is no JSON body.
+
+| Status | When |
+| --- | --- |
+| `302` | The token is valid. The `Location` header is the new onboarding link. |
+| `400` | `token` is missing, with the message `token is required`. |
+| `400` | The token is older than the payout module's `onboarding.tokenTtlSeconds`, with the message `The onboarding token has expired`. |
+| `404` | No payout account has this token, with the message `Unknown onboarding token`. |
+
+After an expired or unknown token, the seller gets a new link from the vendor panel. See [Start provider onboarding](/platform/payout/guides/start-provider-onboarding).
+
+<RequestExample>
+```bash cURL
+curl -i 'http://localhost:9000/payout/onboarding/refresh?token=<onboarding_token>'
+```
+</RequestExample>
+
+<ResponseExample>
+```text 302
+HTTP/1.1 302 Found
+Location: https://connect.stripe.com/setup/e/acct_1QxYz/AbCdEf
+```
+</ResponseExample>

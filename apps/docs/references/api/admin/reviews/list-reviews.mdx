@@ -1,0 +1,80 @@
+---
+title: "List Reviews"
+api: "GET /admin/reviews"
+description: "Retrieve a paginated list of reviews across all sellers."
+---
+
+Returns product and seller reviews with their customer, order, and seller details.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">Maximum number of records to return.</ParamField>
+<ParamField query="offset" type="number" default="0">Number of records to skip.</ParamField>
+<ParamField query="order" type="string">Field to sort by, prefix with `-` for descending order.</ParamField>
+<ParamField query="fields" type="string">Comma-separated fields to include in the response.</ParamField>
+<ParamField query="q" type="string">Search term matched against the customer's comment and the seller's response.</ParamField>
+<ParamField query="seller_id" type="string | string[]">Filter by the seller(s) linked to the review.</ParamField>
+<ParamField query="customer_id" type="string | string[]">Filter by the customer(s) who wrote the review.</ParamField>
+<ParamField query="reference" type="string">Filter by what is reviewed: `product` or `seller`.</ParamField>
+<ParamField query="status" type="string | string[]">Filter by status: `pending`, `published`, `rejected`.</ParamField>
+<ParamField query="rating" type="number | number[]">Filter by rating, an integer from 1 to 5.</ParamField>
+
+## Response
+
+<ResponseField name="reviews" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The review's ID.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable review number.</ResponseField>
+    <ResponseField name="reference" type="string">What the review is about: `product` or `seller`.</ResponseField>
+    <ResponseField name="rating" type="number">The rating, from 1 to 5.</ResponseField>
+    <ResponseField name="customer_note" type="string | null">The customer's comment.</ResponseField>
+    <ResponseField name="seller_note" type="string | null">The seller's response.</ResponseField>
+    <ResponseField name="status" type="string">One of `pending`, `published`, `rejected`.</ResponseField>
+    <ResponseField name="customer" type="object">The customer, with `id`, `first_name`, `last_name`, and `email`.</ResponseField>
+    <ResponseField name="order" type="object">The order, with `id`, `display_id`, and `created_at`.</ResponseField>
+    <ResponseField name="seller" type="object">The seller, with `id`, `name`, and `email`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="count" type="number">Total number of matching reviews.</ResponseField>
+<ResponseField name="offset" type="number">Number of records skipped.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of records returned.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/reviews?status=pending&limit=20' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { reviews, count } = await client.admin.reviews.query({
+  status: "pending",
+  limit: 20,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "reviews": [
+    {
+      "id": "rev_01HXYZ8Q2M4N6P8R0T2V4W6X8Y",
+      "display_id": 12,
+      "reference": "seller",
+      "rating": 5,
+      "customer_note": "Fast shipping, well packed.",
+      "seller_note": null,
+      "status": "pending",
+      "customer": { "id": "cus_01HXYZ", "first_name": "Jane", "last_name": "Doe", "email": "jane@example.com" },
+      "order": { "id": "order_01HXYZ", "display_id": 42 },
+      "seller": { "id": "sel_01HXYZ", "name": "Acme Store", "email": "hello@acme.com" }
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

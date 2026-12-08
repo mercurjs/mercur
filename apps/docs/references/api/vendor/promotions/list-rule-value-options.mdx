@@ -1,0 +1,103 @@
+---
+title: "List Rule Value Options"
+api: "GET /vendor/promotions/rule-value-options/{rule_type}/{rule_attribute_id}"
+description: "Retrieve the values a promotion rule attribute can take."
+---
+
+Returns label and value pairs for a rule attribute, for use as a rule's `values`.
+
+<Note>
+  `offer` returns only the seller's offers, and `customer_group` and `product_category` return only records linked to the seller. Other attributes return marketplace-wide records.
+</Note>
+
+| Attribute ID | Label | Value |
+| --- | --- | --- |
+| `customer_group` | Group name | Group ID |
+| `region` | Region name | Region ID |
+| `country` | Country display name | ISO 2 code |
+| `sales_channel` | Sales channel name | Sales channel ID |
+| `currency_code` | Currency name | Currency code |
+| `offer` | Offer SKU | Offer ID |
+| `product_category` | Category name | Category ID |
+| `product_collection` | Collection title | Collection ID |
+| `product_type` | Type value | Type ID |
+| `product_tag` | Tag value | Tag ID |
+| `shipping_option_type` | Type label | Type ID |
+
+## Path parameters
+
+<ParamField path="rule_type" type="string" required>
+  `rules`, `target-rules`, or `buy-rules`. Any other value returns `400`.
+</ParamField>
+
+<ParamField path="rule_attribute_id" type="string" required>
+  ID of a [rule attribute option](/rc/references/api/vendor/promotions/list-rule-attribute-options) for the rule type. An attribute that is not available for the rule type returns `400`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="100">
+  The maximum number of values to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of values to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against the underlying records.
+</ParamField>
+
+<ParamField query="value" type="string | string[]">
+  Return only the options with these value(s).
+</ParamField>
+
+<ParamField query="application_method_target_type" type="string">
+  `items`, `shipping_methods`, or `order`. Pass `shipping_methods` to look up `shipping_option_type` values.
+</ParamField>
+
+## Response
+
+<ResponseField name="values" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="label" type="string">Display label.</ResponseField>
+    <ResponseField name="value" type="string">The value to use in a rule's `values`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching values.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped values.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned values.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/promotions/rule-value-options/target-rules/offer' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { values, count } =
+  await client.vendor.promotions.ruleValueOptions.$ruleType.$ruleAttributeId.query({
+    $ruleType: "target-rules",
+    $ruleAttributeId: "offer",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "values": [
+    { "label": "ACME-SHIRT-M", "value": "offer_01HXYZ" }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 100
+}
+```
+</ResponseExample>

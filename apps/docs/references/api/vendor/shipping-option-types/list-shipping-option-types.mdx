@@ -1,0 +1,103 @@
+---
+title: "List Shipping Option Types"
+api: "GET /vendor/shipping-option-types"
+description: "Retrieve a paginated list of shipping option types."
+---
+
+Returns the shipping option types of the marketplace. The list is not filtered by seller.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">
+  The maximum number of shipping option types to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of shipping option types to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against shipping option type fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by shipping option type ID(s).
+</ParamField>
+
+<ParamField query="label" type="string | string[]">
+  Filter by label(s).
+</ParamField>
+
+<ParamField query="code" type="string | string[]">
+  Filter by code(s).
+</ParamField>
+
+<ParamField query="description" type="string | string[]">
+  Filter by description(s).
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="shipping_option_types" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The shipping option type's ID.</ResponseField>
+    <ResponseField name="label" type="string">The type's label.</ResponseField>
+    <ResponseField name="code" type="string">The type's code.</ResponseField>
+    <ResponseField name="description" type="string">The type's description.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching shipping option types.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped shipping option types.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned shipping option types.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/shipping-option-types?code=standard' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { shipping_option_types, count } =
+  await client.vendor.shippingOptionTypes.query({ code: "standard" })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "shipping_option_types": [
+    {
+      "id": "sotype_01HXYZ",
+      "label": "Standard",
+      "code": "standard",
+      "description": "Ships in 3-5 days",
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

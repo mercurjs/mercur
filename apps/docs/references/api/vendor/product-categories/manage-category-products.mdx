@@ -1,0 +1,96 @@
+---
+title: "Manage Category Products"
+api: "POST /vendor/product-categories/{id}/products"
+description: "Place the seller's products in a category or take them out of it."
+---
+
+Assigns products to the category, removes products from it, and returns the category.
+
+<Note>
+  A product belongs to one category at a time. Adding a product replaces the category it was in, and removing a product leaves it without a category.
+</Note>
+
+Every product in `add` and `remove` must be assigned to the seller or created by it. Otherwise the request fails with `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The category's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">
+  IDs of products to assign to the category.
+</ParamField>
+
+<ParamField body="remove" type="string[]">
+  IDs of products to remove from their category.
+</ParamField>
+
+## Response
+
+<ResponseField name="product_category" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The category's ID.</ResponseField>
+    <ResponseField name="name" type="string">The category's name.</ResponseField>
+    <ResponseField name="description" type="string">The category's description.</ResponseField>
+    <ResponseField name="handle" type="string">The category's handle.</ResponseField>
+    <ResponseField name="is_active" type="boolean">Whether the category is active.</ResponseField>
+    <ResponseField name="is_internal" type="boolean">Whether the category is internal.</ResponseField>
+    <ResponseField name="is_restricted" type="boolean">Whether the category is restricted.</ResponseField>
+    <ResponseField name="rank" type="number">The category's position among its siblings.</ResponseField>
+    <ResponseField name="parent_category_id" type="string">ID of the parent category.</ResponseField>
+    <ResponseField name="parent_category" type="object">The parent category.</ResponseField>
+    <ResponseField name="category_children" type="object[]">The child categories.</ResponseField>
+    <ResponseField name="media_images" type="object[]">Category images with `id`, `url`, `type`, `is_thumbnail`, `is_banner`, and `rank`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/product-categories/pcat_01HXYZ/products' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "add": ["prod_01HXYZ"] }'
+```
+
+```ts JS Client
+const { product_category } =
+  await client.vendor.productCategories.$id.products.mutate({
+    $id: "pcat_01HXYZ",
+    add: ["prod_01HXYZ"],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "product_category": {
+    "id": "pcat_01HXYZ",
+    "name": "Shirts",
+    "description": "",
+    "handle": "shirts",
+    "is_active": true,
+    "is_internal": false,
+    "is_restricted": false,
+    "rank": 0,
+    "parent_category_id": null,
+    "parent_category": null,
+    "category_children": [],
+    "media_images": []
+  }
+}
+```
+</ResponseExample>

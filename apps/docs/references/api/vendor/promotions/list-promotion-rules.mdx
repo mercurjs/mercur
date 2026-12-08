@@ -1,0 +1,85 @@
+---
+title: "List Promotion Rules"
+api: "GET /vendor/promotions/{id}/{rule_type}"
+description: "Retrieve the rules of a promotion for one rule type, with display labels."
+---
+
+Returns the promotion's rules of the given type. Each rule is merged with its attribute definition, and its values carry a display label.
+
+<Note>
+  Only rules whose attribute is one of the [rule attribute options](/rc/references/api/vendor/promotions/list-rule-attribute-options) for the rule type are returned. A promotion that does not belong to the seller returns `404`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The promotion's ID.
+</ParamField>
+
+<ParamField path="rule_type" type="string" required>
+  `rules`, `target-rules`, or `buy-rules`. Any other value returns `400`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="promotion_type" type="string">
+  Promotion type used to resolve the attribute options when the promotion has none.
+</ParamField>
+
+<ParamField query="application_method_type" type="string">
+  Application method type used to resolve the attribute options when the promotion has none.
+</ParamField>
+
+<ParamField query="application_method_target_type" type="string">
+  Application method target type used to resolve the attribute options when the promotion has none.
+</ParamField>
+
+## Response
+
+<ResponseField name="rules" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The rule's ID. Not set for values stored on the application method, such as `currency_code`.</ResponseField>
+    <ResponseField name="attribute" type="string">The attribute the rule checks.</ResponseField>
+    <ResponseField name="attribute_label" type="string">Display label of the attribute.</ResponseField>
+    <ResponseField name="operator" type="string">The rule's operator.</ResponseField>
+    <ResponseField name="operator_label" type="string">Display label of the operator: `In`, `Equals`, or `Not In`.</ResponseField>
+    <ResponseField name="values" type="object[] | number">The rule's values, each with `label` and `value`. A number for `number` fields.</ResponseField>
+    <ResponseField name="field_type" type="string">`multiselect`, `select`, or `number`.</ResponseField>
+    <ResponseField name="required" type="boolean">Whether the attribute is required.</ResponseField>
+    <ResponseField name="operators" type="object[]">Operators supported by the attribute, each with `id`, `value`, and `label`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/promotions/promo_01HXYZ/target-rules' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { rules } = await client.vendor.promotions.$id.$ruleType.query({
+  $id: "promo_01HXYZ",
+  $ruleType: "target-rules",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "rules": [
+    {
+      "id": "prorul_01HXYZ",
+      "attribute": "items.metadata.offer_id",
+      "attribute_label": "Offer",
+      "operator": "in",
+      "operator_label": "In",
+      "field_type": "multiselect",
+      "required": false,
+      "values": [{ "label": "ACME-SHIRT-M", "value": "offer_01HXYZ" }]
+    }
+  ]
+}
+```
+</ResponseExample>

@@ -1,0 +1,88 @@
+---
+title: "Remove Return Shipping Method"
+api: "DELETE /vendor/returns/{id}/shipping-method/{action_id}"
+description: "Remove a shipping method staged on a return."
+---
+
+Removes a staged return shipping method and returns the order preview.
+
+<Note>
+  The return must belong to one of the seller's orders, otherwise the request fails with `not_found`.
+</Note>
+
+<Note>
+  The action must be a shipping-method action on the return's active order change.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The return's ID.
+</ParamField>
+
+<ParamField path="action_id" type="string" required>
+  The ID of the order change action to remove.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned return. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">The order with the pending changes of the return applied.</ResponseField>
+
+<ResponseField name="return" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The return's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the return belongs to.</ResponseField>
+    <ResponseField name="status" type="string">The return's status.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location the items are returned to.</ResponseField>
+    <ResponseField name="items" type="object[]">The return's items, each with its `reason`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/vendor/returns/return_01HXYZABCDEF/shipping-method/ordchact_01HXYZABCDEF' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { order_preview, return: orderReturn } =
+  await client.vendor.returns.$id.shippingMethod.$actionId.delete({
+    $id: "return_01HXYZABCDEF",
+    $actionId: "ordchact_01HXYZABCDEF",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF",
+    "status": "pending",
+    "items": [
+      {
+        "id": "ordli_01HXYZABCDEF",
+        "quantity": 1,
+        "actions": [
+          { "id": "ordchact_01HXYZABCDEF", "action": "RETURN_ITEM" }
+        ]
+      }
+    ]
+  },
+  "return": {
+    "id": "return_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "status": "open",
+    "location_id": "sloc_01HXYZABCDEF",
+    "items": []
+  }
+}
+```
+</ResponseExample>

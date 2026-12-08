@@ -1,0 +1,104 @@
+---
+title: "List Payments"
+api: "GET /vendor/payments"
+description: "Retrieve a paginated list of payments on the seller's orders."
+---
+
+Returns the payments attached to the payment collections of the seller's orders. Cart-stage payments that are not linked to an order yet are not listed.
+
+<Note>
+  The `data` and `context` fields of a payment cannot be requested through `fields`.
+</Note>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">
+  The maximum number of payments to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of payments to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against payment fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by payment ID(s).
+</ParamField>
+
+<ParamField query="payment_session_id" type="string | string[]">
+  Filter by payment session ID(s).
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="payments" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The payment's ID.</ResponseField>
+    <ResponseField name="amount" type="number">The payment's amount.</ResponseField>
+    <ResponseField name="currency_code" type="string">The payment's currency code.</ResponseField>
+    <ResponseField name="captured_at" type="string">Timestamp of the capture, if captured.</ResponseField>
+    <ResponseField name="payment_collection_id" type="string">ID of the payment collection the payment belongs to.</ResponseField>
+    <ResponseField name="payment_session_id" type="string">ID of the payment session the payment was created from.</ResponseField>
+    <ResponseField name="captures" type="object[]">The payment's captures with `id` and `amount`.</ResponseField>
+    <ResponseField name="refunds" type="object[]">The payment's refunds with `id`, `amount`, `note`, `payment_id`, and `refund_reason` (`label`, `code`).</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching payments.</ResponseField>
+
+<ResponseField name="offset" type="number">Number of skipped payments.</ResponseField>
+
+<ResponseField name="limit" type="number">Maximum number of returned payments.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/payments' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { payments, count } = await client.vendor.payments.query()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "payments": [
+    {
+      "id": "pay_01HXYZABCDEF",
+      "amount": 2500,
+      "currency_code": "usd",
+      "captured_at": "2026-06-04T10:00:00.000Z",
+      "payment_collection_id": "pay_col_01HXYZABCDEF",
+      "payment_session_id": "payses_01HXYZABCDEF",
+      "captures": [{ "id": "capt_01HXYZABCDEF", "amount": 2500 }],
+      "refunds": []
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

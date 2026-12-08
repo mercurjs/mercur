@@ -1,0 +1,62 @@
+---
+title: "How images are replaced"
+sidebarTitle: "Replacing images"
+description: "What the media and icon inputs do when they are omitted, empty, or null, and what happens to the rows they replace."
+---
+
+The media workflows never edit an image in place. `setCategoryImagesWorkflow` and `setCollectionImagesWorkflow` take the full gallery, the icon, or both, create new records for what you pass, and remove the records they replace. The create, update, and delete workflows for categories and collections all run one of these two workflows for their image work.
+
+## Two inputs, handled separately
+
+The gallery and the icon are independent. `media` controls the gallery, `icon` controls the icon, and leaving one out keeps it as it is.
+
+| Input | Value | Result |
+| --- | --- | --- |
+| `media` | omitted | The gallery is left untouched |
+| `media` | `[]` | Every gallery image is removed |
+| `media` | an array of entries | The gallery is replaced with these entries |
+| `icon` | omitted | The icon is left untouched |
+| `icon` | `null` or `""` | The icon is removed |
+| `icon` | a URL | The icon is replaced with this URL |
+
+When both are omitted, the workflow reads the current images and changes nothing.
+
+## Replacement creates new records
+
+Passing `media` replaces the whole gallery, even when most entries are unchanged. Each entry becomes a new `MediaImage` with a new id, so don’t store image ids outside the owner. To add one image, send the current gallery plus the new entry:
+
+```ts
+await setCategoryImagesWorkflow(container).run({
+  input: {
+    category_id: "pcat_01JD8Q1234567",
+    media: [
+      { url: "https://cdn.example.com/shoes-1.jpg", is_thumbnail: true },
+      { url: "https://cdn.example.com/shoes-2.jpg", is_banner: true },
+      { url: "https://cdn.example.com/shoes-3.jpg" },
+    ],
+  },
+})
+```
+
+This run leaves the category with three gallery images and keeps its icon, because `icon` is omitted.
+
+## What happens to replaced images
+
+The workflow runs its writes in a fixed order:
+
+1. It reads the owner’s current `media_images`
+2. It creates the new records and links them to the owner
+3. It dismisses the links of the replaced records
+4. It soft deletes the replaced records
+
+Replaced images keep their row with `deleted_at` set. If a later step fails, the workflow restores them, restores their links, and deletes the new records.
+
+## Deleting the owner
+
+`deleteProductCategoryWithImagesWorkflow` and `deleteProductCollectionWithImagesWorkflow` clear the images first, by running the set workflow with `media: []` and `icon: null`, then delete the category or collection with Medusa’s workflow. Deleting an owner through Medusa’s own workflow skips that first step and leaves its image records and links in place.
+
+## Related
+
+- [Replace images from your own code](/platform/media/guides/set-images)
+- [What a media image stores](/platform/media/concepts/media-images)
+- [Inputs and steps of each workflow](/platform/media/reference/workflows)

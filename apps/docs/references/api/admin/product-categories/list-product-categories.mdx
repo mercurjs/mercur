@@ -1,0 +1,106 @@
+---
+title: "List Product Categories"
+api: "GET /admin/product-categories"
+description: "Retrieve a paginated list of product categories."
+---
+
+Returns product categories with their parent, children, and images. Mercur overrides the Medusa route to add the `is_restricted` field and filter, and to return each category's `media_images`.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">Maximum number of records to return.</ParamField>
+<ParamField query="offset" type="number" default="0">Number of records to skip.</ParamField>
+<ParamField query="order" type="string">Field to sort by, prefix with `-` for descending order.</ParamField>
+<ParamField query="fields" type="string">Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+<ParamField query="q" type="string">Search term matched against categories.</ParamField>
+<ParamField query="id" type="string | string[]">Filter by category ID(s).</ParamField>
+<ParamField query="handle" type="string | string[]">Filter by handle(s).</ParamField>
+<ParamField query="parent_category_id" type="string | string[]">Filter by parent category ID(s).</ParamField>
+<ParamField query="is_active" type="boolean">Filter by active state.</ParamField>
+<ParamField query="is_internal" type="boolean">Filter by internal state.</ParamField>
+<ParamField query="is_restricted" type="boolean">Filter by restricted state.</ParamField>
+<ParamField query="include_ancestors_tree" type="boolean">Whether to include the category's ancestors.</ParamField>
+<ParamField query="include_descendants_tree" type="boolean">Whether to include the category's descendants.</ParamField>
+<ParamField query="created_at" type="object">Filter by creation date using operators like `$gte` and `$lte`.</ParamField>
+<ParamField query="updated_at" type="object">Filter by update date using operators like `$gte` and `$lte`.</ParamField>
+<ParamField query="deleted_at" type="object">Filter by deletion date using operators like `$gte` and `$lte`.</ParamField>
+<ParamField query="$and" type="object[]">Filter groups that must all match. Each group accepts the filters above.</ParamField>
+<ParamField query="$or" type="object[]">Filter groups of which at least one must match. Each group accepts the filters above.</ParamField>
+
+## Response
+
+<ResponseField name="product_categories" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The category's ID.</ResponseField>
+    <ResponseField name="name" type="string">The category's name.</ResponseField>
+    <ResponseField name="description" type="string">The category's description.</ResponseField>
+    <ResponseField name="handle" type="string">The category's handle.</ResponseField>
+    <ResponseField name="is_active" type="boolean">Whether the category is active.</ResponseField>
+    <ResponseField name="is_internal" type="boolean">Whether the category is internal.</ResponseField>
+    <ResponseField name="is_restricted" type="boolean">Whether the category is restricted.</ResponseField>
+    <ResponseField name="rank" type="number">The category's position among its siblings.</ResponseField>
+    <ResponseField name="parent_category_id" type="string | null">ID of the parent category.</ResponseField>
+    <ResponseField name="parent_category" type="object | null">The parent category.</ResponseField>
+    <ResponseField name="category_children" type="object[]">The child categories.</ResponseField>
+    <ResponseField name="media_images" type="object[]">The category's images, each with `id`, `url`, `type`, `is_thumbnail`, `is_banner`, and `rank`. The icon has `type` set to `icon`.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="count" type="number">Total number of matching categories.</ResponseField>
+<ResponseField name="offset" type="number">Number of records skipped.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of records returned.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/product-categories?is_active=true&limit=20' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { product_categories, count } =
+  await client.admin.productCategories.query({
+    is_active: true,
+    limit: 20,
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "product_categories": [
+    {
+      "id": "pcat_01HXYZ",
+      "name": "Shirts",
+      "description": "",
+      "handle": "shirts",
+      "is_active": true,
+      "is_internal": false,
+      "is_restricted": false,
+      "rank": 0,
+      "parent_category_id": null,
+      "parent_category": null,
+      "category_children": [],
+      "media_images": [
+        {
+          "id": "medimg_01HXYZ",
+          "url": "https://cdn.example.com/shirts.png",
+          "type": null,
+          "is_thumbnail": true,
+          "is_banner": false,
+          "rank": 0
+        }
+      ],
+      "metadata": null,
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

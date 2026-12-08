@@ -1,0 +1,65 @@
+---
+title: "Payment Webhook"
+api: "POST /hooks/payment/{provider}"
+description: "Receive webhooks from a payment provider and complete marketplace checkouts."
+---
+
+Receives a webhook from a payment provider, such as Stripe. The provider calls this route, not your app: register `https://<your_backend_url>/hooks/payment/<provider>` as the webhook endpoint in the provider's dashboard.
+
+Mercur overrides Medusa's route of the same path. The request and the response are identical; the difference is the event. Medusa's route emits `payment.webhook_received`, whose subscriber completes the cart with the stock workflow. Mercur's route emits `mercur.payment.webhook_received` instead, so a webhook-driven checkout is completed with the marketplace split into per-seller orders.
+
+The route takes no authentication and does not validate the body. It only queues the event and answers. The payment provider verifies the request later, in its `getWebhookActionAndData` method, so the route keeps the raw body for signature checks.
+
+## Path parameters
+
+<ParamField path="provider" type="string" required>
+  The payment provider's ID, with or without the `pp_` prefix, e.g. `pp_stripe-connector_stripe`.
+</ParamField>
+
+## Body parameters
+
+The body is whatever the provider sends. Mercur forwards it to the provider untouched.
+
+## The `mercur.payment.webhook_received` event
+
+The route emits the event once per request. The name is exported as `PaymentWebhookEvents.WEBHOOK_RECEIVED`.
+
+| Field | Description |
+| --- | --- |
+| `provider` | The `provider` path parameter. |
+| `payload.data` | The parsed request body. |
+| `payload.rawData` | The raw request body. |
+| `payload.headers` | The request headers. |
+
+The event is delayed by the payment module's `webhook_delay` option (5000 ms when unset) and attempted `webhook_retries` times (3 when unset).
+
+## What happens
+
+1. The `payment-webhook` subscriber, with subscriber id `mercur-payment-webhook-handler`, passes the event to the payment module's `getWebhookActionAndData`, which hands it to the provider named in the path.
+2. The subscriber stops when the provider's result has no `data.session_id`, or when the action is `not_supported`, `canceled`, `failed`, `requires_more`, `pending_authorization`, or `pending`.
+3. Otherwise it runs `processPaymentWorkflow` (`mercur-process-payment`) with the provider's result:
+   - A `captured` action captures the session's payment when it is not fully captured yet. If the session has no payment yet, the session is authorized first and then captured.
+   - An `authorized` action authorizes the session when no cart is linked to its payment collection, or when the cart's orders already exist and the payment record does not.
+   - If a cart is linked to the session's payment collection and has no order yet, `completeCartWithSplitOrdersWorkflow` completes it into per-seller orders under an order group. A failed completion does not fail the payment processing.
+
+## Response
+
+The route answers `200` with the body `OK` as soon as the event is queued. The response says nothing about whether the provider accepted the signature or the workflow changed a record: both happen later, in the subscriber.
+
+If the event cannot be queued, the route answers `400` with the text `Webhook Error: <message>`.
+
+<RequestExample>
+```bash Stripe CLI
+stripe listen --forward-to localhost:9000/hooks/payment/pp_stripe-connector_stripe
+```
+</RequestExample>
+
+<ResponseExample>
+```text 200
+OK
+```
+
+```text 400
+Webhook Error: <message>
+```
+</ResponseExample>

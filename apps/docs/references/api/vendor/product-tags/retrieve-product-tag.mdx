@@ -1,0 +1,59 @@
+---
+title: "Retrieve Product Tag"
+api: "GET /vendor/product-tags/{id}"
+description: "Retrieve a product tag by ID."
+---
+
+Returns a single product tag. Responds with `404` when the product tag does not exist.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The product tag's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="product_tag" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The product tag's ID.</ResponseField>
+    <ResponseField name="value" type="string">The product tag's value.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/product-tags/ptag_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { product_tag } = await client.vendor.productTags.$id.query({
+  $id: "ptag_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "product_tag": {
+    "id": "ptag_01HXYZ",
+    "value": "Organic",
+    "metadata": null,
+    "created_at": "2026-01-15T10:00:00.000Z",
+    "updated_at": "2026-01-15T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

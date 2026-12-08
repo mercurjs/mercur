@@ -1,0 +1,42 @@
+---
+title: "Promotion cost workflows"
+sidebarTitle: "Workflows"
+description: "upsertPromotionCostsWorkflow, its input, its step, and its compensation."
+---
+
+Core ships one promotion cost workflow in `packages/core/src/workflows/promotion-cost/`. Import it from `@mercurjs/core/workflows` and run it with the Medusa container. It exposes no workflow hook and emits no event of its own.
+
+```ts
+import { upsertPromotionCostsWorkflow } from "@mercurjs/core/workflows"
+
+const { result: costs } = await upsertPromotionCostsWorkflow(container).run({
+  input: {
+    promotion_id: "promo_01JD8Q1234567",
+    cost_bearer: "shared",
+    shared_marketplace_percentage: 40,
+  },
+})
+```
+
+## upsertPromotionCostsWorkflow
+
+Creates the cost record of each promotion that has none, and updates the record of each promotion that has one. Workflow id `upsert-promotion-costs`. The input is one `UpsertPromotionCostDTO` or an array of them. Returns an array of records, created ones first, then updated ones.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `promotion_id` | `string` | The promotion the record belongs to. Not checked against the Promotion module |
+| `cost_bearer` | `"store" \| "marketplace" \| "shared"` | Who covers the cost |
+| `shared_marketplace_percentage` | `number \| null` | Optional. The marketplace’s part of a shared cost. Not range checked, and not cleared for other cost bearers |
+| `metadata` | `Record<string, unknown> \| null` | Optional |
+
+Its single step, `upsert-promotion-costs`, reads the existing records for the given promotion ids, then calls the service’s `upsertPromotionCostsByPromotionId`. A field you omit on an update keeps its stored value.
+
+On rollback, the step sets `cost_bearer` and `shared_marketplace_percentage` of the records that existed back to their previous values, and deletes the records it created. It doesn’t restore `metadata`.
+
+## Steps
+
+`@mercurjs/core/workflows` also exports the step, so you can compose it into your own workflows:
+
+| Step | Id | Input |
+| --- | --- | --- |
+| `upsertPromotionCostsStep` | `upsert-promotion-costs` | `UpsertPromotionCostDTO \| UpsertPromotionCostDTO[]` |

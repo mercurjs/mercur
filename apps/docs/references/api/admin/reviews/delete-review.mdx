@@ -1,0 +1,40 @@
+---
+title: "Delete Review"
+api: "DELETE /admin/reviews/{id}"
+description: "Delete a review."
+---
+
+Deletes a review by ID. Emits `review.deleted`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The review's ID.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The deleted review's ID.</ResponseField>
+<ResponseField name="object" type="string">The object type: `review`.</ResponseField>
+<ResponseField name="deleted" type="boolean">Whether the review was deleted.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/admin/reviews/rev_01HXYZ8Q2M4N6P8R0T2V4W6X8Y' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const result = await client.admin.reviews.$id.delete({
+  $id: "rev_01HXYZ8Q2M4N6P8R0T2V4W6X8Y",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "rev_01HXYZ8Q2M4N6P8R0T2V4W6X8Y",
+  "object": "review",
+  "deleted": true
+}
+```
+</ResponseExample>

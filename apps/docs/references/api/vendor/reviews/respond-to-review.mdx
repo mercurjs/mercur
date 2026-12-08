@@ -1,0 +1,99 @@
+---
+title: "Respond to Review"
+api: "POST /vendor/reviews/{id}"
+description: "Add the seller's response to a review."
+---
+
+Saves the seller's response on the review and returns the review. Responds with `404` when the review is not linked to the current seller.
+
+<Note>
+  A review can be answered once. Responding to a review that already has a response fails with `This review already has a response`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The review's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="seller_note" type="string" required>
+  The seller's response, 1 to 300 characters.
+</ParamField>
+
+<ParamField body="status" type="string">
+  Accepted but ignored. A seller cannot change a review's status.
+</ParamField>
+
+<ParamField body="rating" type="number">
+  Accepted but ignored. A seller cannot change a review's rating.
+</ParamField>
+
+## Response
+
+<ResponseField name="review" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The review's ID.</ResponseField>
+    <ResponseField name="display_id" type="number">The review's sequential number.</ResponseField>
+    <ResponseField name="reference" type="enum">What the review is about. One of `product`, `seller`.</ResponseField>
+    <ResponseField name="rating" type="number">The rating the customer gave.</ResponseField>
+    <ResponseField name="customer_note" type="string">The customer's comment.</ResponseField>
+    <ResponseField name="seller_note" type="string">The seller's response.</ResponseField>
+    <ResponseField name="status" type="enum">One of `pending`, `published`, `rejected`.</ResponseField>
+    <ResponseField name="customer" type="object">The reviewing customer with `id`, `first_name`, `last_name`, and `email`.</ResponseField>
+    <ResponseField name="order" type="object">The reviewed order with `id`, `display_id`, and `created_at`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/reviews/rev_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "seller_note": "Thank you for your order." }'
+```
+
+```ts JS Client
+const { review } = await client.vendor.reviews.$id.mutate({
+  $id: "rev_01HXYZ",
+  seller_note: "Thank you for your order.",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "review": {
+    "id": "rev_01HXYZ",
+    "display_id": 12,
+    "reference": "seller",
+    "rating": 5,
+    "customer_note": "Fast delivery.",
+    "seller_note": "Thank you for your order.",
+    "status": "published",
+    "customer": {
+      "id": "cus_01HXYZ",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "email": "jane@example.com"
+    },
+    "order": {
+      "id": "order_01HXYZ",
+      "display_id": 42,
+      "created_at": "2026-01-10T10:00:00.000Z"
+    }
+  }
+}
+```
+</ResponseExample>

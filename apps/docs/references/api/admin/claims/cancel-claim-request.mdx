@@ -1,0 +1,40 @@
+---
+title: "Cancel Claim Request"
+api: "DELETE /admin/claims/{id}/request"
+description: "Cancel a claim that has not been confirmed."
+---
+
+Cancels the claim request and discards its pending order changes.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The claim's ID.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The claim's ID.</ResponseField>
+<ResponseField name="object" type="string">The object type: `claim`.</ResponseField>
+<ResponseField name="deleted" type="boolean">Whether the claim was deleted.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/admin/claims/claim_01HXYZABCDEF/request' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const result = await client.admin.claims.$id.request.delete({
+  $id: "claim_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "claim_01HXYZABCDEF",
+  "object": "claim",
+  "deleted": true
+}
+```
+</ResponseExample>

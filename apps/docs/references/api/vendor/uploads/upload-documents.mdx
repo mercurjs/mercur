@@ -1,0 +1,54 @@
+---
+title: "Upload Documents"
+api: "POST /vendor/uploads/documents"
+description: "Upload PDF documents or images."
+---
+
+Uploads one or more documents with public access and returns their URLs. The request body is `multipart/form-data`.
+
+<Note>
+  Accepted types are PDF, PNG, JPEG, GIF, WebP, AVIF, and HEIC. A request can carry up to 10 files of at most 10 MB each. The declared content type, the file extension, and the file's contents must all match an accepted type, otherwise the request fails with `400`.
+</Note>
+
+## Body parameters
+
+<ParamField body="files" type="file[]" required>
+  The files to upload, sent as repeated `files` form fields.
+</ParamField>
+
+## Response
+
+<ResponseField name="files" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The file's ID.</ResponseField>
+    <ResponseField name="url" type="string">The file's public URL.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/uploads/documents' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -F 'files=@certificate.pdf'
+```
+
+```ts JS Client
+const { files } = await client.vendor.uploads.documents.mutate({
+  files: [file],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "files": [
+    {
+      "id": "certificate-01HXYZ.pdf",
+      "url": "http://localhost:9000/static/certificate-01HXYZ.pdf"
+    }
+  ]
+}
+```
+</ResponseExample>

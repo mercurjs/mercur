@@ -1,0 +1,62 @@
+---
+title: "Promotion cost module service"
+sidebarTitle: "Service"
+description: "Resolve the Promotion Cost module service, its generated CRUD methods, and its upsert by promotion id."
+---
+
+The Promotion Cost module service, `PromotionCostModuleService`, reads and writes `PromotionCost` records directly. Use it for reads in subscribers, scheduled jobs, and custom steps. For writes, prefer `upsertPromotionCostsWorkflow`, which adds compensation.
+
+## Resolve the service
+
+Resolve the service from the Medusa container with `MercurModules.PROMOTION_COST`, which is the string `"promotion_cost"`:
+
+```ts
+import { MercurModules } from "@mercurjs/types"
+
+const promotionCostService = container.resolve(MercurModules.PROMOTION_COST)
+
+const [cost] = await promotionCostService.listPromotionCosts({
+  promotion_id: "promo_01JD8Q1234567",
+})
+```
+
+This loads the cost record of one promotion. `cost` is `undefined` when the promotion has none.
+
+## Generated methods
+
+`MedusaService` generates these methods for the `PromotionCost` model:
+
+| Method | Description |
+| --- | --- |
+| `retrievePromotionCost(id, config?)` | Retrieve one record by its own id. Throws when it doesn’t exist |
+| `listPromotionCosts(filters?, config?)` | List records |
+| `listAndCountPromotionCosts(filters?, config?)` | List records and the total count |
+| `createPromotionCosts(data)` | Create one record or an array of records |
+| `updatePromotionCosts(data)` | Update by `id`, or by `{ selector, data }` |
+| `deletePromotionCosts(ids)` | Delete records permanently |
+| `softDeletePromotionCosts(ids)` | Set `deleted_at` on records |
+| `restorePromotionCosts(ids)` | Clear `deleted_at` on records |
+
+`createPromotionCosts` fails on the unique index when the promotion already has a live record. Each write emits a mutation event, listed in the [Events reference](/platform/promotion-cost/reference/events).
+
+## upsertPromotionCostsByPromotionId
+
+Creates or updates cost records, matched by `promotion_id`.
+
+```ts
+upsertPromotionCostsByPromotionId(
+  input: UpsertPromotionCostDTO | UpsertPromotionCostDTO[]
+): Promise<PromotionCostDTO[]>
+```
+
+The method lists the existing records for the given promotion ids, updates the promotions that have one, and creates the rest. It returns an array with the created records first, then the updated ones, and an empty array for an empty input. It doesn’t validate `promotion_id` or `shared_marketplace_percentage`.
+
+```ts
+const costs = await promotionCostService.upsertPromotionCostsByPromotionId([
+  { promotion_id: "promo_01JD8Q1234567", cost_bearer: "marketplace" },
+])
+```
+
+<Note>
+  The return type above describes the rows. The source declares no explicit return type, so TypeScript infers it from the generated create and update methods.
+</Note>

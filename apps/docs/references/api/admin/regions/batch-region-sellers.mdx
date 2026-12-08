@@ -1,0 +1,54 @@
+---
+title: "Manage Region Sellers"
+api: "POST /admin/regions/{id}/sellers"
+description: "Assign sellers to a region or remove them from it."
+---
+
+Creates and removes links between the region and sellers. This route is added by Mercur; the other region routes come from Medusa.
+
+<Note>
+  Every seller must stay assigned to at least one region. The request fails if a removal would leave a seller without one, or if the region or a seller in `add` does not exist.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The region's ID.</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">IDs of the sellers to assign to the region.</ParamField>
+<ParamField body="remove" type="string[]">IDs of the sellers to remove from the region.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The region's ID.</ResponseField>
+<ResponseField name="object" type="string">The object type: `region`.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/regions/reg_01HXYZ/sellers' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "add": ["sel_01HXYZ"],
+    "remove": ["sel_01HABC"]
+  }'
+```
+
+```ts JS Client
+const result = await client.admin.regions.$id.sellers.mutate({
+  $id: "reg_01HXYZ",
+  add: ["sel_01HXYZ"],
+  remove: ["sel_01HABC"],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "reg_01HXYZ",
+  "object": "region"
+}
+```
+</ResponseExample>

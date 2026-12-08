@@ -1,0 +1,110 @@
+---
+title: "Batch Promotion Rules"
+api: "POST /vendor/promotions/{id}/rules/batch"
+description: "Create, update, and delete the rules of a promotion."
+---
+
+Creates, updates, and deletes the promotion's rules, which decide when the promotion can be used, in one request.
+
+<Note>
+  Every rule ID in `update` and `delete` must belong to this promotion's rules, otherwise the request returns `404`. A promotion that does not belong to the seller also returns `404`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The promotion's ID.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="create" type="object[]">
+  Rules to create.
+  <Expandable title="properties">
+    <ParamField body="attribute" type="string" required>The attribute the rule checks, e.g. `customer.groups.id` or `items.metadata.offer_id`.</ParamField>
+    <ParamField body="operator" type="string" required>One of `gte`, `lte`, `gt`, `lt`, `eq`, `ne`, `in`.</ParamField>
+    <ParamField body="values" type="string | string[]" required>The value(s) the attribute is compared against.</ParamField>
+    <ParamField body="description" type="string">Description of the rule.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="update" type="object[]">
+  Rules to update.
+  <Expandable title="properties">
+    <ParamField body="id" type="string" required>The rule's ID.</ParamField>
+    <ParamField body="values" type="string | string[]" required>The value(s) the attribute is compared against.</ParamField>
+    <ParamField body="attribute" type="string">The attribute the rule checks.</ParamField>
+    <ParamField body="operator" type="string">One of `gte`, `lte`, `gt`, `lt`, `eq`, `ne`, `in`.</ParamField>
+    <ParamField body="description" type="string">Description of the rule.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="delete" type="string[]">
+  IDs of the rules to delete.
+</ParamField>
+
+## Response
+
+<ResponseField name="created" type="object[]">
+  The created rules with `id`, `description`, `attribute`, `operator`, and `values`.
+</ResponseField>
+
+<ResponseField name="updated" type="object[]">
+  The updated rules with `id`, `description`, `attribute`, `operator`, and `values`.
+</ResponseField>
+
+<ResponseField name="deleted" type="object">
+  <Expandable title="properties">
+    <ResponseField name="ids" type="string[]">IDs of the deleted rules.</ResponseField>
+    <ResponseField name="object" type="string">Always `promotion-rule`.</ResponseField>
+    <ResponseField name="deleted" type="boolean">Always `true`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/promotions/promo_01HXYZ/rules/batch' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "create": [
+      { "attribute": "customer.groups.id", "operator": "in", "values": ["cusgroup_01HXYZ"] }
+    ],
+    "delete": ["prorul_01HABC"]
+  }'
+```
+
+```ts JS Client
+const { created, updated, deleted } =
+  await client.vendor.promotions.$id.rules.batch.mutate({
+    $id: "promo_01HXYZ",
+    create: [
+      { attribute: "customer.groups.id", operator: "in", values: ["cusgroup_01HXYZ"] },
+    ],
+    delete: ["prorul_01HABC"],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "created": [
+    {
+      "id": "prorul_01HXYZ",
+      "description": null,
+      "attribute": "customer.groups.id",
+      "operator": "in",
+      "values": [{ "value": "cusgroup_01HXYZ" }]
+    }
+  ],
+  "updated": [],
+  "deleted": {
+    "ids": ["prorul_01HABC"],
+    "object": "promotion-rule",
+    "deleted": true
+  }
+}
+```
+</ResponseExample>

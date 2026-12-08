@@ -42,9 +42,9 @@ curl -X POST 'http://localhost:9000/admin/product-attributes/pattr_01HXYZABCDEF/
 
 ```ts JS Client
 const { product_attribute } =
-  await client.admin.productAttributes.$id.values.$value_id.mutate({
+  await client.admin.productAttributes.$id.values.$valueId.mutate({
     $id: "pattr_01HXYZABCDEF",
-    $value_id: "pattrval_01HXYZABCDEF",
+    $valueId: "pattrval_01HXYZABCDEF",
     name: "Belgian Linen",
   })
 ```

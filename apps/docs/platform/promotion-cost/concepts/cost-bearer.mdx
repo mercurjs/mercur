@@ -1,0 +1,63 @@
+---
+title: "Who covers a promotion"
+sidebarTitle: "Cost bearer"
+description: "The three cost bearer values, the shared percentage, and what core does and doesn't do with them."
+---
+
+A promotion’s cost bearer says who absorbs the discount it gives. Mercur stores it as a `PromotionCost` record (table `promotion_cost`, id prefix `promcost`) that points at one promotion through `promotion_id`. The record is a statement of intent: core stores it and returns it, and your own code decides what it changes.
+
+## Three values
+
+The `cost_bearer` field holds one of three values:
+
+| Value | Meaning |
+| --- | --- |
+| `store` | The store covers the cost. The model default |
+| `marketplace` | The marketplace covers the cost |
+| `shared` | The cost is split between the marketplace and the store |
+
+The Admin panel asks “Who will cover the cost of promotion?” when an operator creates or edits a promotion, and saves the answer to this field.
+
+## The shared percentage
+
+`shared_marketplace_percentage` is a nullable integer that holds the marketplace’s part of a shared cost. The Admin API accepts a number from 0 to 100 and keeps it only when `cost_bearer` is `shared`. For `store` and `marketplace` it stores `null`.
+
+```ts
+const promotion_cost = {
+  id: "promcost_01JD8Q1234567",
+  promotion_id: "promo_01JD8Q1234567",
+  cost_bearer: "shared",
+  shared_marketplace_percentage: 40,
+  metadata: null,
+}
+```
+
+Here the marketplace covers 40 percent of the discount, which leaves the rest to the store.
+
+<Warning>
+  Only the Admin API clears the percentage and checks its range. `upsertPromotionCostsWorkflow` and the module service store the values you pass, so a `store` record can hold a percentage, and a `shared` record can hold `null`, when you write them from your own code.
+</Warning>
+
+## One record per promotion
+
+A promotion has at most one cost record. A unique index on `promotion_id` enforces this among records that aren’t soft deleted, and the upsert matches on `promotion_id`: it updates the promotion’s record when one exists and creates it otherwise.
+
+A promotion whose cost was never set has no record, so `promotion.promotion_cost` is empty. The `store` default applies to new records that omit `cost_bearer`, not to promotions without a record. Decide in your own code how to treat a missing record.
+
+Nothing in core checks `promotion_id` against the Promotion module on write, and nothing removes the record when its promotion is deleted.
+
+## What core does with it
+
+Core writes the record, links it to the promotion for reads, and shows it in the Admin panel. That is all:
+
+- **Commission**: commission rules and commission lines don’t read `cost_bearer`
+- **Payouts**: `createOrderPayoutsWorkflow` and `createPayoutReversalsWorkflow` don’t read it
+- **Orders and carts**: the discount is applied by Medusa’s promotion logic, whatever the cost bearer is
+
+To have the cost bearer change a store’s payout or a marketplace report, read it from the promotion and apply it yourself. See [Read promotion costs](/platform/promotion-cost/guides/read-promotion-costs).
+
+## Related
+
+- [Set a promotion’s cost bearer in code](/platform/promotion-cost/guides/set-a-promotion-cost)
+- [Every field and index of the PromotionCost model](/platform/promotion-cost/reference/data-models)
+- [The link behind promotion.promotion_cost](/platform/promotion-cost/reference/links)

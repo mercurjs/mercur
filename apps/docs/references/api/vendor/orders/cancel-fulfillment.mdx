@@ -37,9 +37,9 @@ curl -X POST 'http://localhost:9000/vendor/orders/order_01HXYZABCDEF/fulfillment
 
 ```ts JS Client
 const { order } =
-  await client.vendor.orders.$id.fulfillments.$fulfillment_id.cancel.mutate({
+  await client.vendor.orders.$id.fulfillments.$fulfillmentId.cancel.mutate({
     $id: "order_01HXYZABCDEF",
-    $fulfillment_id: "ful_01HXYZABCDEF",
+    $fulfillmentId: "ful_01HXYZABCDEF",
   })
 ```
 </RequestExample>

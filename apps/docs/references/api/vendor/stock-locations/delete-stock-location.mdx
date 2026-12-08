@@ -1,0 +1,51 @@
+---
+title: "Delete Stock Location"
+api: "DELETE /vendor/stock-locations/{id}"
+description: "Delete one of the seller's stock locations."
+---
+
+Deletes the stock location. A location that is not linked to the seller returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The stock location's ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  The deleted stock location's ID.
+</ResponseField>
+
+<ResponseField name="object" type="string">
+  Always `stock_location`.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean">
+  Always `true`.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/vendor/stock-locations/sloc_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { id, deleted } = await client.vendor.stockLocations.$id.delete({
+  $id: "sloc_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "sloc_01HXYZ",
+  "object": "stock_location",
+  "deleted": true
+}
+```
+</ResponseExample>

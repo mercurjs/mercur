@@ -1,0 +1,96 @@
+---
+title: "Confirm Exchange Request"
+api: "POST /admin/exchanges/{id}/request"
+description: "Confirm an exchange and apply it to the order."
+---
+
+Confirms the exchange request and applies its changes to the order. Mercur overrides the Medusa route: after the confirmation, the inventory reservations of the outbound items are aligned with the inventory items of their offers.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The exchange's ID.</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated list of fields to include in the returned exchange, prefix with `+`/`-` to add or remove from defaults.</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order with the pending changes applied.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, including the previewed changes.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods.</ResponseField>
+    <ResponseField name="order_change" type="object">The order change being previewed, with its `actions`.</ResponseField>
+    <ResponseField name="total" type="number">The order's total with the changes applied.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="exchange" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The exchange's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order.</ResponseField>
+    <ResponseField name="return_id" type="string">ID of the exchange's return, if any.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable exchange number.</ResponseField>
+    <ResponseField name="order_version" type="number">The order version the exchange applies to.</ResponseField>
+    <ResponseField name="additional_items" type="object[]">The outbound items sent to the customer.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="return" type="object">
+  The return created for the exchange's inbound items. Present only when the exchange has a return.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The return's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order.</ResponseField>
+    <ResponseField name="status" type="string">The return's status.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location receiving the items.</ResponseField>
+    <ResponseField name="refund_amount" type="number">Amount to refund.</ResponseField>
+    <ResponseField name="items" type="object[]">The return's items, each with its `reason`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/exchanges/oexc_01HXYZABCDEF/request' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { order_preview, exchange, return: orderReturn } =
+  await client.admin.exchanges.$id.request.mutate({
+    $id: "oexc_01HXYZABCDEF",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF",
+    "items": [
+      {
+        "id": "ordli_01HXYZABCDEF",
+        "variant_id": "variant_01HXYZABCDEF",
+        "quantity": 1,
+        "unit_price": 2500,
+        "metadata": { "offer_id": "offer_01HXYZABCDEF" }
+      }
+    ]
+  },
+  "exchange": {
+    "id": "oexc_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "return_id": "return_01HXYZABCDEF",
+    "display_id": 1,
+    "order_version": 2
+  },
+  "return": {
+    "id": "return_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "status": "requested"
+  }
+}
+```
+</ResponseExample>

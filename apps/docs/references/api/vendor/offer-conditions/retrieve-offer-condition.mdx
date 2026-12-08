@@ -1,0 +1,63 @@
+---
+title: "Retrieve Offer Condition"
+api: "GET /vendor/offer-conditions/{id}"
+description: "Retrieve an active offer condition by ID."
+---
+
+Returns a single offer condition. Responds with `404` when the condition does not exist or is not active.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The offer condition's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="offer_condition" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The offer condition's ID.</ResponseField>
+    <ResponseField name="code" type="string">The condition's unique code.</ResponseField>
+    <ResponseField name="label" type="string">The condition's display label.</ResponseField>
+    <ResponseField name="rank" type="number">The condition's sort position.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/offer-conditions/ofcond_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { offer_condition } = await client.vendor.offerConditions.$id.query({
+  $id: "ofcond_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "offer_condition": {
+    "id": "ofcond_01HXYZ",
+    "code": "new",
+    "label": "New",
+    "rank": 0,
+    "metadata": null,
+    "created_at": "2026-01-15T10:00:00.000Z",
+    "updated_at": "2026-01-15T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

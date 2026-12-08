@@ -1,0 +1,75 @@
+---
+title: "List Offer Conditions"
+api: "GET /admin/offer-conditions"
+description: "Retrieve a paginated list of offer conditions."
+---
+
+Returns the conditions that offers can be assigned, sorted by `rank` by default.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">Maximum number of records to return.</ParamField>
+<ParamField query="offset" type="number" default="0">Number of records to skip.</ParamField>
+<ParamField query="order" type="string" default="rank">Field to sort by, prefix with `-` for descending order.</ParamField>
+<ParamField query="fields" type="string">Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+<ParamField query="q" type="string">Search term matched against the condition's code and label.</ParamField>
+<ParamField query="id" type="string | string[]">Filter by condition ID(s).</ParamField>
+<ParamField query="code" type="string | string[]">Filter by code(s).</ParamField>
+<ParamField query="is_active" type="boolean">Filter by active state.</ParamField>
+<ParamField query="created_at" type="object">Filter by creation date using operators like `$gte` and `$lte`.</ParamField>
+<ParamField query="updated_at" type="object">Filter by update date using operators like `$gte` and `$lte`.</ParamField>
+
+## Response
+
+<ResponseField name="offer_conditions" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The condition's ID.</ResponseField>
+    <ResponseField name="code" type="string">The condition's code.</ResponseField>
+    <ResponseField name="label" type="string">The condition's display label.</ResponseField>
+    <ResponseField name="is_active" type="boolean">Whether the condition is active.</ResponseField>
+    <ResponseField name="rank" type="number">The condition's sort position.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string | null">Deletion timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="count" type="number">Total number of matching conditions.</ResponseField>
+<ResponseField name="offset" type="number">Number of records skipped.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of records returned.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/offer-conditions?is_active=true' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { offer_conditions, count } = await client.admin.offerConditions.query({
+  is_active: true,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "offer_conditions": [
+    {
+      "id": "ofcond_01HXYZ",
+      "code": "refurbished",
+      "label": "Refurbished",
+      "is_active": true,
+      "rank": 2,
+      "metadata": null,
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z",
+      "deleted_at": null
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

@@ -1,0 +1,68 @@
+---
+title: "Retrieve Service Zone"
+api: "GET /vendor/fulfillment-sets/{id}/service-zones/{zone_id}"
+description: "Retrieve a service zone of a fulfillment set."
+---
+
+Returns the service zone with its geo zones. A fulfillment set that is not on one of the seller's stock locations returns `404`. A zone that does not belong to the fulfillment set also returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The fulfillment set's ID.
+</ParamField>
+<ParamField path="zone_id" type="string" required>
+  The service zone's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned service zone. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="service_zone" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The service zone's ID.</ResponseField>
+    <ResponseField name="name" type="string">The service zone's name.</ResponseField>
+    <ResponseField name="geo_zones" type="object[]">The geographical areas the zone covers.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion date, `null` unless deleted.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/fulfillment-sets/fuset_01HXYZ/service-zones/serzo_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { service_zone } =
+  await client.vendor.fulfillmentSets.$id.serviceZones.$zoneId.query({
+    $id: "fuset_01HXYZ",
+    $zoneId: "serzo_01HXYZ",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "service_zone": {
+    "id": "serzo_01HXYZ",
+    "name": "United States",
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "deleted_at": null,
+    "geo_zones": [
+      { "id": "fgz_01HXYZ", "type": "country", "country_code": "us" }
+    ]
+  }
+}
+```
+</ResponseExample>

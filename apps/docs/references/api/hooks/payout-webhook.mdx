@@ -1,0 +1,48 @@
+---
+title: "Payout Webhook"
+api: "POST /hooks/payout"
+description: "Receive webhooks from the marketplace's payout provider."
+---
+
+Receives a webhook from the payout provider, such as Stripe Connect. The provider calls this route, not your app: register `https://<your_backend_url>/hooks/payout` as the webhook endpoint in the provider's dashboard.
+
+The route takes no authentication and does not validate the body. It only queues the `payout.webhook_received` event and answers. The provider verifies the request later, in its `getWebhookActionAndData` method, so the route keeps the raw body for signature checks.
+
+## What happens
+
+1. The route emits `payout.webhook_received` with `{ data, rawData, headers }`: the parsed body, the raw body, and the request headers. The event is delayed by 5000 ms and attempted up to 3 times.
+2. The `payout-webhook` subscriber passes the payload to the payout module's `getWebhookActionAndData`, which hands it to the configured provider. Stripe Connect verifies the `stripe-signature` header here; a bad signature throws and the event is retried.
+3. If the provider returns no `data`, or the action `not_supported`, nothing else happens.
+4. Otherwise the subscriber runs `processPayoutForWebhookWorkflow` with the provider's result:
+   - An `account.*` action with `data.id` looks up the payout account by `external_id` and re-syncs it from the provider.
+   - `payout.paid` and `payout.failed` with `data.payout_id` set that payout's status to `paid` or `failed`. A failed payout gets `status_reason: "provider_error"`.
+   - Any other action, or an unknown ID, changes nothing.
+
+See [Process a provider webhook](/platform/payout/guides/process-a-provider-webhook) for setup and [Payout events](/platform/payout/reference/events) for the event payload.
+
+## Body parameters
+
+The body is whatever the provider sends. Mercur forwards it to the provider untouched.
+
+## Response
+
+The route answers `200` with the body `OK` as soon as the event is queued. The response says nothing about whether the provider accepted the signature or the workflow changed a record: both happen later, in the subscriber.
+
+If the event cannot be queued, the route answers `400` with the text `Webhook Error: <message>`.
+
+<RequestExample>
+```bash Stripe CLI
+stripe listen --events account.updated,payout.paid,payout.failed,payout.canceled,payout.updated \
+  --forward-connect-to localhost:9000/hooks/payout
+```
+</RequestExample>
+
+<ResponseExample>
+```text 200
+OK
+```
+
+```text 400
+Webhook Error: <message>
+```
+</ResponseExample>

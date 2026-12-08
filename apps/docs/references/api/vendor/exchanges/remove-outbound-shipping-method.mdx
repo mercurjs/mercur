@@ -1,0 +1,66 @@
+---
+title: "Remove Outbound Shipping Method"
+api: "DELETE /vendor/exchanges/{id}/outbound/shipping-method/{action_id}"
+description: "Remove the outbound shipping method staged on the exchange."
+---
+
+Removes a staged outbound shipping method by the ID of its order change action and returns the order preview.
+
+<Note>An exchange whose order does not belong to the seller returns `404`.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The exchange's ID.
+</ParamField>
+
+<ParamField path="action_id" type="string" required>
+  ID of the order change action that staged the outbound shipping method.
+</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order as it will look once the exchange is confirmed.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="order_change" type="object">The active order change with its staged `actions`.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, each with the `actions` staged against it.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods, each with the `actions` staged against it.</ResponseField>
+    <ResponseField name="return_requested_total" type="number">Total of the items requested for return.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/vendor/exchanges/oexc_01HXYZ/outbound/shipping-method/ordchact_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { order_preview } =
+  await client.vendor.exchanges.$id.outbound.shippingMethod.$actionId.delete({
+    $id: "oexc_01HXYZ",
+    $actionId: "ordchact_01HXYZ",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZ",
+    "order_change": {
+      "id": "ordch_01HXYZ",
+      "exchange_id": "oexc_01HXYZ",
+      "actions": []
+    },
+    "items": [],
+    "shipping_methods": [],
+    "return_requested_total": 0
+  }
+}
+```
+</ResponseExample>

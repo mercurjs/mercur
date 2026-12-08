@@ -1,10 +1,10 @@
 ---
 title: "Order group workflows"
 sidebarTitle: "Workflows"
-description: "Input, output, hooks, steps, and events of the checkout split and the order group read workflows."
+description: "Input, output, hooks, steps, and events of the checkout split, the order group read workflows, and the cart, order, and payment workflows around them."
 ---
 
-Three workflows and one step make up the order group surface: the checkout split that creates groups, and two read workflows that return groups with derived child order statuses. Import them from `@mercurjs/core/workflows` and run them with the Medusa container.
+Three workflows and one step make up the order group surface: the checkout split that creates groups, and two read workflows that return groups with derived child order statuses. Import them from `@mercurjs/core/workflows` and run them with the Medusa container. The page also covers the workflows around the split: the [cart workflows](#cart-workflows) that fill a multi-seller cart, the [order workflows](#order-workflows) that fulfill and change a child order, and the [payment workflows](#payment-workflows) for the cart payment the child orders share.
 
 ```ts
 import {
@@ -33,8 +33,45 @@ The workflow stores its execution (`store: true`) and keeps it for 3 days. It ho
 | --- | --- | --- |
 | `validate` | `{ input, cart }` | Throw to stop the checkout before anything is created |
 | `setOrderStatus` | `{ cart }` | Return `{ status?, status_by_seller_id? }` to set each child order’s initial status; the default is `pending` |
+| `beforePaymentAuthorization` | `{ input }` | Run a last check or side effect after the orders exist and before the payment session is authorized. Throw to roll the checkout back |
+| `orderGroupCreated` | `{ order_group_id, cart_id }` | React to the new group inside the checkout run, after the payment session is authorized |
 
 `SetOrderStatusHookResult` is exported with the workflow. `status_by_seller_id` is keyed by seller id and takes precedence over `status`.
+
+`beforePaymentAuthorization` and `orderGroupCreated` run only when the cart is split in this run, not when the workflow returns an existing group. `beforePaymentAuthorization` receives the workflow input, `{ cart_id }`. When it runs, the group and the child orders are created and linked, the cart has `completed_at`, inventory is reserved, and the `order.placed` and `order_group.created` event steps have run. A handler that throws fails the workflow, so the steps before it compensate and the payment session is never authorized:
+
+```ts title="src/workflows/hooks/before-payment-authorization.ts"
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { completeCartWithSplitOrdersWorkflow } from "@mercurjs/core/workflows"
+
+type CheckoutHooks = {
+  beforePaymentAuthorization: (
+    handler: (
+      data: { input: { cart_id: string } },
+      context: { container: MedusaContainer }
+    ) => Promise<void>
+  ) => void
+}
+
+const hooks = completeCartWithSplitOrdersWorkflow.hooks as unknown as CheckoutHooks
+
+hooks.beforePaymentAuthorization(async ({ input }, { container }) => {
+  const query = container.resolve("query")
+  const { data: [group] } = await query.graph({
+    entity: "order_group",
+    fields: ["id", "orders.id"],
+    filters: { cart_id: input.cart_id },
+  })
+
+  container
+    .resolve("logger")
+    .info(`Authorizing payment for ${group.orders.length} orders`)
+})
+```
+
+<Note>
+  The workflow declares `beforePaymentAuthorization` and `orderGroupCreated` inside its split branch and doesn’t list them in its response, so they aren’t part of the workflow’s TypeScript type. They are registered at runtime under `workflow.hooks`, which is why the example casts. A hook takes one handler per application.
+</Note>
 
 ### Steps
 
@@ -44,9 +81,12 @@ The workflow runs these steps in order. Steps 3 to 6 run only when the cart has 
 2. `validateCartItemsStep`, `validateCartPaymentsStep` and `compensatePaymentIfNeededStep`, then the `validate` and `setOrderStatus` hooks.
 3. `validateSellerCartItemsStep` and `validateSellerCartShippingStep`.
 4. `createOrderGroupStep`, then `createOrdersStep`.
-5. `createRemoteLinkStep`, `mirrorLineItemOfferLinksToOrderStep`, `updateCartsStep` to set `completed_at`, `reserveInventoryStep`, `registerUsageStep`, and two `emitEventStep` calls.
-6. `authorizePaymentSessionStep`, then `splitCapturedCartPaymentWorkflow` and `refreshOrderCommissionLinesWorkflow` as steps.
-7. `releaseLockStep` on the cart id.
+5. `createLinksStep`, `updateCartsStep` to set `completed_at`, `reserveInventoryStep`, `registerUsageStep`, and two `emitEventStep` calls.
+6. The `beforePaymentAuthorization` hook, `authorizePaymentSessionStep`, then the `orderGroupCreated` hook.
+7. When the authorization left the payment captured, an `emitEventStep` for `payment.captured` with the payment id. Core’s `payment.captured` subscriber then runs `splitCapturedCartPaymentWorkflow`, outside the checkout request.
+8. `releaseLockStep` on the cart id.
+
+The workflow doesn’t write commission lines. Core’s `order.placed` subscriber runs `refreshOrderCommissionLinesWorkflow` for the new orders.
 
 ### Events
 
@@ -54,6 +94,7 @@ The workflow runs these steps in order. Steps 3 to 6 run only when the cart has 
 | --- | --- |
 | `order.placed` | `{ id }`, once per child order |
 | `order_group.created` | `{ id }` of the new group |
+| `payment.captured` | `{ id }` of the cart payment, only when the provider captured it on authorization |
 
 ## getOrderGroupDetailWorkflow
 
@@ -96,3 +137,423 @@ Creates one `OrderGroup` record, or returns the cart's existing group when there
 | `customer_id` | `string \| null`, optional | The customer on the cart |
 
 It returns the group. On rollback, it deletes the group with `deleteOrderGroups` only if the step created it. Use it in your own workflow only when you also create and link the child orders yourself.
+
+## Cart workflows
+
+Four workflows replace Medusa’s cart workflows behind the Store API. They price a line from its offer, list and add shipping per seller, and keep a seller’s promotion on that seller’s lines. Each write workflow holds a lock on the cart id with a 2-second wait timeout and a 10-second time to live.
+
+Core registers its own handlers for the `validate` and `setPricingContext` hooks of `addOfferToCartWorkflow` when `@mercurjs/core/workflows` loads. A hook takes one handler, so registering another for those two hooks throws.
+
+### addOfferToCartWorkflow
+
+Adds offers to a cart as line items, priced by the offer, then refreshes the parts of the cart the new lines changed. Workflow id `add-offer-to-cart`, exported as `addOfferToCartWorkflowId`. `POST /store/carts/:id/line-items` runs it. Returns nothing.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `cart_id` | `string` | The cart to add to |
+| `items` | `array` | The lines to add |
+| `items[].offer_id` | `string` | The offer being bought |
+| `items[].variant_id` | `string` | The offer’s variant |
+| `items[].quantity` | `BigNumberInput` | Units to add |
+| `items[].unit_price` | `BigNumberInput`, optional | A custom price. Skips the offer price lookup for the line |
+| `items[].is_tax_inclusive` | `boolean`, optional | Whether a custom `unit_price` includes tax |
+| `items[].requires_shipping` | `boolean`, optional | Whether the line needs a shipping method |
+| `items[].metadata` | `Record<string, unknown> \| null`, optional | Line metadata. The workflow links a new line to the offer id in `metadata.offer_id` |
+| `additional_data` | `Record<string, unknown>`, optional | Passed to the `setPricingContext` hook |
+
+```ts
+import { addOfferToCartWorkflow } from "@mercurjs/core/workflows"
+
+await addOfferToCartWorkflow(container).run({
+  input: {
+    cart_id: "cart_01JD8Q1234567",
+    items: [
+      {
+        offer_id: "offer_01JD8Q1234567",
+        variant_id: "variant_01JD8Q1234567",
+        quantity: 1,
+        requires_shipping: true,
+        metadata: { offer_id: "offer_01JD8Q1234567" },
+      },
+    ],
+  },
+})
+```
+
+<Note>
+  The Store API route sets `metadata.offer_id` for you. When you run the workflow yourself, set it on every item: a line without it gets no offer link in this run.
+</Note>
+
+The workflow runs these steps:
+
+1. `acquireLockStep` on the cart id, a query for the cart that throws when it doesn’t exist, and Medusa’s `validateCartStep`.
+2. The `validate` hook with `{ input, cart }`. Core’s handler checks the offers instead of Medusa’s variant inventory. It throws `INVALID_DATA` when the variant is already in the cart through another offer, `NOT_FOUND` “Offer … was not found”, `INVALID_DATA` “Offer … is not available: its seller is not accepting orders”, and `NOT_ALLOWED` with the code `insufficient_inventory` when the cart’s total demand on an inventory item exceeds its stock.
+3. The `setPricingContext` hook with `{ cart, variantIds, items, additional_data }`. Core’s handler returns `{ offer_id }` with the offer ids of the new items and of the lines already in the cart, and throws `INVALID_DATA` “Every cart line item must resolve to an offer_id” when there are none.
+4. `getLineItemPricingQuantitiesStep`, a query for the variants, and `getVariantPriceSetsStep` with the pricing context. The workflow throws `INVALID_DATA` “Variants … do not exist or belong to a product that is not published” and “Variants with IDs … do not have a price” for a line with no price and no `unit_price`.
+5. `validateLineItemPricesStep`, `getLineItemActionsStep`, `getTranslatedLineItemsStep`, then `createLineItemsStep` and `updateLineItemsStep`.
+6. `createLinksStep`, which links each created line to its offer.
+7. `refreshCartShippingMethodsWorkflow`, `upsertTaxLinesWorkflow` for the added and updated lines, `updateCartPromotionsWorkflow` only when the cart has promotion codes or an automatic promotion is active, and `refreshPaymentCollectionForCartWorkflow`.
+8. `emitEventStep` for `cart.updated` with `{ id }`, and `releaseLockStep`.
+
+- **Hooks**: `validate` with `{ input, cart }`, `setPricingContext` with `{ cart, variantIds, items, additional_data }`. Both already have a core handler
+- **Events**: `cart.updated`
+
+### listSellerShippingOptionsForCartWorkflow
+
+Lists the shipping options available to a cart, grouped by seller. Workflow id `list-seller-shipping-options-for-cart`. `GET /store/shipping-options` runs it, and `addSellerShippingMethodToCartWorkflow` runs it as a step. It writes nothing.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `cart_id` | `string` | The cart to list options for |
+| `is_return` | `boolean`, optional | List return options. Defaults to `false` |
+| `enabled_in_store` | `boolean`, optional | Filters on the option’s `enabled_in_store` rule. Defaults to `true` |
+| `option_ids` | `string[]`, optional | Limits the result to these options |
+| `fields` | `string[]`, optional | Extra shipping option fields to return |
+| `additional_data` | `Record<string, unknown>`, optional | Passed to both hooks |
+
+It returns `Record<string, ShippingOptionDTO[]>`, keyed by seller id. Each option also carries `amount`, `is_tax_inclusive`, `insufficient_inventory`, and its `seller` with `id`, `name`, and `handle`. `insufficient_inventory` is `true` when a cart line that requires shipping has less available stock than its quantity at the option’s stock location, or no level there. Options without a seller are left out.
+
+The workflow runs these steps:
+
+1. A query for the cart with its lines and offers, which throws when the cart doesn’t exist, then `validatePresenceOfStep`, which throws when the cart has no `sales_channel_id`, `region_id`, or `currency_code`.
+2. A query for the stock locations of the sellers in the cart, narrowed to the locations linked to the cart’s sales channel. Their fulfillment sets decide which options are listed.
+3. The `setPricingContext` and `setShippingOptionsContext` hooks.
+4. A query for the shipping options of those fulfillment sets that serve the cart’s shipping address, with their calculated prices.
+5. `getTranslatedShippingOptionsStep` with the cart’s locale.
+
+| Hook | Receives | Return |
+| --- | --- | --- |
+| `setPricingContext` | `{ cart, fulfillmentSetIds, additional_data }` | A `StepResponse` with an object merged into the price calculation context |
+| `setShippingOptionsContext` | `{ cart, fulfillmentSetIds, additional_data }` | A `StepResponse` with an object merged into the shipping option rule context |
+
+Core registers no handler for these two hooks. The workflow emits no events.
+
+### addSellerShippingMethodToCartWorkflow
+
+Adds shipping methods to a cart and replaces the methods the cart already has from the same sellers. Workflow id `add-seller-shipping-method-to-cart`. `POST /store/carts/:id/shipping-methods` runs it. Returns nothing.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `cart_id` | `string` | The cart |
+| `options` | `{ id: string, data?: Record<string, unknown> }[]` | Shipping options to add, with optional data for the fulfillment provider |
+| `additional_data` | `Record<string, unknown>`, optional | Passed to `listSellerShippingOptionsForCartWorkflow` |
+
+The input type is Medusa’s `AddShippingMethodToCartWorkflowInput` with `additional_data`.
+
+The workflow runs these steps:
+
+1. `acquireLockStep` on the cart id, a query for the cart that throws when it doesn’t exist, and `validateCartStep`.
+2. The `validate` hook with `{ input, cart }`.
+3. A query for the sellers of the requested options and of the cart’s current methods, and `listSellerShippingOptionsForCartWorkflow` for the requested options. Options are priced from the sellers in the cart, not from every location of the cart’s sales channel.
+4. `validateCartShippingOptionsStep`, `validateCartShippingOptionsPriceStep`, and `validateAndReturnShippingMethodsDataStep`. The workflow also throws `INVALID_DATA` “Shipping option with ID … do not have a price”.
+5. `removeShippingMethodFromCartStep` for the cart’s methods whose option belongs to a seller of a requested option, and `addShippingMethodToCartStep` for the new methods.
+6. `upsertTaxLinesWorkflow` for the new methods, `updateCartPromotionsWorkflow` only when the cart has promotion codes or an automatic promotion is active, and `refreshPaymentCollectionForCartWorkflow`.
+7. `emitEventStep` for `cart.updated` with `{ id }`, and `releaseLockStep`.
+
+- **Hooks**: `validate` with `{ input, cart }`
+- **Events**: `cart.updated`
+
+A cart keeps one method per seller this way: adding a second option of the same seller replaces the first, and other sellers’ methods stay.
+
+### updateCartSellerPromotionsWorkflow
+
+Adds, removes, or replaces the promotion codes on a cart and recomputes its adjustments. Workflow id `update-cart-seller-promotions`. `POST /store/carts/:id/promotions` runs it. Returns nothing.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `cart_id` | `string`, optional | The cart. Used when `cart` isn’t passed |
+| `cart` | `object`, optional | A cart already loaded with the fields the promotion steps need. Skips the query |
+| `promo_codes` | `string[]`, optional | The codes to apply the action to |
+| `action` | `PromotionActions.ADD \| REMOVE \| REPLACE`, optional | Defaults to `ADD` |
+| `force_refresh_payment_collection` | `boolean`, optional | Run `refreshPaymentCollectionForCartWorkflow` after the update |
+
+The input type is Medusa’s `UpdateCartPromotionsWorkflowInput`.
+
+The workflow runs these steps:
+
+1. A query for the cart when `cart` isn’t passed, `validateCartStep`, and `acquireLockStep` on the cart id.
+2. The `validate` hook with `{ input, cart }`.
+3. `getPromotionCodesToApply`, `getActionsToComputeFromPromotionsStep`, and `prepareAdjustmentsFromPromotionActionsStep`.
+4. In parallel: `removeLineItemAdjustmentsStep`, `removeShippingMethodAdjustmentsStep`, `createLineItemAdjustmentsStep`, `createShippingMethodAdjustmentsStep`, and `updateCartPromotionsStep`, which stores the computed codes on the cart.
+5. `refreshPaymentCollectionForCartWorkflow` when `force_refresh_payment_collection` is `true`, then `releaseLockStep`.
+
+- **Hooks**: `validate` with `{ input, cart }`
+- **Events**: none
+
+Core patches Medusa’s `prepareAdjustmentsFromPromotionActionsStep` when it loads. The patched step drops every adjustment a seller’s promotion would put on another seller’s line item or shipping method. A promotion with no seller link is a platform promotion and can discount any line. The same rule applies when Medusa’s `updateCartPromotionsWorkflow` runs during a cart refresh.
+
+## Order workflows
+
+These workflows run on one child order. Mercur keeps inventory on the offer, not the variant, so each one reads the offer’s inventory item links (`offer.inventory_item_link`) of the order’s lines to decide which inventory items and reservations to change. A link’s `required_quantity` multiplies the line quantity.
+
+### createOrderFulfillmentWorkflow
+
+Creates a fulfillment for items of an order and takes the shipped units out of stock. Workflow id `mercur-create-order-fulfillment`, exported as `createOrderFulfillmentWorkflowId`. `POST /vendor/orders/:id/fulfillments` runs it. Returns the `FulfillmentDTO`.
+
+The input type is Medusa’s `OrderWorkflow.CreateOrderFulfillmentWorkflowInput` with `additional_data`:
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `order_id` | `string` | The order to fulfill |
+| `items` | `{ id: string, quantity: BigNumberInput }[]` | Order line items and the quantity of each to fulfill |
+| `location_id` | `string \| null`, optional | The stock location to ship from. Defaults to the location of the shipping option’s fulfillment set |
+| `shipping_option_id` | `string`, optional | Defaults to the option of the order’s first shipping method |
+| `items_list` | `OrderLineItemDTO[]`, optional | Line items to use instead of the order’s own |
+| `labels` | `array`, optional | Shipping labels for the fulfillment |
+| `metadata` | `Record<string, unknown> \| null`, optional | Stored on the fulfillment |
+| `created_by` | `string`, optional | The user creating the fulfillment |
+| `no_notification` | `boolean`, optional | Included in the event payload |
+| `additional_data` | `Record<string, unknown>`, optional | Passed to the `fulfillmentCreated` hook |
+
+The workflow runs these steps:
+
+1. A query for the order, which throws when it doesn’t exist.
+2. `mercur-create-order-fulfillment-validate-order` (`createOrderFulfillmentValidateOrderStep`): throws `INVALID_DATA` “No items to fulfill” for an empty `items`, when the order is canceled, when an item id isn’t on the order, and when `items` mixes lines that require shipping with lines that don’t.
+3. Queries for the shipping option, the lines’ reservations, and the lines’ offers with their inventory item links.
+4. Medusa’s `createFulfillmentWorkflow`. A line with reservations gets one fulfillment item per offer inventory link, with the link’s inventory item and `required_quantity` times the line quantity. A line with reservations but no offer links uses the reservations’ inventory items. A line without reservations gets one fulfillment item with no inventory item, and its stock isn’t changed. The workflow throws `INVALID_DATA` when neither `location_id` nor the shipping option gives a stock location.
+5. `adjustInventoryLevelsStep`, which lowers the stocked quantity of each inventory item at the location. Before it, the workflow throws `INVALID_DATA` “Quantity to fulfill exceeds the reserved quantity for the item: …” when a reservation holds less than the units being shipped.
+6. In parallel: `registerOrderFulfillmentStep`, `createRemoteLinkStep` to link the fulfillment to the order, `updateReservationsStep` and `deleteReservationsStep` for the consumed reservations, and `emitEventStep` for `order.fulfillment_created`.
+7. The `fulfillmentCreated` hook.
+
+A reservation that points at an inventory item the offer no longer links to is consumed too, and the stock is taken from the offer’s inventory items.
+
+- **Hooks**: `fulfillmentCreated` with `{ fulfillment, additional_data }`
+- **Events**: `order.fulfillment_created` with `{ order_id, fulfillment_id, no_notification }`
+
+`fulfillmentCreated` runs last, after the fulfillment exists and the stock is adjusted. `fulfillment` is the `FulfillmentDTO` the workflow returns. A handler that throws fails the workflow, and the steps before it compensate:
+
+```ts title="src/workflows/hooks/fulfillment-created.ts"
+import { createOrderFulfillmentWorkflow } from "@mercurjs/core/workflows"
+
+createOrderFulfillmentWorkflow.hooks.fulfillmentCreated(
+  async ({ fulfillment, additional_data }, { container }) => {
+    const logger = container.resolve("logger")
+    logger.info(`Fulfillment ${fulfillment.id} created`)
+  }
+)
+```
+
+### cancelOrderFulfillmentWorkflow
+
+Cancels a fulfillment that hasn’t shipped and puts its units back in stock and back under reservation. Workflow id `mercur-cancel-order-fulfillment`, exported as `cancelOrderFulfillmentWorkflowId`. `POST /vendor/orders/:id/fulfillments/:fulfillment_id/cancel` runs it. Returns nothing.
+
+The input type is Medusa’s `OrderWorkflow.CancelOrderFulfillmentWorkflowInput` with `additional_data`:
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `order_id` | `string` | The order |
+| `fulfillment_id` | `string` | The fulfillment to cancel |
+| `canceled_by` | `string`, optional | The user canceling the fulfillment |
+| `no_notification` | `boolean`, optional | Included in the event payload |
+| `additional_data` | `Record<string, unknown>`, optional | Passed to the `orderFulfillmentCanceled` hook |
+
+The workflow runs these steps:
+
+1. A query for the order and its fulfillments, which throws when the order doesn’t exist.
+2. `mercur-cancel-order-fulfillment-validate-order` (`cancelOrderFulfillmentValidateOrderStep`): throws `INVALID_DATA` when the order is canceled or the fulfillment isn’t on the order, and `NOT_ALLOWED` “The fulfillment is already canceled” or “The fulfillment has already been shipped. Shipped fulfillments cannot be canceled”.
+3. Queries for the lines’ reservations and the lines’ offers with their inventory item links.
+4. `adjustInventoryLevelsStep`, which adds each fulfillment item’s quantity back to its inventory item at the fulfillment’s location. Only items whose inventory item is still linked to the line’s offer are restocked.
+5. In parallel: `cancelOrderFulfillmentStep`, `createReservationsStep` or `updateReservationsStep` to reserve the units again, and `emitEventStep` for `order.fulfillment_canceled`.
+6. Medusa’s `cancelFulfillmentWorkflow` for the fulfillment.
+7. The `orderFulfillmentCanceled` hook.
+
+- **Hooks**: `orderFulfillmentCanceled` with `{ fulfillment, additional_data }`
+- **Events**: `order.fulfillment_canceled` with `{ order_id, fulfillment_id, no_notification }`
+
+`orderFulfillmentCanceled` runs last. `fulfillment` is the fulfillment as it was read before the cancel, with `id`, `location_id`, `canceled_at`, `shipped_at`, and `items` (`id`, `quantity`, `line_item_id`, `inventory_item_id`):
+
+```ts title="src/workflows/hooks/order-fulfillment-canceled.ts"
+import { cancelOrderFulfillmentWorkflow } from "@mercurjs/core/workflows"
+
+cancelOrderFulfillmentWorkflow.hooks.orderFulfillmentCanceled(
+  async ({ fulfillment }, { container }) => {
+    const logger = container.resolve("logger")
+    logger.info(
+      `Fulfillment ${fulfillment.id} canceled with ${fulfillment.items.length} items`
+    )
+  }
+)
+```
+
+### markOrderFulfillmentAsDeliveredWorkflow
+
+Marks a fulfillment of an order as delivered. This is Medusa’s `markOrderFulfillmentAsDeliveredWorkflow`, exported from `@mercurjs/core/workflows` with one addition: core patches the workflow when it loads so that it ends with a `fulfillmentDelivered` hook, and the export carries the hook’s type. `POST /vendor/orders/:id/fulfillments/:fulfillment_id/mark-as-delivered` runs it. Returns nothing.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `orderId` | `string` | The order |
+| `fulfillmentId` | `string` | The fulfillment to mark as delivered |
+| `no_notification` | `boolean`, optional | Included in Medusa’s delivery event |
+
+The steps and the event are Medusa’s. The hook is the last step, after Medusa’s delivery event is emitted:
+
+| Hook | Receives |
+| --- | --- |
+| `fulfillmentDelivered` | `{ order_id, fulfillment_id }` |
+
+Use it for work that must succeed or fail with the delivery, such as releasing a seller’s funds in a ledger. A handler that throws fails the workflow, and the steps before it compensate:
+
+```ts title="src/workflows/hooks/fulfillment-delivered.ts"
+import { markOrderFulfillmentAsDeliveredWorkflow } from "@mercurjs/core/workflows"
+
+markOrderFulfillmentAsDeliveredWorkflow.hooks.fulfillmentDelivered(
+  async ({ order_id, fulfillment_id }, { container }) => {
+    const logger = container.resolve("logger")
+    logger.info(`Fulfillment ${fulfillment_id} of ${order_id} delivered`)
+  }
+)
+```
+
+### confirmReturnReceiveWorkflow
+
+Confirms the receipt of returned items, restocks them on the offer’s inventory items, and updates the return. Workflow id `mercur-confirm-return-receive`, exported as `confirmReturnReceiveWorkflowId`. `POST /admin/returns/:id/receive/confirm` and `POST /vendor/returns/:id/receive/confirm` run it. Returns the order preview (`OrderPreviewDTO`).
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `return_id` | `string` | The return whose receipt to confirm |
+| `confirmed_by` | `string`, optional | Stamped on the order change |
+
+The workflow runs these steps:
+
+1. Queries for the return with its items’ offers, the order, and the return’s `pending` or `requested` order change. The return and the order queries throw when the record doesn’t exist.
+2. A transform that reads the change’s `RECEIVE_RETURN_ITEM` and `RECEIVE_DAMAGED_RETURN_ITEM` actions. It throws `NOT_ALLOWED` “Cannot receive the return at location …” when the returned offers have inventory items and none is stocked at the return’s location.
+3. In parallel: `updateReturnsStep`, `updateReturnItemsStep`, `mercur-confirm-order-changes`, and `adjustInventoryLevelsStep`.
+4. In parallel: `createOrUpdateOrderPaymentCollectionWorkflow` for the order, and `emitEventStep` for `order.return_received`.
+5. The `returnReceived` hook, then `previewOrderChangeStep`.
+
+The return becomes `received`, with `received_at`, when every item is fully received, and `partially_received` otherwise. Each item’s `received_quantity` counts good and damaged units; `damaged_quantity` counts the damaged ones. Only good units are restocked: for each offer, every linked inventory item gains the received quantity times the link’s `required_quantity` at the return’s location. On rollback, `mercur-confirm-order-changes` undoes the confirmed order change.
+
+- **Hooks**: `returnReceived`
+- **Events**: `order.return_received` with `{ order_id, return_id }`
+
+`returnReceived` runs after the return, the order change, and the stock are written:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `order_id` | `string` | The order the return belongs to |
+| `return_id` | `string` | The return |
+| `seller_id` | `string \| null` | The seller linked to the order, or `null` |
+| `items` | `{ id, received_quantity, damaged_quantity }[]` | The return items received in this confirmation, by return item id, with the quantities from this confirmation |
+
+```ts title="src/workflows/hooks/return-received.ts"
+import { confirmReturnReceiveWorkflow } from "@mercurjs/core/workflows"
+
+confirmReturnReceiveWorkflow.hooks.returnReceived(
+  async ({ return_id, seller_id, items }, { container }) => {
+    const logger = container.resolve("logger")
+    const damaged = items.filter((item) => Number(item.damaged_quantity) > 0)
+    logger.info(
+      `Return ${return_id} for ${seller_id}: ${damaged.length} damaged items`
+    )
+  }
+)
+```
+
+### confirmClaimRequestWorkflow
+
+Confirms a claim, then sizes the reservations of its replacement items from their offers. Workflow id `mercur-confirm-claim-request`, exported as `confirmClaimRequestWorkflowId`. `POST /admin/claims/:id/request` and `POST /vendor/claims/:id/request` run it. Returns the order preview (`OrderPreviewDTO`).
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `claim_id` | `string` | The claim to confirm |
+| `confirmed_by` | `string`, optional | Passed to Medusa’s workflow |
+
+The workflow runs two steps:
+
+1. Medusa’s `confirmClaimRequestWorkflow` as a step, with the same input.
+2. `mercur-adjust-claim-reservations-for-offers`: for each of the claim’s additional items whose line has an offer with inventory links, it rewrites the line’s reservations.
+
+The second step handles two cases. When the offer links one inventory item with a `required_quantity` above 1, it sets the line’s reservations for that item to the ordered quantity times `required_quantity`. When the offer links several inventory items, it deletes the line’s reservations and creates one per linked item at the location of the first deleted reservation. It leaves a line alone when the offer links one item with a `required_quantity` of 1, or when the line has no reservation. On rollback it restores the previous reservation quantities, deletes the reservations it created, and recreates the ones it deleted.
+
+It exposes no hooks and emits no events of its own. Medusa’s nested workflow emits its own.
+
+### confirmExchangeRequestWorkflow
+
+Confirms an exchange, then sizes the reservations of its additional items from their offers. Workflow id `mercur-confirm-exchange-request`, exported as `confirmExchangeRequestWorkflowId`. `POST /admin/exchanges/:id/request` and `POST /vendor/exchanges/:id/request` run it. Returns the order preview (`OrderPreviewDTO`).
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `exchange_id` | `string` | The exchange to confirm |
+| `confirmed_by` | `string`, optional | Passed to Medusa’s workflow |
+
+It runs Medusa’s `confirmExchangeRequestWorkflow` as a step, then `mercur-adjust-exchange-reservations-for-offers`, which applies the same reservation rules and the same compensation as the claim step to the exchange’s additional items. No hooks, and no events of its own.
+
+### confirmOrderEditRequestWorkflow
+
+Confirms an order edit, then rebuilds the reservations of the order’s lines from their offers. Workflow id `mercur-confirm-order-edit-request`, exported as `confirmOrderEditRequestWorkflowId`. `POST /admin/order-edits/:id/confirm` and `POST /vendor/order-edits/:id/confirm` run it. Returns the order preview (`OrderPreviewDTO`).
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `order_id` | `string` | The order whose edit to confirm |
+| `confirmed_by` | `string`, optional | Passed to Medusa’s workflow |
+
+The workflow runs two steps:
+
+1. Medusa’s `confirmOrderEditRequestWorkflow` as a step, with the same input.
+2. `mercur-adjust-order-edit-reservations-for-offers`: for each order line whose offer has inventory links and that still has unfulfilled units, it makes the line’s reservations match the offer.
+
+Variants in Mercur don’t manage inventory, so Medusa’s confirm reserves nothing for added items. The second step fills that gap. For each linked inventory item it wants one reservation of the unfulfilled quantity (`quantity` minus `fulfilled_quantity`) times the link’s `required_quantity`. When the line’s reservations already match, it leaves them. Otherwise it deletes them and creates the wanted ones. It keeps a reservation’s current location when that location has enough available stock, counting the units the deleted reservation frees. If not, it picks the first location level of the inventory item with enough available stock, and falls back to the current location or the item’s first level. On rollback it deletes the reservations it created and recreates the ones it deleted.
+
+It exposes no hooks and emits no events of its own.
+
+## Payment workflows
+
+A multi-seller cart has one payment. Until it is captured, the authorization is shared by every child order of the cart. These two workflows cover the capture and the release of that payment.
+
+### capturePaymentWorkflow
+
+Captures a payment. This is Medusa’s `capturePaymentWorkflow`, exported from `@mercurjs/core/workflows` with one addition: core patches the workflow when it loads so that it ends with a `paymentCaptured` hook, and the export carries the hook’s type. `POST /vendor/payments/:id/capture` runs it, and `processPaymentWorkflow` runs it as a step for a provider webhook. Returns the `PaymentDTO`.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `payment_id` | `string` | The payment to capture |
+| `amount` | `BigNumberInput`, optional | The amount to capture. Defaults to the full payment amount |
+| `captured_by` | `string`, optional | The user capturing the payment |
+
+The steps are Medusa’s, and the workflow emits `payment.captured` with `{ id }`. Core’s subscriber to that event runs `splitCapturedCartPaymentWorkflow`, which gives each child order of the cart a captured payment for its share. The hook is the last step, after the event is emitted:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `payment` | `PaymentDTO` | The captured payment |
+| `order_id` | `string \| null` | The order linked to the payment, or `null` when there is none |
+| `amount` | `BigNumberInput \| null` | The `amount` from the input, or `null` for a full capture |
+
+Use the hook for work that must succeed or fail with the capture, such as a ledger entry. A handler that throws fails the workflow, and the steps before it compensate:
+
+```ts title="src/workflows/hooks/payment-captured.ts"
+import { capturePaymentWorkflow } from "@mercurjs/core/workflows"
+
+capturePaymentWorkflow.hooks.paymentCaptured(
+  async ({ payment, order_id, amount }, { container }) => {
+    const logger = container.resolve("logger")
+    logger.info(`Payment ${payment.id} captured for order ${order_id}`)
+  }
+)
+```
+
+The same patch adds a `paymentRefunded` hook to Medusa’s `refundPaymentWorkflow`, which core exports the same way. It receives `{ payment, order_id, amount, credit_line_amount, refund_reason, is_replay }`.
+
+### voidCanceledCartPaymentWorkflow
+
+Voids a cart’s payment once every order of the cart is canceled. Workflow id `void-canceled-cart-payment`, exported as `voidCanceledCartPaymentWorkflowId`. Core’s `order.canceled` subscriber runs it for the canceled order’s cart.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `cart_id` | `string` | The cart whose payment to void |
+
+```ts
+import { voidCanceledCartPaymentWorkflow } from "@mercurjs/core/workflows"
+
+const { result } = await voidCanceledCartPaymentWorkflow(container).run({
+  input: { cart_id: "cart_01JD8Q1234567" },
+})
+```
+
+The workflow runs these steps:
+
+1. Queries for the cart’s payment collection and for the orders linked to the cart.
+2. A transform that plans the void. The plan is empty when the cart has no payment collection, no payment, or no orders, when the payment has a capture, or when at least one order isn’t canceled.
+3. `cancelPaymentStep` for the planned payment.
+4. `updatePaymentCollectionStep`, which sets the cart’s payment collection to `canceled`, when the plan isn’t empty.
+
+It returns the plan, `{ payment_ids: string[], payment_collection_ids: string[] }`. Both arrays are empty when nothing was voided. Canceling one order of several leaves the shared authorization in place. No hooks and no events.

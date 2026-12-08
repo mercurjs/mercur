@@ -1,0 +1,66 @@
+---
+title: "Media links"
+sidebarTitle: "Links"
+description: "The two module links that connect media images to product categories and product collections."
+---
+
+A media image stores no foreign key. Two module links in `packages/core/src/links/` connect it to its owner, and `query.graph` follows them through the `media_images` alias. In both links the category or collection is the parent side and the image side is a list: one owner has many images.
+
+```ts
+const { data: categories } = await query.graph({
+  entity: "product_category",
+  fields: ["id", "name", "media_images.url", "media_images.is_thumbnail"],
+})
+```
+
+This loads every category with its gallery images and icon.
+
+## Product category and media image
+
+Connects a product category to its gallery images and icon. Written by `setCategoryImagesWorkflow` through Medusa’s `createRemoteLinkStep`, and dismissed by the same workflow when an image is replaced or removed.
+
+| Property | Value |
+| --- | --- |
+| File | `media-product-category-link.ts` |
+| Sides | `Modules.PRODUCT` `product_category` and `MercurModules.MEDIA` `media_image` |
+| Cardinality | One category, many images |
+| Alias | `product_category.media_images` |
+
+To write the link yourself, use these keys:
+
+```ts
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { MercurModules } from "@mercurjs/types"
+
+const link = container.resolve(ContainerRegistrationKeys.LINK)
+
+await link.create({
+  [Modules.PRODUCT]: { product_category_id: "pcat_01JD8Q1234567" },
+  [MercurModules.MEDIA]: { media_image_id: "medimg_01JD8Q1234567" },
+})
+```
+
+## Product collection and media image
+
+Connects a product collection to its gallery images and icon. Written and dismissed by `setCollectionImagesWorkflow` in the same way.
+
+| Property | Value |
+| --- | --- |
+| File | `media-product-collection-link.ts` |
+| Sides | `Modules.PRODUCT` `product_collection` and `MercurModules.MEDIA` `media_image` |
+| Cardinality | One collection, many images |
+| Alias | `product_collection.media_images` |
+
+```ts
+const { data: [collection] } = await query.graph({
+  entity: "product_collection",
+  fields: ["title", "media_images.url", "media_images.type", "media_images.rank"],
+  filters: { id: "pcol_01JD8Q1234567" },
+})
+```
+
+The link keys are `product_collection_id` on the Product side and `media_image_id` on the Media side.
+
+<Warning>
+  The alias is `media_images`, not `images`. Categories and collections live in Medusa’s Product module, which also owns `Product.images`. A link alias named `images` there shadows that relation and breaks every product query, so don’t define one.
+</Warning>

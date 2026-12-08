@@ -1,0 +1,73 @@
+---
+title: "Update Stock Location Sales Channels"
+api: "POST /vendor/stock-locations/{id}/sales-channels"
+description: "Link sales channels to a stock location or unlink them."
+---
+
+Adds and removes links between the stock location and sales channels, then returns the stock location. A location that is not linked to the seller returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The stock location's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned stock location. Prefix with `+`/`-` to add to or remove from the defaults. The linked sales channels are not part of the defaults; request them with `+sales_channels.id`.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">
+  IDs of the sales channels to link to the stock location.
+</ParamField>
+
+<ParamField body="remove" type="string[]">
+  IDs of the sales channels to unlink from the stock location.
+</ParamField>
+
+## Response
+
+<ResponseField name="stock_location" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The stock location's ID.</ResponseField>
+    <ResponseField name="name" type="string">The stock location's name.</ResponseField>
+    <ResponseField name="address" type="object">The address with `id`, `address_1`, `address_2`, `city`, `country_code`, `phone`, `province`, `postal_code`, and `metadata`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/stock-locations/sloc_01HXYZ/sales-channels?fields=+sales_channels.id' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "add": ["sc_01HXYZ"] }'
+```
+
+```ts JS Client
+const { stock_location } =
+  await client.vendor.stockLocations.$id.salesChannels.mutate({
+    $id: "sloc_01HXYZ",
+    fields: "+sales_channels.id",
+    add: ["sc_01HXYZ"],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "stock_location": {
+    "id": "sloc_01HXYZ",
+    "name": "Main Warehouse",
+    "sales_channels": [{ "id": "sc_01HXYZ" }]
+  }
+}
+```
+</ResponseExample>

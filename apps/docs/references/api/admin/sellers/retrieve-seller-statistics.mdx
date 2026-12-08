@@ -1,0 +1,45 @@
+---
+title: "Retrieve Seller Statistics"
+api: "GET /admin/sellers/statistics"
+description: "Count sellers by status, plus premium sellers."
+---
+
+Returns the number of sellers in each status, the total, and how many are premium.
+
+## Response
+
+<ResponseField name="statistics" type="object">
+  <Expandable title="properties">
+    <ResponseField name="total" type="number">Total number of sellers.</ResponseField>
+    <ResponseField name="premium" type="number">Number of sellers marked as premium.</ResponseField>
+    <ResponseField name="by_status" type="object">Number of sellers per status, keyed by `open`, `pending_approval`, `suspended`, and `terminated`. A status without sellers is `0`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/sellers/statistics' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { statistics } = await client.admin.sellers.statistics.query()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "statistics": {
+    "total": 133,
+    "premium": 12,
+    "by_status": {
+      "open": 118,
+      "pending_approval": 9,
+      "suspended": 4,
+      "terminated": 2
+    }
+  }
+}
+```
+</ResponseExample>

@@ -1,0 +1,40 @@
+---
+title: "Delete Collection"
+api: "DELETE /admin/collections/{id}"
+description: "Delete a product collection and its images."
+---
+
+Deletes the collection. Mercur overrides the Medusa route to remove the collection's images and icon before deleting it.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The collection's ID.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The deleted collection's ID.</ResponseField>
+<ResponseField name="object" type="string">The object type: `collection`.</ResponseField>
+<ResponseField name="deleted" type="boolean">Whether the collection was deleted.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/admin/collections/pcol_01HXYZ' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const result = await client.admin.collections.$id.delete({
+  $id: "pcol_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "pcol_01HXYZ",
+  "object": "collection",
+  "deleted": true
+}
+```
+</ResponseExample>

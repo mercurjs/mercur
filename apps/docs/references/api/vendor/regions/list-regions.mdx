@@ -1,0 +1,104 @@
+---
+title: "List Regions"
+api: "GET /vendor/regions"
+description: "Retrieve a paginated list of the regions assigned to the seller."
+---
+
+Returns the regions assigned to the current seller, with their countries. A seller with no assigned region gets an empty list.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  The maximum number of regions to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of regions to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults. Besides the default relations, only `payment_providers` can be requested.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against region fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by region ID(s). IDs of regions not assigned to the seller are ignored.
+</ParamField>
+
+<ParamField query="currency_code" type="string | string[]">
+  Filter by currency code(s).
+</ParamField>
+
+<ParamField query="name" type="string | string[]">
+  Filter by name(s).
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="regions" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The region's ID.</ResponseField>
+    <ResponseField name="name" type="string">The region's name.</ResponseField>
+    <ResponseField name="currency_code" type="string">The region's currency code.</ResponseField>
+    <ResponseField name="automatic_taxes" type="boolean">Whether taxes are calculated automatically in the region.</ResponseField>
+    <ResponseField name="countries" type="object[]">The countries that belong to the region.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching regions.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped regions.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned regions.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/regions?currency_code=eur' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { regions, count } = await client.vendor.regions.query({
+  currency_code: "eur",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "regions": [
+    {
+      "id": "reg_01HXYZ",
+      "name": "Europe",
+      "currency_code": "eur",
+      "automatic_taxes": true,
+      "countries": [
+        { "iso_2": "de", "name": "GERMANY", "display_name": "Germany" }
+      ],
+      "metadata": null
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

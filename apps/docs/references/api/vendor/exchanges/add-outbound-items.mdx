@@ -1,0 +1,83 @@
+---
+title: "Add Outbound Items"
+api: "POST /vendor/exchanges/{id}/outbound/items"
+description: "Add the items the seller sends to the customer in the exchange."
+---
+
+Stages new items on the exchange and returns the order preview. Each item is resolved to one of the seller's offers.
+
+<Note>
+  The unit price is always the offer's price in the order's currency; the request cannot set it. An offer without a price in that currency is rejected. The created line item carries the offer in `metadata.offer_id`.
+</Note>
+
+Pass `offer_id` to name the offer directly; an offer owned by another seller is rejected. When only `variant_id` is passed, the seller's offer for that variant is used and the request fails if the seller has none.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The exchange's ID.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="items" type="object[]" required>
+  The items to send. Each item needs `offer_id` or `variant_id`.
+  <Expandable title="properties">
+    <ParamField body="offer_id" type="string">ID of the seller's offer.</ParamField>
+    <ParamField body="variant_id" type="string">ID of a product variant the seller has an offer for. Used when `offer_id` is not set.</ParamField>
+    <ParamField body="quantity" type="number" required>Quantity to send.</ParamField>
+    <ParamField body="internal_note" type="string">Note visible to the seller and operator only.</ParamField>
+    <ParamField body="allow_backorder" type="boolean">Whether the item can be added when it is out of stock.</ParamField>
+    <ParamField body="metadata" type="object">Custom key-value pairs. The `offer_id` and `seller_id` keys are reserved and dropped.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order as it will look once the exchange is confirmed.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="order_change" type="object">The active order change with its staged `actions`.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, each with the `actions` staged against it.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods, each with the `actions` staged against it.</ResponseField>
+    <ResponseField name="return_requested_total" type="number">Total of the items requested for return.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/exchanges/oexc_01HXYZ/outbound/items' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "items": [{ "offer_id": "offer_01HXYZ", "quantity": 1 }]
+  }'
+```
+
+```ts JS Client
+const { order_preview } = await client.vendor.exchanges.$id.outbound.items.mutate({
+  $id: "oexc_01HXYZ",
+  items: [{ offer_id: "offer_01HXYZ", quantity: 1 }],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZ",
+    "order_change": {
+      "id": "ordch_01HXYZ",
+      "exchange_id": "oexc_01HXYZ",
+      "actions": [{ "id": "ordchact_01HXYZ", "action": "ITEM_ADD" }]
+    },
+    "items": [],
+    "shipping_methods": [],
+    "return_requested_total": 0
+  }
+}
+```
+</ResponseExample>

@@ -1,14 +1,14 @@
 ---
 title: "Order group events"
 sidebarTitle: "Events"
-description: "The events emitted when checkout splits a cart into an order group, with their payloads and a subscriber example."
+description: "The events emitted when checkout splits a cart into an order group and by the cart, order, and payment workflows around it, with payloads and a subscriber example."
 ---
 
-Order groups emit one event of their own, `order_group.created`, when checkout splits a cart. The same run emits Medusa’s `order.placed` for every child order. Subscribe to these events to send confirmations, sync external systems, or start follow-up workflows.
+Order groups emit one event of their own, `order_group.created`, when checkout splits a cart. The same run emits Medusa’s `order.placed` for every child order. The cart, order, and payment workflows around the split emit Medusa’s own events. Subscribe to these events to send confirmations, sync external systems, or start follow-up workflows.
 
 ## Events
 
-Both events come from `completeCartWithSplitOrdersWorkflow`. Neither is emitted when the workflow returns an existing group for a cart that was already split.
+Both events below come from `completeCartWithSplitOrdersWorkflow`. Neither is emitted when the workflow returns an existing group for a cart that was already split.
 
 | Event | Emitted when | Payload |
 | --- | --- | --- |
@@ -16,6 +16,30 @@ Both events come from `completeCartWithSplitOrdersWorkflow`. Neither is emitted 
 | `order.placed` | Checkout creates a child order, once per seller | `{ id }`, the order id |
 
 The event name is available as `OrderGroupWorkflowEvents.CREATED` from `@mercurjs/core/workflows`. `order.placed` is Medusa’s `OrderWorkflowEvents.PLACED` from `@medusajs/framework/utils`.
+
+## Cart, order, and payment events
+
+The [cart, order, and payment workflows](/platform/order-group/reference/workflows#cart-workflows) around the split define no events of their own. They emit Medusa’s events, so subscribers written for a Medusa store keep working:
+
+| Event | Emitted by | Payload |
+| --- | --- | --- |
+| `cart.updated` | `addOfferToCartWorkflow` and `addSellerShippingMethodToCartWorkflow` | `{ id }`, the cart id |
+| `order.fulfillment_created` | `createOrderFulfillmentWorkflow` | `{ order_id, fulfillment_id, no_notification }` |
+| `order.fulfillment_canceled` | `cancelOrderFulfillmentWorkflow` | `{ order_id, fulfillment_id, no_notification }` |
+| `order.return_received` | `confirmReturnReceiveWorkflow` | `{ order_id, return_id }` |
+| `payment.captured` | `capturePaymentWorkflow`, `splitCapturedCartPaymentWorkflow` once per child order payment, and `completeCartWithSplitOrdersWorkflow` when the provider captured the payment on authorization | `{ id }`, the payment id |
+
+`updateCartSellerPromotionsWorkflow`, `listSellerShippingOptionsForCartWorkflow`, and `voidCanceledCartPaymentWorkflow` emit nothing. `confirmClaimRequestWorkflow`, `confirmExchangeRequestWorkflow`, `confirmOrderEditRequestWorkflow`, and `markOrderFulfillmentAsDeliveredWorkflow` emit only what the Medusa workflow they wrap emits.
+
+Core subscribes to three of these events itself:
+
+- **`order.placed`**: runs `refreshOrderCommissionLinesWorkflow` for the new orders
+- **`payment.captured`**: runs `splitCapturedCartPaymentWorkflow` for the payment’s cart
+- **`order.canceled`**: runs `voidCanceledCartPaymentWorkflow` for the order’s cart
+
+<Tip>
+  An event fires after the workflow commits and can’t undo it. For work that must fail together with the fulfillment, the return, or the capture, use the workflow’s hook: `fulfillmentCreated`, `orderFulfillmentCanceled`, `fulfillmentDelivered`, `returnReceived`, or `paymentCaptured`.
+</Tip>
 
 ## Subscribe to a new group
 

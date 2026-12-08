@@ -51,6 +51,26 @@ Customer authentication **required**.
 | `GET` | `/store/order-groups` | The customer's order groups |
 | `GET` | `/store/order-groups/:id` | An order group with its per-seller child orders |
 
+## Orders
+
+Mercur overrides Medusa's order reads so each per-seller order carries the payment collection of the split checkout.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/store/orders` | The authenticated customer's orders (customer authentication **required**) |
+| `GET` | `/store/orders/:id` | Retrieve an order |
+
+## Reviews
+
+The product and seller review lists are public. The `/store/reviews` routes **require** customer authentication.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/store/products/:id/reviews` | Published reviews left on a product |
+| `GET` | `/store/sellers/:id/reviews` | Published reviews left on a seller |
+| `GET` `POST` | `/store/reviews` | List the customer's reviews / review a product or seller from one of the customer's orders |
+| `GET` `POST` `DELETE` | `/store/reviews/:id` | Retrieve / update / delete one of the customer's reviews |
+
 ## Next steps
 
 <CardGroup cols={2}>

@@ -1,0 +1,139 @@
+---
+title: "Media workflows"
+sidebarTitle: "Workflows"
+description: "The eight media workflows and two steps, with their inputs, results, and compensation."
+---
+
+Core ships eight media workflows in `packages/core/src/workflows/media/`. Import them from `@mercurjs/core/workflows` and run them with the Medusa container. Two of them replace images, and six wrap Medusa’s category and collection workflows around those two. None of them exposes a workflow hook or emits an event of its own.
+
+```ts
+import { setCategoryImagesWorkflow } from "@mercurjs/core/workflows"
+
+await setCategoryImagesWorkflow(container).run({
+  input: {
+    category_id: "pcat_01JD8Q1234567",
+    media: [{ url: "https://cdn.example.com/shoes-1.jpg", is_thumbnail: true }],
+    icon: "https://cdn.example.com/shoes-icon.svg",
+  },
+})
+```
+
+## Media input
+
+Every workflow that takes images uses the same two fields. `media` entries have the type `CategoryMediaInput` or `CollectionMediaInput`, which are identical:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | The image URL |
+| `is_thumbnail` | `boolean` | Optional. Only the first entry that sets it keeps it |
+| `is_banner` | `boolean` | Optional. Only the first entry that sets it keeps it |
+| `rank` | `number` | Optional. Defaults to the entry’s index in the array |
+
+`icon` is a `string`, `null`, or omitted. See [Replacing images](/platform/media/concepts/replacing-images) for what each value does.
+
+## setCategoryImagesWorkflow
+
+Replaces a category’s gallery, icon, or both. Workflow id `mercur-set-category-images`. Input type `SetCategoryImagesWorkflowInput`. Returns no result.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `category_id` | `string` | The product category id |
+| `media` | `CategoryMediaInput[]` | Optional. Omit to keep the gallery, pass `[]` to clear it |
+| `icon` | `string \| null` | Optional. Omit to keep the icon, pass `null` to remove it |
+
+The workflow runs five steps:
+
+1. **`useQueryGraphStep`**: reads the category’s current `media_images`
+2. **`create-media-images`**: creates one gallery image per `media` entry with `type: null`, and one image with `type: "icon"` when `icon` is a non-empty string
+3. **`createRemoteLinkStep`**: links the new images to the category
+4. **`dismissRemoteLinkStep`**: dismisses the links of the replaced images. Gallery images are replaced when `media` is passed, the icon when `icon` is passed
+5. **`delete-media-images`**: soft deletes the replaced images
+
+The workflow doesn’t check that the category exists.
+
+## setCollectionImagesWorkflow
+
+Replaces a collection’s gallery, icon, or both. Workflow id `mercur-set-collection-images`. Input type `SetCollectionImagesWorkflowInput`. Returns no result.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `collection_id` | `string` | The product collection id |
+| `media` | `CollectionMediaInput[]` | Optional. Omit to keep the gallery, pass `[]` to clear it |
+| `icon` | `string \| null` | Optional. Omit to keep the icon, pass `null` to remove it |
+
+It runs the same five steps as `setCategoryImagesWorkflow` against `product_collection`.
+
+## createProductCategoryWithImagesWorkflow
+
+Creates a product category, then sets its images. Workflow id `mercur-create-product-category-with-images`. Input type `CreateProductCategoryWithImagesWorkflowInput`. Returns the new category’s id as a string.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `product_category` | `Record<string, unknown>` | The category fields, passed to Medusa’s `createProductCategoriesWorkflow` |
+| `media` | `CategoryMediaInput[]` | Optional |
+| `icon` | `string \| null` | Optional |
+
+It runs `createProductCategoriesWorkflow` and `setCategoryImagesWorkflow` as steps.
+
+## updateProductCategoryWithImagesWorkflow
+
+Updates a product category, then sets its images. Workflow id `mercur-update-product-category-with-images`. Input type `UpdateProductCategoryWithImagesWorkflowInput`. Returns no result.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The product category id |
+| `update` | `Record<string, unknown>` | The fields to change, passed to Medusa’s `updateProductCategoriesWorkflow` with the selector `{ id }` |
+| `media` | `CategoryMediaInput[]` | Optional |
+| `icon` | `string \| null` | Optional |
+
+## deleteProductCategoryWithImagesWorkflow
+
+Removes a category’s images, then deletes the category. Workflow id `mercur-delete-product-category-with-images`. Input type `DeleteProductCategoryWithImagesWorkflowInput`. Returns no result.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The product category id |
+
+It runs `setCategoryImagesWorkflow` with `media: []` and `icon: null`, then Medusa’s `deleteProductCategoriesWorkflow`.
+
+## createProductCollectionWithImagesWorkflow
+
+Creates a product collection, then sets its images. Workflow id `mercur-create-product-collection-with-images`. Input type `CreateProductCollectionWithImagesWorkflowInput`. Returns the new collection’s id as a string.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `collection` | `Record<string, unknown>` | The collection fields, passed to Medusa’s `createCollectionsWorkflow` |
+| `media` | `CollectionMediaInput[]` | Optional |
+| `icon` | `string \| null` | Optional |
+
+## updateProductCollectionWithImagesWorkflow
+
+Updates a product collection, then sets its images. Workflow id `mercur-update-product-collection-with-images`. Input type `UpdateProductCollectionWithImagesWorkflowInput`. Returns no result.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The product collection id |
+| `update` | `Record<string, unknown>` | The fields to change, passed to Medusa’s `updateCollectionsWorkflow` with the selector `{ id }` |
+| `media` | `CollectionMediaInput[]` | Optional |
+| `icon` | `string \| null` | Optional |
+
+## deleteProductCollectionWithImagesWorkflow
+
+Removes a collection’s images, then deletes the collection. Workflow id `mercur-delete-product-collection-with-images`. Input type `DeleteProductCollectionWithImagesWorkflowInput`. Returns no result.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The product collection id |
+
+It runs `setCollectionImagesWorkflow` with `media: []` and `icon: null`, then Medusa’s `deleteCollectionsWorkflow`.
+
+## Steps
+
+`@mercurjs/core/workflows` also exports the two media steps, so you can compose them into your own workflows:
+
+| Step | Id | Input | Compensation |
+| --- | --- | --- | --- |
+| `createImagesStep` | `create-media-images` | `CreateImageInput[]` | Deletes the created images permanently |
+| `deleteImagesStep` | `delete-media-images` | `string[]` of image ids | Restores the soft deleted images |
+
+`CreateImageInput` holds `url`, and optionally `type`, `is_thumbnail`, `is_banner`, and `rank`. `createImagesStep` returns the created images. Both steps skip the service call when their input is empty, and neither writes or removes a link.

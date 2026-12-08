@@ -1,0 +1,118 @@
+---
+title: "Update Product Category"
+api: "POST /admin/product-categories/{id}"
+description: "Update a product category, its images, and its icon."
+---
+
+Updates the category and returns it. Mercur overrides the Medusa route to accept `is_restricted`, `media`, and `icon`.
+
+<Note>
+  `media` replaces all of the category's images except the icon. `icon` replaces the icon, and `null` removes it. Omit either field to leave it unchanged.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The category's ID.</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to include in the returned category. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+
+## Body parameters
+
+<ParamField body="name" type="string">The category's name.</ParamField>
+<ParamField body="description" type="string">The category's description.</ParamField>
+<ParamField body="handle" type="string">The category's handle.</ParamField>
+<ParamField body="is_active" type="boolean">Whether the category is active.</ParamField>
+<ParamField body="is_internal" type="boolean">Whether the category is internal.</ParamField>
+<ParamField body="is_restricted" type="boolean">Whether the category is restricted.</ParamField>
+<ParamField body="parent_category_id" type="string | null">ID of the parent category.</ParamField>
+<ParamField body="rank" type="number">The category's position among its siblings; non-negative.</ParamField>
+<ParamField body="media" type="object[]">
+  The category's images.
+  <Expandable title="properties">
+    <ParamField body="url" type="string" required>The image URL.</ParamField>
+    <ParamField body="is_thumbnail" type="boolean">Whether the image is the thumbnail. Only the first image flagged is kept as thumbnail.</ParamField>
+    <ParamField body="is_banner" type="boolean">Whether the image is the banner. Only the first image flagged is kept as banner.</ParamField>
+    <ParamField body="rank" type="number">The image's position. Defaults to its index in the array.</ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="icon" type="string | null">URL of the category's icon.</ParamField>
+<ParamField body="metadata" type="object | null">Custom key-value pairs.</ParamField>
+
+## Response
+
+<ResponseField name="product_category" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The category's ID.</ResponseField>
+    <ResponseField name="name" type="string">The category's name.</ResponseField>
+    <ResponseField name="description" type="string">The category's description.</ResponseField>
+    <ResponseField name="handle" type="string">The category's handle.</ResponseField>
+    <ResponseField name="is_active" type="boolean">Whether the category is active.</ResponseField>
+    <ResponseField name="is_internal" type="boolean">Whether the category is internal.</ResponseField>
+    <ResponseField name="is_restricted" type="boolean">Whether the category is restricted.</ResponseField>
+    <ResponseField name="rank" type="number">The category's position among its siblings.</ResponseField>
+    <ResponseField name="parent_category_id" type="string | null">ID of the parent category.</ResponseField>
+    <ResponseField name="parent_category" type="object | null">The parent category.</ResponseField>
+    <ResponseField name="category_children" type="object[]">The child categories.</ResponseField>
+    <ResponseField name="media_images" type="object[]">The category's images, each with `id`, `url`, `type`, `is_thumbnail`, `is_banner`, and `rank`.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/product-categories/pcat_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "T-Shirts",
+    "is_restricted": true,
+    "icon": null
+  }'
+```
+
+```ts JS Client
+const { product_category } = await client.admin.productCategories.$id.mutate({
+  $id: "pcat_01HXYZ",
+  name: "T-Shirts",
+  is_restricted: true,
+  icon: null,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "product_category": {
+    "id": "pcat_01HXYZ",
+    "name": "T-Shirts",
+    "description": "",
+    "handle": "shirts",
+    "is_active": true,
+    "is_internal": false,
+    "is_restricted": true,
+    "rank": 0,
+    "parent_category_id": null,
+    "parent_category": null,
+    "category_children": [],
+    "media_images": [
+      {
+        "id": "medimg_01HXYZ",
+        "url": "https://cdn.example.com/shirts.png",
+        "type": null,
+        "is_thumbnail": true,
+        "is_banner": false,
+        "rank": 0
+      }
+    ],
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-05T09:30:00.000Z"
+  }
+}
+```
+</ResponseExample>

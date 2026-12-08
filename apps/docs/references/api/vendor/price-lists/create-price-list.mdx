@@ -1,0 +1,144 @@
+---
+title: "Create Price List"
+api: "POST /vendor/price-lists"
+description: "Create a price list owned by the seller."
+---
+
+Creates a price list with optional offer-scoped prices and links it to the seller.
+
+<Note>
+  Every price must carry an `offer_id` rule. The offer must belong to the seller and list the price's `variant_id`, otherwise the request returns `404`. Besides `offer_id`, only the `region_id` rule is allowed.
+</Note>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned price list. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="title" type="string" required>
+  The price list's title.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  The price list's description.
+</ParamField>
+
+<ParamField body="type" type="string">
+  `sale` or `override`.
+</ParamField>
+
+<ParamField body="status" type="string">
+  `active` or `draft`.
+</ParamField>
+
+<ParamField body="starts_at" type="string">
+  Date the price list starts applying.
+</ParamField>
+
+<ParamField body="ends_at" type="string">
+  Date the price list stops applying.
+</ParamField>
+
+<ParamField body="rules" type="object">
+  Price list rules as attribute-to-values pairs, e.g. `{"customer.groups.id": ["cusgroup_01..."]}`.
+</ParamField>
+
+<ParamField body="prices" type="object[]">
+  Prices in the list.
+  <Expandable title="properties">
+    <ParamField body="currency_code" type="string" required>Currency code, e.g. `usd`.</ParamField>
+    <ParamField body="amount" type="number" required>Price amount.</ParamField>
+    <ParamField body="variant_id" type="string" required>ID of the product variant the offer lists.</ParamField>
+    <ParamField body="rules" type="object" required>Price rules as attribute-to-value pairs. `offer_id` is required; `region_id` is optional.</ParamField>
+    <ParamField body="min_quantity" type="number">Minimum quantity for the price to apply.</ParamField>
+    <ParamField body="max_quantity" type="number">Maximum quantity for the price to apply.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="price_list" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The price list's ID.</ResponseField>
+    <ResponseField name="title" type="string">The price list's title.</ResponseField>
+    <ResponseField name="description" type="string">The price list's description.</ResponseField>
+    <ResponseField name="type" type="string">`sale` or `override`.</ResponseField>
+    <ResponseField name="status" type="string">`active` or `draft`.</ResponseField>
+    <ResponseField name="starts_at" type="string">Date the price list starts applying, or `null`.</ResponseField>
+    <ResponseField name="ends_at" type="string">Date the price list stops applying, or `null`.</ResponseField>
+    <ResponseField name="rules" type="object">Price list rules as attribute-to-values pairs, e.g. `{"customer.groups.id": ["cusgroup_01..."]}`.</ResponseField>
+    <ResponseField name="prices" type="object[]">Prices with `id`, `currency_code`, `amount`, `min_quantity`, `max_quantity`, `variant_id`, and `rules` as attribute-to-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/price-lists' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "title": "Summer Sale",
+    "description": "Seasonal discount",
+    "type": "sale",
+    "prices": [
+      {
+        "currency_code": "usd",
+        "amount": 2000,
+        "variant_id": "variant_01HXYZ",
+        "rules": { "offer_id": "offer_01HXYZ" }
+      }
+    ]
+  }'
+```
+
+```ts JS Client
+const { price_list } = await client.vendor.priceLists.mutate({
+  title: "Summer Sale",
+  description: "Seasonal discount",
+  type: "sale",
+  prices: [
+    {
+      currency_code: "usd",
+      amount: 2000,
+      variant_id: "variant_01HXYZ",
+      rules: { offer_id: "offer_01HXYZ" },
+    },
+  ],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201
+{
+  "price_list": {
+    "id": "plist_01HXYZ",
+    "title": "Summer Sale",
+    "description": "Seasonal discount",
+    "type": "sale",
+    "status": "draft",
+    "starts_at": null,
+    "ends_at": null,
+    "rules": {},
+    "prices": [
+      {
+        "id": "price_01HXYZ",
+        "currency_code": "usd",
+        "amount": 2000,
+        "min_quantity": null,
+        "max_quantity": null,
+        "variant_id": "variant_01HXYZ",
+        "rules": { "offer_id": "offer_01HXYZ" }
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

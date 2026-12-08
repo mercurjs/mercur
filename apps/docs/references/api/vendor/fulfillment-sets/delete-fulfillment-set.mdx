@@ -1,0 +1,51 @@
+---
+title: "Delete Fulfillment Set"
+api: "DELETE /vendor/fulfillment-sets/{id}"
+description: "Delete a fulfillment set from one of the seller's stock locations."
+---
+
+Deletes the fulfillment set. A fulfillment set that is not on one of the seller's stock locations returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The fulfillment set's ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  The deleted fulfillment set's ID.
+</ResponseField>
+
+<ResponseField name="object" type="string">
+  Always `fulfillment_set`.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean">
+  Always `true`.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/vendor/fulfillment-sets/fuset_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { id, deleted } = await client.vendor.fulfillmentSets.$id.delete({
+  $id: "fuset_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "fuset_01HXYZ",
+  "object": "fulfillment_set",
+  "deleted": true
+}
+```
+</ResponseExample>

@@ -36,9 +36,9 @@ curl -X POST 'http://localhost:9000/vendor/sellers/sel_01HXYZ/members/selmem_01H
 ```
 
 ```ts JS Client
-await client.vendor.sellers.$id.members.$member_id.mutate({
+await client.vendor.sellers.$id.members.$memberId.mutate({
   $id: "sel_01HXYZ",
-  $member_id: "selmem_01HXYZ",
+  $memberId: "selmem_01HXYZ",
   role_id: "role_seller_accounting",
 })
 ```

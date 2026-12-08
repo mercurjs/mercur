@@ -1,0 +1,63 @@
+---
+title: "What a media image stores"
+sidebarTitle: "Media images"
+description: "The fields of a media image, and how gallery images, the thumbnail, the banner, and the icon differ."
+---
+
+A media image is one image URL attached to a product category or a collection. Mercur stores it as a `MediaImage` record (table `media_image`, id prefix `medimg`) in the Media module. Knowing its fields tells you how to pick the right image for a category tile, a collection header, or a navigation icon.
+
+## One record per image
+
+Every image has the same shape, whichever owner it belongs to:
+
+| Field | Holds |
+| --- | --- |
+| `id` | The image id, such as `medimg_01JD8Q1234567` |
+| `url` | The image URL |
+| `type` | `"icon"` for the icon, `null` for a gallery image |
+| `is_thumbnail` | Whether this gallery image is the thumbnail |
+| `is_banner` | Whether this gallery image is the banner |
+| `rank` | The image’s position in the gallery |
+| `metadata` | Free-form JSON, or `null` |
+
+A media image has no `category_id` or `collection_id` column. The owner lives in a module link, so the same model serves both. See the [Links reference](/platform/media/reference/links).
+
+## Gallery images and the icon
+
+The `type` field splits a category’s or collection’s images into two kinds:
+
+- **Gallery images**: `type` is `null`. An owner can have any number of them, ordered by `rank`
+- **Icon**: `type` is `"icon"`. The set workflows keep at most one per owner, with `is_thumbnail` and `is_banner` set to `false` and `rank` set to `0`
+
+Both kinds come back in the same `media_images` list. Filter on `type` to tell them apart.
+
+## Thumbnail and banner
+
+Two flags mark the storefront role of a gallery image. A single image can carry both flags, one, or neither.
+
+```ts
+const media_images = [
+  { id: "medimg_01JD8Q1234567", url: "https://cdn.example.com/shoes-1.jpg",
+    type: null, is_thumbnail: true, is_banner: false, rank: 0 },
+  { id: "medimg_01JD8Q1234568", url: "https://cdn.example.com/shoes-2.jpg",
+    type: null, is_thumbnail: false, is_banner: true, rank: 1 },
+  { id: "medimg_01JD8Q1234569", url: "https://cdn.example.com/shoes-icon.svg",
+    type: "icon", is_thumbnail: false, is_banner: false, rank: 0 },
+]
+```
+
+This is the shape the Admin and Vendor API return on a category. The set workflows keep one thumbnail and one banner per gallery: when several entries of one input claim the same flag, the first one keeps it and the rest are stored with the flag set to `false`.
+
+<Warning>
+  The single thumbnail, single banner, and single icon rules live in the set workflows, not in the database. `createMediaImages` on the module service accepts any combination, so validate these rules yourself when you write through the service.
+</Warning>
+
+## Rank orders the gallery
+
+`rank` is an integer that defaults to `0` in the model. The set workflows fill it from the entry’s `rank`, or from its position in the `media` array when `rank` is omitted. Nothing sorts `media_images` for you on read, so sort by `rank` in your own code.
+
+## Related
+
+- [How a set of images is replaced](/platform/media/concepts/replacing-images)
+- [Every field and index of the MediaImage model](/platform/media/reference/data-models)
+- [Load images for a category or collection](/platform/media/guides/read-images)

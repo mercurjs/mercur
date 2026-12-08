@@ -49,9 +49,9 @@ curl 'http://localhost:9000/admin/products/prod_01HXYZABCDEF/variants/variant_01
 ```
 
 ```ts JS Client
-const { variant } = await client.admin.products.$id.variants.$variant_id.query({
+const { variant } = await client.admin.products.$id.variants.$variantId.query({
   $id: "prod_01HXYZABCDEF",
-  $variant_id: "variant_01HXYZABCDEF",
+  $variantId: "variant_01HXYZABCDEF",
 })
 ```
 </RequestExample>

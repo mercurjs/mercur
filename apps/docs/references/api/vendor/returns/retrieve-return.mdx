@@ -1,0 +1,94 @@
+---
+title: "Retrieve Return"
+api: "GET /vendor/returns/{id}"
+description: "Retrieve a single return by ID."
+---
+
+Returns a return on one of the seller's orders, including its items and their reasons.
+
+<Note>
+  The return must belong to one of the seller's orders, otherwise the request fails with `not_found`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The return's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned return. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="return" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The return's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the return belongs to.</ResponseField>
+    <ResponseField name="exchange_id" type="string">ID of the exchange the return belongs to, if any.</ResponseField>
+    <ResponseField name="claim_id" type="string">ID of the claim the return belongs to, if any.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable return number.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location the items are returned to.</ResponseField>
+    <ResponseField name="order_version" type="number">The order version the return was created on.</ResponseField>
+    <ResponseField name="status" type="string">The return's status.</ResponseField>
+    <ResponseField name="refund_amount" type="number">The amount to refund for the return.</ResponseField>
+    <ResponseField name="no_notification" type="boolean">Whether customer notifications are suppressed.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_by" type="string">ID of the seller that created the return.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="canceled_at" type="string">Cancellation timestamp, if canceled.</ResponseField>
+    <ResponseField name="requested_at" type="string">Timestamp of the return request confirmation.</ResponseField>
+    <ResponseField name="received_at" type="string">Timestamp of the full receipt.</ResponseField>
+    <ResponseField name="items" type="object[]">The return's items, each with its `reason`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/returns/return_01HXYZABCDEF' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { return: orderReturn } = await client.vendor.returns.$id.query({
+  $id: "return_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "return": {
+    "id": "return_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "display_id": 3,
+    "location_id": "sloc_01HXYZABCDEF",
+    "order_version": 2,
+    "status": "requested",
+    "no_notification": false,
+    "created_by": "sel_01HXYZABCDEF",
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:05:00.000Z",
+    "requested_at": "2026-06-04T10:05:00.000Z",
+    "items": [
+      {
+        "id": "retitem_01HXYZABCDEF",
+        "item_id": "ordli_01HXYZABCDEF",
+        "quantity": 1,
+        "reason": {
+          "id": "rr_01HXYZABCDEF",
+          "value": "wrong_size",
+          "label": "Wrong size"
+        }
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

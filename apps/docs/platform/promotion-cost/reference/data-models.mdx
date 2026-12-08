@@ -1,0 +1,41 @@
+---
+title: "Promotion cost data model"
+sidebarTitle: "Data models"
+description: "Every field and index of the PromotionCost model in the Promotion Cost module."
+---
+
+The Promotion Cost module owns one data model, `PromotionCost`. It’s defined in `packages/core/src/modules/promotion-cost/models/promotion-cost.ts` and stored in the `promotion_cost` table. Resolve the module with `MercurModules.PROMOTION_COST`.
+
+## PromotionCost
+
+Who covers the cost of one promotion. Table `promotion_cost`, id prefix `promcost`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `text` | Primary key with the prefix `promcost`, such as `promcost_01JD8Q1234567` |
+| `promotion_id` | `text` | The id of the promotion in Medusa’s Promotion module. Required |
+| `cost_bearer` | `enum` | `store`, `marketplace`, or `shared`. Default `store` |
+| `shared_marketplace_percentage` | `number` | The marketplace’s part of a shared cost, stored as an `integer`. Nullable, no range constraint in the model |
+| `metadata` | `json` | Free-form data. Nullable |
+| `created_at` | `timestamptz` | Set on creation |
+| `updated_at` | `timestamptz` | Set on every change |
+| `deleted_at` | `timestamptz` | Nullable. Set by a soft delete |
+
+`promotion_id` is a plain text column with no foreign key. The [read-only link](/platform/promotion-cost/reference/links) resolves it to the promotion.
+
+### Indexes
+
+| Index | Columns | Condition |
+| --- | --- | --- |
+| `IDX_promotion_cost_promotion_id_unique` | `promotion_id`, unique | `deleted_at IS NULL` |
+| `IDX_promotion_cost_deleted_at` | `deleted_at` | `deleted_at IS NULL` |
+
+The unique index allows one live record per promotion.
+
+### Relations
+
+The model defines no relations of its own. Through the link, a promotion exposes its record as `promotion_cost`.
+
+### Types
+
+`@mercurjs/types` exports `PromotionCostDTO`, `UpsertPromotionCostDTO`, and `PromotionCostBearer` (`"store" | "marketplace" | "shared"`) for this model.

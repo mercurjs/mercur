@@ -1,7 +1,7 @@
 ---
 title: "Seller module workflows"
 sidebarTitle: "Workflows"
-description: "Every store, lifecycle, business-detail, and team workflow in the Seller module, with inputs, hooks, and events."
+description: "Every store, lifecycle, business-detail, team, and seller-scoped create workflow, with inputs, hooks, and events."
 ---
 
 This reference lists every workflow that writes Seller module data. Import them from `@mercurjs/core/workflows` and run them against the Medusa container: `await workflow(container).run({ input })`. Workflows roll back their completed steps when a later step fails.
@@ -313,3 +313,105 @@ Updates the profile of every member that matches `selector`. Returns `MemberDTO[
 
 - **Hooks**: `membersUpdated` (`{ members, additional_data }`)
 - **Events**: none
+
+## Seller-scoped create workflows
+
+Seven workflows create a Medusa record for one store. Each runs the matching Medusa workflow as a step, then writes a link between every created record and the seller, which is how the Vendor API scopes the record to its store. They share the same shape:
+
+- **Input**: the Medusa workflow's records plus `seller_id`
+- **Returns**: what the Medusa workflow returns for the created records
+- **Hooks**: none of their own, and they take no `additional_data`
+- **Events**: none of their own
+- **Compensation**: the link step dismisses the links it created, and the nested Medusa workflow rolls back its records
+
+The link step does nothing when no record was created.
+
+```ts
+import { createSellerStockLocationsWorkflow } from "@mercurjs/core/workflows"
+
+const { result: locations } = await createSellerStockLocationsWorkflow(
+  container
+).run({
+  input: {
+    seller_id: "sel_01JD8Q1234567",
+    locations: [{ name: "Main warehouse" }],
+  },
+})
+```
+
+### createSellerCampaignsWorkflow
+
+Creates campaigns with Medusa's `createCampaignsWorkflow` and links each to the seller. Workflow id `create-seller-campaigns`.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `seller_id` | `string` | The store that owns the campaigns |
+| `campaigns` | `CreateCampaignDTO[]` | Passed to `createCampaignsWorkflow` as `campaignsData` |
+
+Link step: `link-seller-campaign` (`linkSellerCampaignStep`).
+
+### createSellerPromotionsWorkflow
+
+Creates promotions with Medusa's `createPromotionsWorkflow` and links each to the seller. When a created promotion has a `campaign_id`, the workflow also links that campaign to the seller. Workflow id `create-seller-promotions`.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `seller_id` | `string` | The store that owns the promotions |
+| `promotions` | `CreatePromotionDTO[]` | Passed to `createPromotionsWorkflow` as `promotionsData` |
+
+Link steps: `link-seller-promotion` (`linkSellerPromotionStep`), then `link-seller-campaign` when any promotion has a campaign.
+
+### createSellerCustomerGroupsWorkflow
+
+Creates customer groups with Medusa's `createCustomerGroupsWorkflow` and links each to the seller. Workflow id `create-seller-customer-groups`.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `seller_id` | `string` | The store that owns the groups |
+| `customer_groups` | `CreateCustomerGroupDTO[]` | Passed to `createCustomerGroupsWorkflow` as `customersData` |
+
+Link step: `link-seller-customer-group` (`linkSellerCustomerGroupStep`).
+
+### createSellerPriceListsWorkflow
+
+Creates price lists with Medusa's `createPriceListsWorkflow` and links each to the seller. Workflow id `create-seller-price-lists`.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `seller_id` | `string` | The store that owns the price lists |
+| `price_lists_data` | `CreatePriceListWorkflowInputDTO[]` | Passed to `createPriceListsWorkflow` unchanged |
+
+Link step: `link-seller-price-list` (`linkSellerPriceListStep`).
+
+### createSellerInventoryItemsWorkflow
+
+Creates inventory items with Medusa's `createInventoryItemsWorkflow` and links each to the seller. Workflow id `create-seller-inventory-items`.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `seller_id` | `string` | The store that owns the items |
+| `inventory_items` | `CreateInventoryItemInput[]` | Passed to `createInventoryItemsWorkflow` as `items` |
+
+Link step: `link-seller-inventory-item` (`linkSellerInventoryItemStep`). The same file exports `linkSellerInventoryItemsStep` (`link-seller-inventory-items`), which takes an array of `{ seller_id, inventory_item_ids }` groups and links several sellers in one call.
+
+### createSellerStockLocationsWorkflow
+
+Creates stock locations with Medusa's `createStockLocationsWorkflow` and links each to the seller. Workflow id `create-seller-stock-locations`. `listSellerShippingOptionsForCartWorkflow` reads this link to find the locations a store ships from.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `seller_id` | `string` | The store that owns the locations |
+| `locations` | `CreateStockLocationInput[]` | Passed to `createStockLocationsWorkflow` unchanged |
+
+Link step: `link-seller-stock-location` (`linkSellerStockLocationStep`).
+
+### createSellerShippingOptionsWorkflow
+
+Creates shipping options with Medusa's `createShippingOptionsWorkflow` and links each to the seller. Workflow id `create-seller-shipping-options`. Checkout reads this link to decide which seller a cart's shipping method belongs to.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `seller_id` | `string` | The store that owns the options |
+| `shipping_options` | `FulfillmentWorkflow.CreateShippingOptionsWorkflowInput[]` | Passed to `createShippingOptionsWorkflow` as its input |
+
+Link step: `link-seller-shipping-option` (`linkSellerShippingOptionStep`).

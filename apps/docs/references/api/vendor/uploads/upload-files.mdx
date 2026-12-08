@@ -1,0 +1,54 @@
+---
+title: "Upload Files"
+api: "POST /vendor/uploads"
+description: "Upload images for product media or the store's logo and banner."
+---
+
+Uploads one or more images with public access and returns their URLs. The request body is `multipart/form-data`.
+
+<Note>
+  Accepted types are PNG, JPEG, GIF, WebP, AVIF, and HEIC. The declared content type and the file extension must both match an accepted type, otherwise the request fails with `400`. A request without files also fails with `400`.
+</Note>
+
+## Body parameters
+
+<ParamField body="files" type="file[]" required>
+  The files to upload, sent as repeated `files` form fields.
+</ParamField>
+
+## Response
+
+<ResponseField name="files" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The file's ID.</ResponseField>
+    <ResponseField name="url" type="string">The file's public URL.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/uploads' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -F 'files=@product.png'
+```
+
+```ts JS Client
+const { files } = await client.vendor.uploads.mutate({
+  files: [file],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "files": [
+    {
+      "id": "product-01HXYZ.png",
+      "url": "http://localhost:9000/static/product-01HXYZ.png"
+    }
+  ]
+}
+```
+</ResponseExample>

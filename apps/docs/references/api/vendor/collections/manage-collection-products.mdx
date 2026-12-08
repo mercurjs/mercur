@@ -1,0 +1,84 @@
+---
+title: "Manage Collection Products"
+api: "POST /vendor/collections/{id}/products"
+description: "Add or remove the seller's products in a collection."
+---
+
+Adds products to the collection, removes products from it, and returns the collection.
+
+<Note>
+  Every product in `add` and `remove` must be assigned to the seller or created by it. Otherwise the request fails with `404` and no product is changed.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The collection's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">
+  IDs of products to add to the collection.
+</ParamField>
+
+<ParamField body="remove" type="string[]">
+  IDs of products to remove from the collection.
+</ParamField>
+
+## Response
+
+<ResponseField name="collection" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The collection's ID.</ResponseField>
+    <ResponseField name="title" type="string">The collection's title.</ResponseField>
+    <ResponseField name="handle" type="string">The collection's handle.</ResponseField>
+    <ResponseField name="media_images" type="object[]">Collection images with `id`, `url`, `type`, `is_thumbnail`, `is_banner`, and `rank`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/collections/pcol_01HXYZ/products' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "add": ["prod_01HXYZ"],
+    "remove": ["prod_01HABC"]
+  }'
+```
+
+```ts JS Client
+const { collection } = await client.vendor.collections.$id.products.mutate({
+  $id: "pcol_01HXYZ",
+  add: ["prod_01HXYZ"],
+  remove: ["prod_01HABC"],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "collection": {
+    "id": "pcol_01HXYZ",
+    "title": "Summer",
+    "handle": "summer",
+    "media_images": [],
+    "metadata": null,
+    "created_at": "2026-01-15T10:00:00.000Z",
+    "updated_at": "2026-01-15T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

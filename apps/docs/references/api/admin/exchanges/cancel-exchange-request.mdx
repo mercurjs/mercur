@@ -1,0 +1,40 @@
+---
+title: "Cancel Exchange Request"
+api: "DELETE /admin/exchanges/{id}/request"
+description: "Cancel an exchange that has not been confirmed."
+---
+
+Cancels the exchange request and discards its pending order changes.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The exchange's ID.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The exchange's ID.</ResponseField>
+<ResponseField name="object" type="string">The object type: `exchange`.</ResponseField>
+<ResponseField name="deleted" type="boolean">Whether the exchange was deleted.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/admin/exchanges/oexc_01HXYZABCDEF/request' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const result = await client.admin.exchanges.$id.request.delete({
+  $id: "oexc_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "oexc_01HXYZABCDEF",
+  "object": "exchange",
+  "deleted": true
+}
+```
+</ResponseExample>

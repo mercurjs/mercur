@@ -1,0 +1,97 @@
+---
+title: "Create Service Zone"
+api: "POST /vendor/fulfillment-sets/{id}/service-zones"
+description: "Add a service zone to a fulfillment set."
+---
+
+Creates a service zone in the fulfillment set and returns the fulfillment set. A fulfillment set that is not on one of the seller's stock locations returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The fulfillment set's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned fulfillment set. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="name" type="string" required>
+  The service zone's name.
+</ParamField>
+
+<ParamField body="geo_zones" type="object[]">
+  The geographical areas the zone covers.
+  <Expandable title="properties">
+    <ParamField body="type" type="string" required>One of `country`, `province`, `city`, `zip`.</ParamField>
+    <ParamField body="country_code" type="string" required>Country code, e.g. `us`.</ParamField>
+    <ParamField body="province_code" type="string">Province code. Required for the `province`, `city`, and `zip` types.</ParamField>
+    <ParamField body="city" type="string">City. Required for the `city` and `zip` types.</ParamField>
+    <ParamField body="postal_expression" type="object">Postal code expression. Required for the `zip` type.</ParamField>
+    <ParamField body="metadata" type="object">Custom key-value pairs.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="fulfillment_set" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The fulfillment set's ID.</ResponseField>
+    <ResponseField name="name" type="string">The fulfillment set's name.</ResponseField>
+    <ResponseField name="type" type="string">The fulfillment set's type.</ResponseField>
+    <ResponseField name="service_zones" type="object[]">The service zones, each with its `geo_zones`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion date, `null` unless deleted.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/fulfillment-sets/fuset_01HXYZ/service-zones' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "United States",
+    "geo_zones": [{ "type": "country", "country_code": "us" }]
+  }'
+```
+
+```ts JS Client
+const { fulfillment_set } =
+  await client.vendor.fulfillmentSets.$id.serviceZones.mutate({
+    $id: "fuset_01HXYZ",
+    name: "United States",
+    geo_zones: [{ type: "country", country_code: "us" }],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "fulfillment_set": {
+    "id": "fuset_01HXYZ",
+    "name": "Main Warehouse shipping",
+    "type": "shipping",
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "deleted_at": null,
+    "service_zones": [
+      {
+        "id": "serzo_01HXYZ",
+        "name": "United States",
+        "geo_zones": [
+          { "id": "fgz_01HXYZ", "type": "country", "country_code": "us" }
+        ]
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

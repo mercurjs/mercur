@@ -1,0 +1,75 @@
+---
+title: "Update Outbound Item"
+api: "POST /vendor/claims/{id}/outbound/items/{action_id}"
+description: "Update an outbound item of a draft claim."
+---
+
+Updates the outbound item behind the given order change action and returns the order preview.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The claim's ID.</ParamField>
+<ParamField path="action_id" type="string" required>ID of the order change action that added the item.</ParamField>
+
+## Body parameters
+
+<ParamField body="quantity" type="number">The new quantity of the added item.</ParamField>
+<ParamField body="internal_note" type="string">An internal note.</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order as it will look once the pending change is applied.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="order_change" type="object">The active order change, with its `actions`.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, each with the pending `actions` that affect it.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods, each with the pending `actions` that affect it.</ResponseField>
+    <ResponseField name="total" type="number">The order total after the pending change.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/claims/claim_01HXYZABCDEF/outbound/items/ordchact_01HXYZABCDEF' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "quantity": 2
+  }'
+```
+
+```ts JS Client
+const { order_preview } = await client.vendor.claims.$id.outbound.items.$actionId.mutate({
+  $id: "claim_01HXYZABCDEF",
+  $actionId: "ordchact_01HXYZABCDEF",
+  quantity: 2,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF",
+    "order_change": {
+      "id": "ordch_01HXYZABCDEF",
+      "change_type": "claim",
+      "status": "pending",
+      "actions": [
+        {
+          "id": "ordchact_01HXYZABCDEF",
+          "action": "ITEM_ADD",
+          "details": {
+            "quantity": 2,
+            "unit_price": 2500
+          }
+        }
+      ]
+    }
+  }
+}
+```
+</ResponseExample>

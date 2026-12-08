@@ -1,0 +1,89 @@
+---
+title: "Manage Campaign Promotions"
+api: "POST /vendor/campaigns/{id}/promotions"
+description: "Add promotions to a campaign or remove them from it."
+---
+
+Adds and removes promotions on the campaign and returns the campaign.
+
+<Note>
+  The campaign and every promotion in `add` and `remove` must belong to the seller, otherwise the request returns `404`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The campaign's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned campaign. Prefix with `+`/`-` to add to or remove from the defaults. The `promotions` relation is not returned by default; request it with `+promotions.*`.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">
+  IDs of the promotions to add to the campaign.
+</ParamField>
+
+<ParamField body="remove" type="string[]">
+  IDs of the promotions to remove from the campaign.
+</ParamField>
+
+## Response
+
+<ResponseField name="campaign" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The campaign's ID.</ResponseField>
+    <ResponseField name="name" type="string">The campaign's name.</ResponseField>
+    <ResponseField name="description" type="string">The campaign's description.</ResponseField>
+    <ResponseField name="campaign_identifier" type="string">The campaign's identifier.</ResponseField>
+    <ResponseField name="budget" type="object">The campaign budget with `id`, `type`, `currency_code`, `limit`, `used`, and `attribute`, or `null`.</ResponseField>
+    <ResponseField name="starts_at" type="string">Date the campaign starts, or `null`.</ResponseField>
+    <ResponseField name="ends_at" type="string">Date the campaign ends, or `null`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/campaigns/procamp_01HXYZ/promotions' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "add": ["promo_01HXYZ"] }'
+```
+
+```ts JS Client
+const { campaign } = await client.vendor.campaigns.$id.promotions.mutate({
+  $id: "procamp_01HXYZ",
+  add: ["promo_01HXYZ"],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "campaign": {
+    "id": "procamp_01HXYZ",
+    "name": "Summer Sale",
+    "description": null,
+    "campaign_identifier": "summer-sale-2026",
+    "budget": {
+      "id": "probudg_01HXYZ",
+      "type": "usage",
+      "currency_code": null,
+      "limit": 1000,
+      "used": 0
+    },
+    "starts_at": "2026-06-01T00:00:00.000Z",
+    "ends_at": "2026-08-31T00:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

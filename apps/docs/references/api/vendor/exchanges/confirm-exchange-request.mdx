@@ -1,0 +1,64 @@
+---
+title: "Confirm Exchange Request"
+api: "POST /vendor/exchanges/{id}/request"
+description: "Confirm a draft exchange and apply it to the order."
+---
+
+Confirms the exchange, applies its staged actions to the order, and returns the order preview. The seller is recorded as the confirming actor.
+
+<Note>
+  The exchange needs at least one inbound item and one outbound item, otherwise the request fails with `invalid_data`.
+</Note>
+
+After confirmation the reservations of the outbound items are aligned with their offers: each inventory item linked to the offer is reserved for the ordered quantity multiplied by the link's `required_quantity`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The exchange's ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order as it will look once the exchange is confirmed.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="order_change" type="object">The active order change with its staged `actions`.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, each with the `actions` staged against it.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods, each with the `actions` staged against it.</ResponseField>
+    <ResponseField name="return_requested_total" type="number">Total of the items requested for return.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/exchanges/oexc_01HXYZ/request' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { order_preview } = await client.vendor.exchanges.$id.request.mutate({
+  $id: "oexc_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZ",
+    "order_change": {
+      "id": "ordch_01HXYZ",
+      "exchange_id": "oexc_01HXYZ",
+      "confirmed_by": "sel_01HXYZ"
+    },
+    "items": [],
+    "shipping_methods": [],
+    "return_requested_total": 2500
+  }
+}
+```
+</ResponseExample>

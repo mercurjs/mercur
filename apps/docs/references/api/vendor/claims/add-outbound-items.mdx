@@ -1,0 +1,88 @@
+---
+title: "Add Outbound Items"
+api: "POST /vendor/claims/{id}/outbound/items"
+description: "Add replacement items to a draft claim."
+---
+
+Adds new items to send to the customer as part of the claim and returns the order preview.
+
+<Note>Each item is resolved to one of the seller's offers. With `offer_id`, the offer must belong to the seller. With `variant_id` only, the seller must have an offer for that variant. The unit price is the offer's price in the order's currency, and the request fails if the offer has no price in that currency.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The claim's ID.</ParamField>
+
+## Body parameters
+
+<ParamField body="items" type="object[]" required>
+  The items to send to the customer. Each item needs `offer_id` or `variant_id`.
+  <Expandable title="properties">
+    <ParamField body="offer_id" type="string">ID of the seller's offer to add.</ParamField>
+    <ParamField body="variant_id" type="string">ID of the product variant to add. Used when `offer_id` is not set.</ParamField>
+    <ParamField body="quantity" type="number" required>Quantity to add.</ParamField>
+    <ParamField body="internal_note" type="string">An internal note.</ParamField>
+    <ParamField body="metadata" type="object">Custom key-value pairs. The `offer_id` and `seller_id` keys are reserved and overwritten.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order as it will look once the pending change is applied.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="order_change" type="object">The active order change, with its `actions`.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, each with the pending `actions` that affect it.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods, each with the pending `actions` that affect it.</ResponseField>
+    <ResponseField name="total" type="number">The order total after the pending change.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/claims/claim_01HXYZABCDEF/outbound/items' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "items": [
+      {
+        "offer_id": "offer_01HXYZABCDEF",
+        "quantity": 1
+      }
+    ]
+  }'
+```
+
+```ts JS Client
+const { order_preview } = await client.vendor.claims.$id.outbound.items.mutate({
+  $id: "claim_01HXYZABCDEF",
+  items: [{ offer_id: "offer_01HXYZABCDEF", quantity: 1 }],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF",
+    "order_change": {
+      "id": "ordch_01HXYZABCDEF",
+      "change_type": "claim",
+      "status": "pending",
+      "actions": [
+        {
+          "id": "ordchact_01HXYZABCDEF",
+          "action": "ITEM_ADD",
+          "details": {
+            "quantity": 1,
+            "unit_price": 2500
+          }
+        }
+      ]
+    }
+  }
+}
+```
+</ResponseExample>

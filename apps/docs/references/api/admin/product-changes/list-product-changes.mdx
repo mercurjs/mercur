@@ -1,0 +1,88 @@
+---
+title: "List Product Changes"
+api: "GET /admin/product-changes"
+description: "Retrieve the product change requests waiting for review."
+---
+
+Returns the operator's review queue: product changes in `pending` status, and the submissions of products that are still `proposed`, except those sent back to the seller for changes. Results are sorted by newest first unless `order` is set.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">Maximum number of records to return.</ParamField>
+<ParamField query="offset" type="number" default="0">Number of records to skip.</ParamField>
+<ParamField query="order" type="string">Field to sort by, prefix with `-` for descending order. Sortable fields: `created_at`, `updated_at`, `product_title`, `seller_name`.</ParamField>
+<ParamField query="fields" type="string">Comma-separated fields to include in the response.</ParamField>
+<ParamField query="q" type="string">Search term matched against the product title, the seller name, and the product ID.</ParamField>
+<ParamField query="id" type="string | string[]">Filter by product change ID(s).</ParamField>
+<ParamField query="product_id" type="string | string[]">Filter by product ID(s).</ParamField>
+<ParamField query="seller_id" type="string | string[]">Filter by the seller(s) behind the request.</ParamField>
+<ParamField query="type" type="string | string[]">Filter by request type: `new_product`, `update`, `delete`.</ParamField>
+<ParamField query="created_at" type="object">Filter by creation date using operators like `$gte` and `$lte`.</ParamField>
+<ParamField query="updated_at" type="object">Filter by update date using operators like `$gte` and `$lte`.</ParamField>
+
+## Response
+
+<ResponseField name="product_changes" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The product change's ID.</ResponseField>
+    <ResponseField name="product_id" type="string">ID of the product the change applies to.</ResponseField>
+    <ResponseField name="status" type="string">The change's status: `pending`, `confirmed`, `declined`, or `canceled`.</ResponseField>
+    <ResponseField name="type" type="string">The request type: `new_product`, `update`, or `delete`.</ResponseField>
+    <ResponseField name="action_count" type="number">Number of actions in the change.</ResponseField>
+    <ResponseField name="product_title" type="string">Title of the product.</ResponseField>
+    <ResponseField name="product_thumbnail" type="string | null">URL of the product's thumbnail.</ResponseField>
+    <ResponseField name="product_status" type="string">Current product status.</ResponseField>
+    <ResponseField name="seller_id" type="string">ID of the seller behind the request.</ResponseField>
+    <ResponseField name="seller_name" type="string">Name of the seller.</ResponseField>
+    <ResponseField name="seller_handle" type="string">Handle of the seller.</ResponseField>
+    <ResponseField name="created_by" type="string | null">ID of the actor who created the change.</ResponseField>
+    <ResponseField name="external_note" type="string | null">Note shared with the seller.</ResponseField>
+    <ResponseField name="internal_note" type="string | null">Note visible to operators only.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="count" type="number">Total number of matching product changes.</ResponseField>
+<ResponseField name="offset" type="number">Number of records skipped.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of records returned.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/product-changes?type=new_product&limit=20' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { product_changes, count } = await client.admin.productChanges.query({
+  type: "new_product",
+  limit: 20,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "product_changes": [
+    {
+      "id": "prodch_01HXYZABCDEF",
+      "product_id": "prod_01HXYZABCDEF",
+      "status": "pending",
+      "type": "new_product",
+      "action_count": 1,
+      "product_title": "Linen Shirt",
+      "product_thumbnail": null,
+      "product_status": "proposed",
+      "seller_id": "sel_01HXYZABCDEF",
+      "seller_name": "Acme Store",
+      "seller_handle": "acme-store",
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

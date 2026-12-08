@@ -1,0 +1,47 @@
+---
+title: "Retrieve Offer Statistics"
+api: "GET /admin/offers/statistics"
+description: "Count offers and the distinct sellers and products behind them."
+---
+
+Returns the number of offers, and of the distinct sellers and products they belong to, as of a point in time. An offer is counted when it was created at or before `at` and was not deleted by then.
+
+## Query parameters
+
+<ParamField query="at" type="string">Date to count the offers at. Defaults to now.</ParamField>
+<ParamField query="seller_id" type="string | string[]">Count only the offers of the given seller(s).</ParamField>
+
+## Response
+
+<ResponseField name="statistics" type="object">
+  <Expandable title="properties">
+    <ResponseField name="offers" type="number">Number of offers.</ResponseField>
+    <ResponseField name="sellers" type="number">Number of distinct sellers with an offer.</ResponseField>
+    <ResponseField name="products" type="number">Number of distinct products with an offer.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/offers/statistics?at=2026-10-01' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { statistics } = await client.admin.offers.statistics.query({
+  at: "2026-10-01",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "statistics": {
+    "offers": 1840,
+    "sellers": 37,
+    "products": 912
+  }
+}
+```
+</ResponseExample>

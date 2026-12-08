@@ -1,0 +1,76 @@
+---
+title: "Create Offer Condition"
+api: "POST /admin/offer-conditions"
+description: "Create a condition that offers can be assigned."
+---
+
+Creates an offer condition and returns it.
+
+<Note>The `code` is unique across offer conditions. Unknown body fields are rejected.</Note>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to include in the returned condition. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+
+## Body parameters
+
+<ParamField body="code" type="string" required>The condition's code.</ParamField>
+<ParamField body="label" type="string" required>The condition's display label.</ParamField>
+<ParamField body="is_active" type="boolean" default="true">Whether the condition is active.</ParamField>
+<ParamField body="rank" type="number" default="0">The condition's sort position; non-negative integer.</ParamField>
+<ParamField body="metadata" type="object | null">Custom key-value pairs.</ParamField>
+
+## Response
+
+<ResponseField name="offer_condition" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The condition's ID.</ResponseField>
+    <ResponseField name="code" type="string">The condition's code.</ResponseField>
+    <ResponseField name="label" type="string">The condition's display label.</ResponseField>
+    <ResponseField name="is_active" type="boolean">Whether the condition is active.</ResponseField>
+    <ResponseField name="rank" type="number">The condition's sort position.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string | null">Deletion timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/offer-conditions' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "code": "refurbished",
+    "label": "Refurbished",
+    "rank": 2
+  }'
+```
+
+```ts JS Client
+const { offer_condition } = await client.admin.offerConditions.mutate({
+  code: "refurbished",
+  label: "Refurbished",
+  rank: 2,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201
+{
+  "offer_condition": {
+    "id": "ofcond_01HXYZ",
+    "code": "refurbished",
+    "label": "Refurbished",
+    "is_active": true,
+    "rank": 2,
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "deleted_at": null
+  }
+}
+```
+</ResponseExample>

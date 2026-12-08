@@ -1,0 +1,42 @@
+---
+title: "Delete Offer Condition"
+api: "DELETE /admin/offer-conditions/{id}"
+description: "Delete an offer condition."
+---
+
+Deletes the offer condition.
+
+<Note>A condition that is assigned to an offer cannot be deleted.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The condition's ID.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The deleted condition's ID.</ResponseField>
+<ResponseField name="object" type="string">The object type: `offer_condition`.</ResponseField>
+<ResponseField name="deleted" type="boolean">Whether the condition was deleted.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/admin/offer-conditions/ofcond_01HXYZ' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const result = await client.admin.offerConditions.$id.delete({
+  $id: "ofcond_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "ofcond_01HXYZ",
+  "object": "offer_condition",
+  "deleted": true
+}
+```
+</ResponseExample>

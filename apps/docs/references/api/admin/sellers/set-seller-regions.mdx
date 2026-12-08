@@ -1,0 +1,49 @@
+---
+title: "Set Seller Regions"
+api: "POST /admin/sellers/{id}/regions"
+description: "Assign a seller to regions or remove it from them."
+---
+
+Links or unlinks regions from the seller.
+
+<Note>A seller must stay assigned to at least one region. The request fails with an `invalid_data` error when the removals would leave the seller without a region, and with `not_found` when the seller or an added region does not exist.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The seller's ID.</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">IDs of regions to assign the seller to.</ParamField>
+<ParamField body="remove" type="string[]">IDs of regions to remove the seller from.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The seller's ID.</ResponseField>
+<ResponseField name="object" type="string">Always `seller`.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/sellers/sel_01HXYZABCDEF/regions' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{"add": ["reg_01HXYZABCDEF"], "remove": ["reg_01HXYZABCDEG"]}'
+```
+
+```ts JS Client
+const result = await client.admin.sellers.$id.regions.mutate({
+  $id: "sel_01HXYZABCDEF",
+  add: ["reg_01HXYZABCDEF"],
+  remove: ["reg_01HXYZABCDEG"],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "sel_01HXYZABCDEF",
+  "object": "seller"
+}
+```
+</ResponseExample>

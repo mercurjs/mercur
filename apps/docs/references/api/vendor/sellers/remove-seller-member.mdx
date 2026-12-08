@@ -30,9 +30,9 @@ curl -X DELETE 'http://localhost:9000/vendor/sellers/sel_01HXYZ/members/selmem_0
 ```
 
 ```ts JS Client
-const { deleted } = await client.vendor.sellers.$id.members.$member_id.delete({
+const { deleted } = await client.vendor.sellers.$id.members.$memberId.delete({
   $id: "sel_01HXYZ",
-  $member_id: "selmem_01HXYZ",
+  $memberId: "selmem_01HXYZ",
 })
 ```
 </RequestExample>

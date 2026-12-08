@@ -1,0 +1,51 @@
+---
+title: "Delete Price List"
+api: "DELETE /vendor/price-lists/{id}"
+description: "Delete one of the seller's price lists."
+---
+
+Deletes the price list. A price list that does not belong to the seller returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The price list's ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  The deleted price list's ID.
+</ResponseField>
+
+<ResponseField name="object" type="string">
+  Always `price_list`.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean">
+  Always `true`.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/vendor/price-lists/plist_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { id, deleted } = await client.vendor.priceLists.$id.delete({
+  $id: "plist_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "plist_01HXYZ",
+  "object": "price_list",
+  "deleted": true
+}
+```
+</ResponseExample>

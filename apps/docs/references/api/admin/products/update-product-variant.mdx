@@ -66,9 +66,9 @@ curl -X POST 'http://localhost:9000/admin/products/prod_01HXYZABCDEF/variants/va
 ```
 
 ```ts JS Client
-const { product } = await client.admin.products.$id.variants.$variant_id.mutate({
+const { product } = await client.admin.products.$id.variants.$variantId.mutate({
   $id: "prod_01HXYZABCDEF",
-  $variant_id: "variant_01HXYZABCDEF",
+  $variantId: "variant_01HXYZABCDEF",
   sku: "LS-M-2026",
 })
 ```

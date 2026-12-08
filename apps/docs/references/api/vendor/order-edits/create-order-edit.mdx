@@ -1,0 +1,64 @@
+---
+title: "Create Order Edit"
+api: "POST /vendor/order-edits"
+description: "Start an edit on one of the seller's orders."
+---
+
+Creates a pending order change of type `edit` for the order. Add items, change quantities or add shipping methods, then request or confirm the edit.
+
+<Note>An edit cannot be started on a canceled order.</Note>
+
+## Body parameters
+
+<ParamField body="order_id" type="string" required>ID of the order to edit. The order must belong to the seller.</ParamField>
+<ParamField body="description" type="string">Description of the edit.</ParamField>
+<ParamField body="internal_note" type="string">An internal note.</ParamField>
+<ParamField body="metadata" type="object">Custom key-value pairs.</ParamField>
+
+## Response
+
+<ResponseField name="order_change" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order change's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order being edited.</ResponseField>
+    <ResponseField name="change_type" type="string">Always `edit`.</ResponseField>
+    <ResponseField name="status" type="string">The order change's status.</ResponseField>
+    <ResponseField name="description" type="string">Description of the edit.</ResponseField>
+    <ResponseField name="internal_note" type="string">An internal note.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/order-edits' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "order_id": "order_01HXYZABCDEF",
+    "description": "Swap item at customer request"
+  }'
+```
+
+```ts JS Client
+const { order_change } = await client.vendor.orderEdits.mutate({
+  order_id: "order_01HXYZABCDEF",
+  description: "Swap item at customer request",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_change": {
+    "id": "ordch_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "change_type": "edit",
+    "status": "pending",
+    "description": "Swap item at customer request",
+    "internal_note": null
+  }
+}
+```
+</ResponseExample>

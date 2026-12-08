@@ -1,0 +1,39 @@
+---
+title: "Promotion cost links"
+sidebarTitle: "Links"
+description: "The read-only module link that exposes a promotion's cost record on the promotion."
+---
+
+The Promotion Cost module has one module link, defined in `packages/core/src/links/promotion-cost-link.ts`. It’s read-only: it joins a promotion to its cost record through the `promotion_cost.promotion_id` column, with no link table.
+
+## Promotion and promotion cost
+
+Exposes a promotion’s cost record as `promotion_cost`.
+
+| Property | Value |
+| --- | --- |
+| File | `promotion-cost-link.ts` |
+| Sides | `Modules.PROMOTION` `promotion` and `MercurModules.PROMOTION_COST` `promotion_cost` |
+| Join | `promotion.id` to `promotion_cost.promotion_id` |
+| Cardinality | One promotion, one cost record |
+| Alias | `promotion.promotion_cost` |
+| Read-only | Yes |
+
+```ts
+const { data: [promotion] } = await query.graph({
+  entity: "promotion",
+  fields: [
+    "id",
+    "code",
+    "promotion_cost.cost_bearer",
+    "promotion_cost.shared_marketplace_percentage",
+  ],
+  filters: { id: "promo_01JD8Q1234567" },
+})
+```
+
+This loads one promotion with its cost bearer. `promotion_cost` is empty when the promotion has no record.
+
+<Note>
+  A read-only link has no rows to create or dismiss, so the Link API doesn’t apply to it. Writing a `PromotionCost` with the right `promotion_id` is what attaches it. Use `upsertPromotionCostsWorkflow` for that.
+</Note>

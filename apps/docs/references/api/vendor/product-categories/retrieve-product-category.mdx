@@ -1,0 +1,76 @@
+---
+title: "Retrieve Product Category"
+api: "GET /vendor/product-categories/{id}"
+description: "Retrieve a product category by ID."
+---
+
+Returns a single product category with its parent and child categories. Responds with `404` when the category does not exist.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The category's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="product_category" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The category's ID.</ResponseField>
+    <ResponseField name="name" type="string">The category's name.</ResponseField>
+    <ResponseField name="description" type="string">The category's description.</ResponseField>
+    <ResponseField name="handle" type="string">The category's handle.</ResponseField>
+    <ResponseField name="is_active" type="boolean">Whether the category is active.</ResponseField>
+    <ResponseField name="is_internal" type="boolean">Whether the category is internal.</ResponseField>
+    <ResponseField name="is_restricted" type="boolean">Whether the category is restricted.</ResponseField>
+    <ResponseField name="rank" type="number">The category's position among its siblings.</ResponseField>
+    <ResponseField name="parent_category_id" type="string">ID of the parent category.</ResponseField>
+    <ResponseField name="parent_category" type="object">The parent category.</ResponseField>
+    <ResponseField name="category_children" type="object[]">The child categories.</ResponseField>
+    <ResponseField name="media_images" type="object[]">Category images with `id`, `url`, `type`, `is_thumbnail`, `is_banner`, and `rank`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/product-categories/pcat_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { product_category } = await client.vendor.productCategories.$id.query({
+  $id: "pcat_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "product_category": {
+    "id": "pcat_01HXYZ",
+    "name": "Shirts",
+    "description": "",
+    "handle": "shirts",
+    "is_active": true,
+    "is_internal": false,
+    "is_restricted": false,
+    "rank": 0,
+    "parent_category_id": null,
+    "parent_category": null,
+    "category_children": [],
+    "media_images": []
+  }
+}
+```
+</ResponseExample>

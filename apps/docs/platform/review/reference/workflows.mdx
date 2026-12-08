@@ -1,10 +1,10 @@
 ---
 title: "Review workflows"
 sidebarTitle: "Workflows"
-description: "The four review workflows, their inputs, steps, compensation, and errors."
+description: "The four review workflows, their inputs, steps, compensation, errors, and events."
 ---
 
-Core ships four review workflows in `packages/core/src/workflows/review/`. Import them from `@mercurjs/core/workflows` and run them with the Medusa container. None of them exposes a workflow hook, and none emits an event of its own: the events come from the module service, as listed in the [Events reference](/platform/review/reference/events).
+Core ships four review workflows in `packages/core/src/workflows/review/`. Import them from `@mercurjs/core/workflows` and run them with the Medusa container. None of them exposes a workflow hook. Each one ends by emitting an event with the payload `{ id, reference, reference_id }`, as listed in the [Events reference](/platform/review/reference/events).
 
 ```ts
 import { createReviewWorkflow } from "@mercurjs/core/workflows"
@@ -33,11 +33,12 @@ Validates a submission, creates a `pending` review, and writes its customer, ord
 | `customer_note` | `string \| null` | Optional. Defaults to `null` |
 | `customer_id` | `string` | The customer writing the review |
 
-The workflow runs three steps:
+The workflow runs four steps:
 
 1. **`validate-review`**: fails with `INVALID_DATA` “Order not found!” when no order matches `order_id` and `customer_id`, and with “Review already exists” when the order has a review with the same `reference` and target id
 2. **`create-review`**: creates the review and links it to the customer and the order; on rollback, deletes the review
 3. **`create-remote-links`**: Medusa’s `createRemoteLinkStep`, which links the review to the product or the seller
+4. **`emit-event-step`**: emits `review.created`
 
 ## updateReviewWorkflow
 
@@ -51,7 +52,7 @@ Updates any of a review’s editable fields, including `status`. Workflow id `up
 | `seller_note` | `string \| null` | Optional. Pass `null` to clear an answer |
 | `status` | `"pending" \| "published" \| "rejected"` | Optional. Any value from any status |
 
-Its single step, `update-review`, reads the review before writing. On rollback it restores the previous `rating`, `customer_note`, `seller_note`, and `status`.
+Its write step, `update-review`, reads the review before writing. On rollback it restores the previous `rating`, `customer_note`, `seller_note`, and `status`. The workflow then reads the review’s target link and emits `review.updated`.
 
 ## respondReviewWorkflow
 
@@ -62,7 +63,7 @@ Writes a store’s answer to `seller_note`, once. Workflow id `respond-review`. 
 | `id` | `string` | The review id |
 | `seller_note` | `string` | The answer |
 
-Its single step, `respond-review`, fails with `NOT_FOUND` “Review not found” for an unknown id and with `NOT_ALLOWED` “This review already has a response” when `seller_note` is set. On rollback it sets `seller_note` back to `null`. The workflow doesn’t check which store owns the review: the Vendor API checks the seller link before running it.
+Its write step, `respond-review`, fails with `NOT_FOUND` “Review not found” for an unknown id and with `NOT_ALLOWED` “This review already has a response” when `seller_note` is set. On rollback it sets `seller_note` back to `null`. The workflow then reads the review’s target link and emits `review.responded`. It doesn’t check which store owns the review: the Vendor API checks the seller link before running it.
 
 ## deleteReviewWorkflow
 
@@ -72,7 +73,7 @@ Soft deletes a review. Workflow id `delete-review`. The input is the review id a
 await deleteReviewWorkflow(container).run({ input: "rev_01JD8Q1234567" })
 ```
 
-Its single step, `delete-review`, calls `softDeleteReviews` and leaves the review’s links in place. On rollback it calls `restoreReviews`.
+The workflow reads the review’s target link first, because the links of a soft deleted review stop resolving. Its `delete-review` step then calls `softDeleteReviews` and leaves the review’s links in place; on rollback it calls `restoreReviews`. The workflow ends by emitting `review.deleted`.
 
 ## Steps
 

@@ -1,0 +1,49 @@
+---
+title: "Media events"
+sidebarTitle: "Events"
+description: "The mutation events the Media module service emits for media images."
+---
+
+Mercur defines no media events of its own, and the media workflows don’t call `emitEventStep`. The Media module service emits Medusa’s standard mutation events instead, because the methods `MedusaService` generates publish an event when they change a `MediaImage` row.
+
+## Event list
+
+Event names follow Medusa’s `<module>.<model>.<action>` pattern, with the module named `media` and the model written as `media-image`:
+
+| Event | Emitted when | Payload |
+| --- | --- | --- |
+| `media.media-image.created` | A set workflow or `createMediaImages` creates an image | `{ id }` |
+| `media.media-image.updated` | `updateMediaImages` changes an image | `{ id }` |
+| `media.media-image.deleted` | A set workflow or `softDeleteMediaImages` soft deletes an image, or `deleteMediaImages` removes one | `{ id }` |
+| `media.media-image.restored` | `restoreMediaImages` restores a soft deleted image, including a rollback of a set workflow | `{ id }` |
+
+The payload holds only the image id. Load the image in the subscriber when you need its fields.
+
+<Note>
+  The set workflows replace images instead of updating them, so a gallery change emits `created` and `deleted` events, not `updated`. The events don’t name the category or collection the image belongs to.
+</Note>
+
+## Subscribe to an event
+
+Create a subscriber that reacts to new images:
+
+```ts title="src/subscribers/media-image-created.ts"
+import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { MercurModules } from "@mercurjs/types"
+
+export default async function mediaImageCreated({
+  event,
+  container,
+}: SubscriberArgs<{ id: string }>) {
+  const mediaService = container.resolve(MercurModules.MEDIA)
+  const image = await mediaService.retrieveMediaImage(event.data.id)
+
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  logger.info(`Created media image ${image.id} for ${image.url}`)
+}
+
+export const config: SubscriberConfig = { event: "media.media-image.created" }
+```
+
+This logs each new image. Replace the log with your side effect, such as warming an image CDN with the `url`.

@@ -1,0 +1,50 @@
+---
+title: "Promotion cost events"
+sidebarTitle: "Events"
+description: "The mutation events the Promotion Cost module service emits."
+---
+
+Mercur defines no promotion cost events of its own, and `upsertPromotionCostsWorkflow` doesn’t call `emitEventStep`. The module service emits Medusa’s standard mutation events instead, because the methods `MedusaService` generates publish an event when they change a `PromotionCost` row.
+
+## Event list
+
+Event names follow Medusa’s `<module>.<model>.<action>` pattern, with the module named `promotion_cost` and the model written as `promotion-cost`:
+
+| Event | Emitted when | Payload |
+| --- | --- | --- |
+| `promotion_cost.promotion-cost.created` | `upsertPromotionCostsWorkflow` or `createPromotionCosts` creates a record | `{ id }` |
+| `promotion_cost.promotion-cost.updated` | `upsertPromotionCostsWorkflow` or `updatePromotionCosts` changes a record | `{ id }` |
+| `promotion_cost.promotion-cost.deleted` | `softDeletePromotionCosts` soft deletes a record, or `deletePromotionCosts` removes one, including a rollback of a created record | `{ id }` |
+| `promotion_cost.promotion-cost.restored` | `restorePromotionCosts` restores a soft deleted record | `{ id }` |
+
+The payload holds the cost record’s id, not the promotion’s. Load the record in the subscriber to get `promotion_id`.
+
+## Subscribe to an event
+
+Create a subscriber that loads the changed record:
+
+```ts title="src/subscribers/promotion-cost-updated.ts"
+import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { MercurModules } from "@mercurjs/types"
+
+export default async function promotionCostChanged({
+  event,
+  container,
+}: SubscriberArgs<{ id: string }>) {
+  const promotionCostService = container.resolve(MercurModules.PROMOTION_COST)
+  const cost = await promotionCostService.retrievePromotionCost(event.data.id)
+
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  logger.info(`Promotion ${cost.promotion_id} is covered by ${cost.cost_bearer}`)
+}
+
+export const config: SubscriberConfig = {
+  event: [
+    "promotion_cost.promotion-cost.created",
+    "promotion_cost.promotion-cost.updated",
+  ],
+}
+```
+
+This logs every new or changed cost bearer. Replace the log with your side effect, such as notifying the store that a promotion’s cost split changed.

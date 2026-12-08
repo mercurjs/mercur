@@ -1,0 +1,82 @@
+---
+title: "Promotion cost"
+sidebarTitle: "Overview"
+description: "Record who covers the cost of a promotion: the store, the marketplace, or both."
+---
+
+Use Mercur to record who pays for the discount a promotion gives.
+
+In a marketplace, a discount reduces what a customer pays, and someone absorbs that reduction: the store that sells the item, the marketplace that runs the campaign, or both. The Promotion Cost module stores that decision as one `PromotionCost` record per promotion, with a `cost_bearer` of `store`, `marketplace`, or `shared`. The module ships inside `@mercurjs/core`, so it’s registered with the rest of the marketplace modules and needs no extra install. A read-only module link exposes the record on the promotion as `promotion_cost`.
+
+<Warning>
+  Core records the cost bearer and returns it. It doesn’t apply it: no commission, payout, or order workflow in core reads `cost_bearer`. To make it change what a store is paid, read the record in your own code, as shown in [Read promotion costs](/platform/promotion-cost/guides/read-promotion-costs).
+</Warning>
+
+<Note>
+  Promotion costs use the id prefix `promcost` and resolve with `MercurModules.PROMOTION_COST`.
+</Note>
+
+## Key features
+
+The Promotion Cost module covers one decision per promotion:
+
+- **Three cost bearers**: `store`, `marketplace`, or `shared`, with `store` as the model default
+- **Shared split**: `shared_marketplace_percentage` holds the marketplace’s part when the cost is shared
+- **One record per promotion**: a unique index on `promotion_id` backs an upsert keyed by promotion
+- **Read-only link**: `promotion.promotion_cost` resolves through `query.graph` without a link table
+- **Compensation**: the upsert workflow restores the previous values if a later step fails
+
+## How it works
+
+A promotion cost is written and read in three stages:
+
+1. An operator sets the cost bearer when creating or editing a promotion in the Admin panel, or your code runs `upsertPromotionCostsWorkflow`
+2. The workflow creates the promotion’s record, or updates the one it already has
+3. Your code reads `promotion.promotion_cost` wherever the decision matters
+
+Only the Admin API writes promotion costs in core. A promotion that has never had its cost set has no record.
+
+## Get started
+
+Learn what the three cost bearers mean and what core does with them.
+
+<CardGroup cols={2}>
+  <Card title="Cost bearer" icon="scale-balanced" href="/platform/promotion-cost/concepts/cost-bearer">
+    The three values, the shared percentage, and promotions without a record.
+  </Card>
+</CardGroup>
+
+## Examples
+
+Build against promotion costs in your own server code.
+
+<CardGroup cols={2}>
+  <Card title="Set a promotion cost" icon="pen" href="/platform/promotion-cost/guides/set-a-promotion-cost">
+    Run `upsertPromotionCostsWorkflow` for one or many promotions.
+  </Card>
+  <Card title="Read promotion costs" icon="magnifying-glass" href="/platform/promotion-cost/guides/read-promotion-costs">
+    Load `promotion_cost` and turn it into a split.
+  </Card>
+</CardGroup>
+
+## Resources
+
+The data model, link, workflow, service methods, and events behind promotion costs.
+
+<CardGroup cols={2}>
+  <Card title="Data models" icon="table" href="/platform/promotion-cost/reference/data-models">
+    The `PromotionCost` model, its fields, and its indexes.
+  </Card>
+  <Card title="Links" icon="link" href="/platform/promotion-cost/reference/links">
+    The read-only link from a promotion to its cost.
+  </Card>
+  <Card title="Workflows" icon="diagram-project" href="/platform/promotion-cost/reference/workflows">
+    `upsertPromotionCostsWorkflow`, its step, and its compensation.
+  </Card>
+  <Card title="Service" icon="gear" href="/platform/promotion-cost/reference/service">
+    Generated methods and the upsert by promotion id.
+  </Card>
+  <Card title="Events" icon="bell" href="/platform/promotion-cost/reference/events">
+    The mutation events the module emits.
+  </Card>
+</CardGroup>

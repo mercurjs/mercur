@@ -11,13 +11,15 @@ Every route is scoped to one seller through the member authentication and `x-sel
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` `POST` | `/vendor/sellers` | Registration lookup / create a seller account (**public**) |
+| `GET` `POST` | `/vendor/sellers` | List the seller accounts the member belongs to / register a seller account (`POST` is **public**) |
+| `GET` | `/vendor/sellers/handle-availability` | Check whether a seller handle is valid and free |
 | `POST` | `/vendor/sellers/select` | Select the active seller for the session |
-| `GET` `POST` | `/vendor/sellers/me` | Retrieve / update the current seller |
+| `GET` `POST` | `/vendor/sellers/me` | Retrieve / update the current seller (`GET` omits payment and professional details) |
+| `GET` `POST` | `/vendor/sellers/:id` | Retrieve the seller with payment and professional details / update it |
 | `POST` | `/vendor/sellers/:id/address` | Upsert the seller address |
 | `POST` | `/vendor/sellers/:id/payment-details` | Upsert payment details |
 | `POST` `DELETE` | `/vendor/sellers/:id/professional-details` | Upsert / remove professional details |
-| `GET` `POST` | `/vendor/sellers/:id/members` | List / manage members |
+| `GET` `POST` | `/vendor/sellers/:id/members` | List members / invite a member |
 | `POST` `DELETE` | `/vendor/sellers/:id/members/:member_id` | Update role / remove a member |
 | `GET` | `/vendor/sellers/:id/members/me` | The current member within this seller |
 | `GET` | `/vendor/sellers/:id/members/invites` | List pending invites |
@@ -37,6 +39,7 @@ Products are shared master records. Updates stage a [change request](/platform/p
 | `POST` | `/vendor/products/:id/attributes/batch` | Batch add / update / remove attributes |
 | `GET` `POST` | `/vendor/products/:id/variants` | List / create variants |
 | `GET` `POST` `DELETE` | `/vendor/products/:id/variants/:variant_id` | Retrieve / update / delete a variant |
+| `POST` | `/vendor/products/:id/variants/:variant_id/attributes/batch` | Batch update a variant's attributes |
 | `GET` | `/vendor/product-variants` | List variants across products |
 | `GET` `POST` | `/vendor/offers` | List / create offers |
 | `GET` `POST` `DELETE` | `/vendor/offers/:id` | Retrieve / update / delete an offer |
@@ -45,7 +48,7 @@ Products are shared master records. Updates stage a [change request](/platform/p
 
 ### Catalog taxonomy (read-only)
 
-`GET /vendor/product-categories[/:id]`, `/vendor/product-tags[/:id]`, `/vendor/product-types[/:id]`, `/vendor/product-attributes[/:id]`, and `/vendor/collections[/:id]`. Use `POST /vendor/product-categories/:id/products` and `POST /vendor/collections/:id/products` to place own products.
+`GET /vendor/product-categories[/:id]`, `/vendor/product-tags[/:id]`, `/vendor/product-types[/:id]`, `/vendor/product-attributes[/:id]`, `/vendor/collections[/:id]`, and `/vendor/offer-conditions[/:id]` (active conditions only). Use `POST /vendor/product-categories/:id/products` and `POST /vendor/collections/:id/products` to place own products.
 
 ## Orders and fulfillment
 
@@ -65,12 +68,12 @@ Products are shared master records. Updates stage a [change request](/platform/p
 
 ### Order edits, returns, claims, exchanges
 
-Full RMA suites exist per domain, following the same action pattern Medusa uses (begin → stage item/shipping actions → request → confirm):
+Full RMA suites exist per domain, following the same action pattern Medusa uses: begin, stage item and shipping actions, then confirm. For returns, claims, and exchanges `POST /:id/request` is the confirmation and `DELETE /:id/request` discards the draft; there is no separate confirm route. Order edits have both `/:id/request` and `/:id/confirm`. Staged actions are updated and removed through `POST` / `DELETE` on the sub-route's `/:action_id`.
 
-- `POST /vendor/order-edits` + `/:id/request|confirm|items|shipping-method` sub-routes
-- `GET/POST /vendor/returns` + `/:id/request-items|dismiss-items|receive-items|receive|shipping-method` sub-routes
-- `GET/POST /vendor/claims` + `/:id/claim-items|inbound|outbound` sub-routes
-- `GET/POST /vendor/exchanges` + `/:id/inbound|outbound` sub-routes
+- `POST /vendor/order-edits`, `DELETE /vendor/order-edits/:id` + `/:id/items`, `/:id/items/item/:item_id`, `/:id/shipping-method`, `/:id/request`, `/:id/confirm` sub-routes
+- `GET/POST /vendor/returns`, `GET/POST /vendor/returns/:id` + `/:id/request-items|shipping-method|request` sub-routes to build and confirm the return, `/:id/receive`, `/:id/receive-items|dismiss-items`, `/:id/receive/confirm` to receive it, and `/:id/cancel`
+- `GET/POST /vendor/claims`, `GET /vendor/claims/:id` + `/:id/claim-items`, `/:id/inbound|outbound/items`, `/:id/inbound|outbound/shipping-method`, `/:id/request`, `/:id/cancel` sub-routes
+- `GET/POST /vendor/exchanges` + `/:id/inbound|outbound/items`, `/:id/inbound|outbound/shipping-method`, `/:id/request`, `/:id/cancel` sub-routes
 - `GET /vendor/return-reasons[/:id]`, `GET /vendor/refund-reasons[/:id]`
 
 ### Payments
@@ -87,7 +90,9 @@ Full RMA suites exist per domain, following the same action pattern Medusa uses 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/vendor/payouts[/:id]` | Payout history |
-| `GET` `POST` | `/vendor/payout-accounts` | Retrieve / create the payout account |
+| `GET` `POST` | `/vendor/payout-accounts` | List the seller's payout accounts / create the payout account |
+| `GET` | `/vendor/payout-accounts/me` | The current seller's payout account with its provider status |
+| `GET` | `/vendor/payout-accounts/:id` | Retrieve a payout account |
 | `POST` | `/vendor/payout-accounts/:id/onboarding` | Start or refresh provider onboarding |
 
 ## Inventory and stock locations
@@ -98,8 +103,10 @@ Full RMA suites exist per domain, following the same action pattern Medusa uses 
 | `GET` `POST` `DELETE` | `/vendor/inventory-items/:id` | Retrieve / update / delete an item |
 | `GET` `POST` | `/vendor/inventory-items/:id/location-levels` | List / create location levels |
 | `POST` `DELETE` | `/vendor/inventory-items/:id/location-levels/:location_id` | Update / delete a level |
-| `POST` | `/vendor/inventory-items/location-levels/batch` | Batch update levels |
-| `GET` `POST` | `/vendor/reservations[/:id]` | Manage reservations |
+| `POST` | `/vendor/inventory-items/:id/location-levels/batch` | Batch create / update / delete an item's levels |
+| `POST` | `/vendor/inventory-items/location-levels/batch` | Batch create / update / delete levels across items |
+| `GET` `POST` | `/vendor/reservations` | List / create reservations |
+| `GET` `POST` `DELETE` | `/vendor/reservations/:id` | Retrieve / update / delete a reservation |
 | `GET` `POST` | `/vendor/stock-locations` | List / create stock locations |
 | `GET` `POST` `DELETE` | `/vendor/stock-locations/:id` | Retrieve / update / delete a location |
 | `POST` | `/vendor/stock-locations/:id/fulfillment-sets` | Create a fulfillment set |
@@ -113,7 +120,7 @@ Full RMA suites exist per domain, following the same action pattern Medusa uses 
 | `GET` `POST` | `/vendor/shipping-options` | List / create shipping options |
 | `GET` `POST` `DELETE` | `/vendor/shipping-options/:id` | Retrieve / update / delete an option |
 | `POST` | `/vendor/shipping-options/:id/rules/batch` | Batch manage option rules |
-| `GET` | `/vendor/shipping-option-types[/:id]` | List option types |
+| `GET` | `/vendor/shipping-option-types[/:id]` | List / retrieve option types |
 | `GET` | `/vendor/shipping-profiles` | List operator-defined profiles |
 | `GET` | `/vendor/shipping-profiles/:id` | Retrieve a profile |
 | `DELETE` | `/vendor/fulfillment-sets/:id` | Delete a fulfillment set |
@@ -125,19 +132,27 @@ Full RMA suites exist per domain, following the same action pattern Medusa uses 
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` `POST` | `/vendor/price-lists[/:id]` | Manage price lists (+ `/:id/prices`, `/:id/prices/batch`, `/:id/products`) |
+| `GET` `POST` `DELETE` | `/vendor/price-lists[/:id]` | Manage price lists (+ `GET /:id/prices`, `POST /:id/prices/batch`, `POST /:id/products`) |
 | `GET` | `/vendor/price-preferences[/:id]` | Read price preferences |
-| `GET` `POST` | `/vendor/promotions[/:id]` | Manage promotions (+ rule batch sub-routes and rule option lookups) |
-| `GET` `POST` | `/vendor/campaigns[/:id]` | Manage campaigns (+ `/:id/promotions`) |
+| `GET` `POST` `DELETE` | `/vendor/promotions[/:id]` | Manage promotions (+ `/:id/rules|target-rules|buy-rules/batch`, `GET /:id/:rule_type`, and the `rule-attribute-options` / `rule-value-options` lookups) |
+| `GET` `POST` `DELETE` | `/vendor/campaigns[/:id]` | Manage campaigns (+ `/:id/promotions`) |
 | `GET` | `/vendor/customers[/:id]` | The seller's customers |
 | `POST` | `/vendor/customers/:id/customer-groups` | Manage a customer's groups |
-| `GET` `POST` | `/vendor/customer-groups[/:id]` | Manage customer groups (+ `/:id/customers`) |
+| `GET` `POST` `DELETE` | `/vendor/customer-groups[/:id]` | Manage customer groups (+ `/:id/customers`) |
+
+## Reviews
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/vendor/reviews` | List the seller's reviews |
+| `GET` `POST` | `/vendor/reviews/:id` | Retrieve a review / add the seller's response |
 
 ## Configuration and misc
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` `POST` | `/vendor/sales-channels[/:id]` | Manage sales channels (+ `/:id/products`) |
+| `GET` | `/vendor/sales-channels[/:id]` | Read sales channels |
+| `POST` | `/vendor/sales-channels/:id/products` | Add or remove the seller's products in a sales channel |
 | `GET` | `/vendor/regions[/:id]` | Read regions |
 | `GET` | `/vendor/currencies[/:code]` | Read currencies |
 | `GET` | `/vendor/stores` | List stores (authenticated, no seller required) |

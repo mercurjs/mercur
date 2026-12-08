@@ -1,0 +1,76 @@
+---
+title: "List Promotion Rules"
+api: "GET /admin/promotions/{id}/{rule_type}"
+description: "Retrieve a promotion's rules of one type with display labels."
+---
+
+Returns the promotion's rules of the given type, with labels resolved for each attribute, operator, and value. Mercur overrides the Medusa route to support the `offer` attribute; offer values are resolved within the seller that owns the promotion.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The promotion's ID.</ParamField>
+<ParamField path="rule_type" type="string" required>The rule type: `rules`, `target-rules`, or `buy-rules`.</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to retrieve on the promotion. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+<ParamField query="promotion_type" type="string">Promotion type to assume when the promotion is not found, e.g. `standard` or `buyget`.</ParamField>
+<ParamField query="application_method_type" type="string">Application method type to assume when the promotion is not found, e.g. `fixed` or `percentage`.</ParamField>
+<ParamField query="application_method_target_type" type="string">Application method target type to assume when the promotion is not found, e.g. `items` or `shipping_methods`.</ParamField>
+
+## Response
+
+<ResponseField name="rules" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The rule's ID. Not set for rules derived from the application method, such as the currency code.</ResponseField>
+    <ResponseField name="attribute" type="string">The attribute the rule applies to, e.g. `items.metadata.offer_id`.</ResponseField>
+    <ResponseField name="attribute_label" type="string">The attribute's display label.</ResponseField>
+    <ResponseField name="operator" type="string">The rule's operator.</ResponseField>
+    <ResponseField name="operator_label" type="string">The operator's display label.</ResponseField>
+    <ResponseField name="values" type="object[] | number">The rule's values, each with `label` and `value`. A number for quantity rules.</ResponseField>
+    <ResponseField name="field_type" type="string">The input type for the attribute: `multiselect`, `select`, or `number`.</ResponseField>
+    <ResponseField name="required" type="boolean">Whether the rule is required.</ResponseField>
+    <ResponseField name="disguised" type="boolean">Whether the rule is stored on the application method instead of as a promotion rule.</ResponseField>
+    <ResponseField name="operators" type="object[]">Operators the attribute supports, each with `id`, `value`, and `label`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/promotions/promo_01HXYZ/target-rules' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { rules } = await client.admin.promotions.$id.$ruleType.query({
+  $id: "promo_01HXYZ",
+  $ruleType: "target-rules",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "rules": [
+    {
+      "id": "prorul_01HXYZ",
+      "attribute": "items.metadata.offer_id",
+      "attribute_label": "Offer",
+      "operator": "in",
+      "operator_label": "In",
+      "values": [{ "label": "ACME-SHIRT-M", "value": "offer_01HXYZ" }],
+      "field_type": "multiselect",
+      "required": false,
+      "label": "Offer",
+      "value": "items.metadata.offer_id",
+      "operators": [
+        { "id": "in", "value": "in", "label": "In" },
+        { "id": "eq", "value": "eq", "label": "Equals" },
+        { "id": "ne", "value": "ne", "label": "Not In" }
+      ]
+    }
+  ]
+}
+```
+</ResponseExample>

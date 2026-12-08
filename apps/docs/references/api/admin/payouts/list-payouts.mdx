@@ -43,13 +43,13 @@ Returns payouts with their payout account and seller details.
 
 <RequestExample>
 ```bash cURL
-curl 'http://localhost:9000/admin/payouts?status=completed&limit=20' \
+curl 'http://localhost:9000/admin/payouts?status=paid&limit=20' \
   -H 'Authorization: Bearer <token>'
 ```
 
 ```ts JS Client
 const { payouts, count } = await client.admin.payouts.query({
-  status: "completed",
+  status: "paid",
   limit: 20,
 })
 ```
@@ -64,7 +64,7 @@ const { payouts, count } = await client.admin.payouts.query({
       "display_id": 42,
       "amount": 1250,
       "currency_code": "usd",
-      "status": "completed",
+      "status": "paid",
       "data": null,
       "account": { "id": "pacc_01HXYZ", "status": "active" },
       "seller": { "id": "sel_01HXYZ", "name": "Acme Store", "handle": "acme-store" }

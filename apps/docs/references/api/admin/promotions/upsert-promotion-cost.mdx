@@ -1,0 +1,66 @@
+---
+title: "Upsert Promotion Cost"
+api: "POST /admin/promotions/{id}/cost"
+description: "Set who bears the cost of a promotion."
+---
+
+Creates or updates the promotion's cost record and returns it. This route is added by Mercur. A promotion has one cost record.
+
+<Note>
+  `shared_marketplace_percentage` is only stored when `cost_bearer` is `shared`. For `store` and `marketplace` it is saved as `null`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The promotion's ID.</ParamField>
+
+## Body parameters
+
+<ParamField body="cost_bearer" type="string" required>Who bears the promotion's cost: `store`, `marketplace`, or `shared`.</ParamField>
+<ParamField body="shared_marketplace_percentage" type="number | null">The marketplace's share of the cost in percent, from 0 to 100. Used when `cost_bearer` is `shared`.</ParamField>
+
+## Response
+
+<ResponseField name="promotion_cost" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The cost record's ID.</ResponseField>
+    <ResponseField name="promotion_id" type="string">ID of the promotion.</ResponseField>
+    <ResponseField name="cost_bearer" type="string">Who bears the promotion's cost: `store`, `marketplace`, or `shared`.</ResponseField>
+    <ResponseField name="shared_marketplace_percentage" type="number | null">The marketplace's share of the cost in percent.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/promotions/promo_01HXYZ/cost' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "cost_bearer": "shared",
+    "shared_marketplace_percentage": 40
+  }'
+```
+
+```ts JS Client
+const { promotion_cost } = await client.admin.promotions.$id.cost.mutate({
+  $id: "promo_01HXYZ",
+  cost_bearer: "shared",
+  shared_marketplace_percentage: 40,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "promotion_cost": {
+    "id": "promcost_01HXYZ",
+    "promotion_id": "promo_01HXYZ",
+    "cost_bearer": "shared",
+    "shared_marketplace_percentage": 40,
+    "metadata": null
+  }
+}
+```
+</ResponseExample>

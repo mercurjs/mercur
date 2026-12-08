@@ -1,0 +1,112 @@
+---
+title: "Batch Variant Attributes"
+api: "POST /vendor/products/{id}/variants/{variant_id}/attributes/batch"
+description: "Stage attribute additions, removals, and updates on a product variant."
+---
+
+Stages variant-level attribute operations as a change request instead of applying them directly.
+
+<Note>
+  The endpoint responds with `202 Accepted` and a `product_change` record containing `VARIANT_ATTRIBUTE_ADD` / `VARIANT_ATTRIBUTE_REMOVE` / `VARIANT_ATTRIBUTE_UPDATE` actions. Operations that would not change the variant's current values are skipped.
+</Note>
+
+<Warning>
+  The request fails when the seller already has a pending change request for the product, when an attribute is not a variant-level attribute, or when an attribute is internal. Internal attributes are managed by operators only.
+</Warning>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The product's ID.
+</ParamField>
+
+<ParamField path="variant_id" type="string" required>
+  The variant's ID. It must belong to the product.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="object[]">
+  Attributes to set on the variant; each entry references an existing attribute.
+  <Expandable title="properties">
+    <ParamField body="id" type="string" required>The attribute's ID.</ParamField>
+    <ParamField body="value_ids" type="string[]">IDs of attribute values to select.</ParamField>
+    <ParamField body="value" type="string | number | boolean">Scalar value for `text`, `unit`, or `toggle` attributes.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="remove" type="string[]">
+  IDs of attributes to clear from the variant.
+</ParamField>
+
+<ParamField body="update" type="object[]">
+  Changes to attributes already set on the variant.
+  <Expandable title="properties">
+    <ParamField body="id" type="string" required>The attribute's ID.</ParamField>
+    <ParamField body="title" type="string">New attribute title.</ParamField>
+    <ParamField body="add" type="(string | object)[]">Values to select, plain strings or `{ "value": "..." }` objects.</ParamField>
+    <ParamField body="remove" type="string[]">Value IDs to deselect.</ParamField>
+    <ParamField body="value_ids" type="string[]">The complete set of value IDs the variant should hold for this attribute. It cannot be combined with `add` or `remove`.</ParamField>
+    <ParamField body="value" type="string | number | boolean">New scalar value for `text`, `unit`, or `toggle` attributes.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="product_change" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The change request's ID.</ResponseField>
+    <ResponseField name="product_id" type="string">ID of the product the change targets.</ResponseField>
+    <ResponseField name="status" type="string">One of `pending`, `confirmed`, `declined`, `canceled`.</ResponseField>
+    <ResponseField name="actions" type="object[]">Staged attribute operations. Each references the variant through `reference` (`product_variant`) and `reference_id`, and carries `action` and `details`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/products/prod_01HXYZ/variants/variant_01HXYZ/attributes/batch' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "add": [{ "id": "pattr_01HXYZ", "value_ids": ["pattrval_01HXYZ"] }],
+    "remove": ["pattr_01HABC"]
+  }'
+```
+
+```ts JS Client
+const { product_change } =
+  await client.vendor.products.$id.variants.$variantId.attributes.batch.mutate({
+    $id: "prod_01HXYZ",
+    $variantId: "variant_01HXYZ",
+    add: [{ id: "pattr_01HXYZ", value_ids: ["pattrval_01HXYZ"] }],
+    remove: ["pattr_01HABC"],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 202
+{
+  "product_change": {
+    "id": "prodch_01HXYZ",
+    "product_id": "prod_01HXYZ",
+    "status": "pending",
+    "actions": [
+      {
+        "id": "prodchact_01HXYZ",
+        "action": "VARIANT_ATTRIBUTE_ADD",
+        "reference": "product_variant",
+        "reference_id": "variant_01HXYZ",
+        "details": {
+          "variant_id": "variant_01HXYZ",
+          "attribute_id": "pattr_01HXYZ",
+          "attribute": { "id": "pattr_01HXYZ", "value_ids": ["pattrval_01HXYZ"] },
+          "previous_value": null
+        }
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

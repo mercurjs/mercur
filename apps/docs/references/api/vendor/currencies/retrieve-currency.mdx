@@ -1,0 +1,61 @@
+---
+title: "Retrieve Currency"
+api: "GET /vendor/currencies/{code}"
+description: "Retrieve a currency by its code."
+---
+
+Returns a single currency. Responds with `404` when no currency has the given code.
+
+## Path parameters
+
+<ParamField path="code" type="string" required>
+  The currency's code, e.g. `usd`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="currency" type="object">
+  <Expandable title="properties">
+    <ResponseField name="code" type="string">The currency's code.</ResponseField>
+    <ResponseField name="name" type="string">The currency's name.</ResponseField>
+    <ResponseField name="symbol" type="string">The currency's symbol.</ResponseField>
+    <ResponseField name="symbol_native" type="string">The currency's native symbol.</ResponseField>
+    <ResponseField name="decimal_digits" type="number">Number of decimal digits the currency uses.</ResponseField>
+    <ResponseField name="rounding" type="number">The currency's rounding precision.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/currencies/usd' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { currency } = await client.vendor.currencies.$code.query({
+  $code: "usd",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "currency": {
+    "code": "usd",
+    "name": "US Dollar",
+    "symbol": "$",
+    "symbol_native": "$",
+    "decimal_digits": 2,
+    "rounding": 0
+  }
+}
+```
+</ResponseExample>

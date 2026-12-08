@@ -50,6 +50,38 @@ Id `product-edit-update-attributes`. Stages `ATTRIBUTE_ADD`, `ATTRIBUTE_UPDATE`,
 
 Hooks: `validate` with `{ input }`, and `productChangeCreated` with `{ product_change, additional_data }`.
 
+### productEditUpdateVariantAttributesWorkflow
+
+Id `product-edit-update-variant-attributes`, exported as `productEditUpdateVariantAttributesWorkflowId`. Stages `VARIANT_ATTRIBUTE_ADD`, `VARIANT_ATTRIBUTE_UPDATE`, and `VARIANT_ATTRIBUTE_REMOVE` actions for one variant. `POST /vendor/products/:id/variants/:variant_id/attributes/batch` runs it.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `product_id` | `string` | The product the change targets |
+| `variant_id` | `string` | The variant whose attributes change |
+| `created_by` | `string`, optional | The author. Scopes the pending check |
+| `add` | `VariantAttributeBatchAdd[]`, optional | `{ id, value_ids }` or `{ id, value }` entries for variant-level attributes |
+| `remove` | `string[]`, optional | Attribute ids to detach from the variant |
+| `update` | `ProductAttributeBatchUpdate[]`, optional | Changes to attributes the variant holds |
+| `additional_data` | `Record<string, unknown>`, optional | Passed to the `productChangeCreated` hook |
+
+The workflow runs these steps:
+
+1. The `validate` hook with `{ input }`.
+2. `pc-validate-no-pending-product-change`: throws `NOT_ALLOWED` when the author already has a pending change on the product.
+3. `pa-validate-attributes-scope`: throws `NOT_FOUND` when a referenced attribute doesn't exist, and `INVALID_DATA` when one isn't a variant-level attribute.
+4. `pa-validate-attributes-not-internal`: throws `NOT_ALLOWED` when an entry references an [internal attribute](/platform/attribute/concepts/global-vs-inline#internal-attributes).
+5. `pa-validate-attribute-values`: throws `INVALID_DATA` when a `date` value isn't `YYYY-MM-DD` or a `text` or `unit` value doesn't match the attribute's `validation.pattern`.
+6. A diff against the variant's current `product_variant_attribute_value` rows, then `stageProductChangeWorkflow` with the resulting actions.
+7. The `productChangeCreated` hook.
+
+The diff drops entries that wouldn't change the variant: an `add` whose `value_ids` or `value` the variant already holds, a `remove` of an attribute the variant doesn't hold, and an `update` that changes neither the selection nor the value. Each staged action has `reference: "product_variant"`, the variant id as `reference_id`, and a `details.previous_value` snapshot of the attribute's selection before the edit, or `null` when the variant didn't hold it.
+
+Hooks: `validate` with `{ input }`, and `productChangeCreated` with `{ product_change, additional_data }`. It emits no event of its own; `stageProductChangeWorkflow` emits `product-change.created`.
+
+<Note>
+  This workflow doesn't check whether a removed attribute is required. That check runs when the change is applied, in `updateVariantAttributesWorkflow`.
+</Note>
+
 ### productEditDeleteProductWorkflow
 
 Id `product-edit-delete-product`. Stages a single `PRODUCT_DELETE` action.
@@ -152,6 +184,12 @@ Id `apply-product-change-actions`. Input `{ change_ids: string[] }`. Loads the u
 ### applyProductAttributeChangeActionsWorkflow
 
 Id `apply-product-attribute-change-actions`. Input `{ product_id, add, remove, update }`. Runs `createAndLinkProductAttributesToProductWorkflow` when any array is non-empty. No hooks.
+
+### applyVariantAttributeChangeActionsWorkflow
+
+Id `apply-variant-attribute-change-actions`, exported as `applyVariantAttributeChangeActionsWorkflowId`. Input `{ batches: VariantAttributeBatchInput[] }`, one batch per variant. `applyProductChangeActionsWorkflow` builds the batches from the confirmed `VARIANT_ATTRIBUTE_ADD`, `VARIANT_ATTRIBUTE_UPDATE`, and `VARIANT_ATTRIBUTE_REMOVE` actions, grouped by variant.
+
+Its single step, `pc-run-variant-attribute-batches`, runs [`updateVariantAttributesWorkflow`](/platform/attribute/reference/workflows#updatevariantattributesworkflow) once per batch, in order. A failing batch rolls back its own writes and fails the step. The step defines no compensation, so batches that completed before it aren't undone. Returns nothing. No hooks and no events of its own; each nested run calls the `validate` and `variantAttributesLinked` hooks of `updateVariantAttributesWorkflow`, without `additional_data`.
 
 ## Audit workflows
 

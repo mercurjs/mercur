@@ -1,0 +1,113 @@
+---
+title: "List Orders"
+api: "GET /store/orders"
+description: "Retrieve the authenticated customer's orders."
+---
+
+Returns a paginated list of the logged-in customer's orders. Each order is one seller's part of a checkout; the checkout as a whole is an [order group](/references/api/store/order-groups/list-order-groups). Draft orders are never returned.
+
+Mercur overrides Medusa's route to report payments correctly for split orders. Until the cart's payment is split into its orders, an order is paid through the cart's shared payment collection; afterwards it is paid through its own. The route returns whichever applies under `payment_collections` and computes `payment_status` from it.
+
+<Note>
+  Customer authentication is required (`Authorization: Bearer <customer_token>` or a session cookie); results are always scoped to the authenticated customer.
+</Note>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  Maximum number of orders to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  Number of orders to skip before collecting results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  Field to sort by, prefixed with `-` for descending order.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include; prefix with `+`/`-` to add to or remove from the defaults. Only fields from the route's allowed list are accepted, such as `items`, `shipping_address`, `fulfillments`, `fulfillment_status`, and `customer_id`.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by one or more order IDs.
+</ParamField>
+
+<ParamField query="status" type="string | string[]">
+  Filter by one or more order statuses.
+</ParamField>
+
+<ParamField query="$and" type="object[]">
+  Join `id` and `status` filters with an AND condition.
+</ParamField>
+
+<ParamField query="$or" type="object[]">
+  Join `id` and `status` filters with an OR condition.
+</ParamField>
+
+## Response
+
+<ResponseField name="orders" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable incrementing identifier.</ResponseField>
+    <ResponseField name="custom_display_id" type="string | null">The order's custom display identifier, if one is set.</ResponseField>
+    <ResponseField name="status" type="string">The order's status.</ResponseField>
+    <ResponseField name="currency_code" type="string">The order's currency code.</ResponseField>
+    <ResponseField name="total" type="number">The order's total.</ResponseField>
+    <ResponseField name="summary" type="object">The order's payment summary.</ResponseField>
+    <ResponseField name="payment_status" type="string">Payment status computed from `payment_collections`.</ResponseField>
+    <ResponseField name="payment_collections" type="object[]">The payment collections that pay for the order, with their `payments`, `payments.refunds`, and `payment_sessions`.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching orders.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped orders.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned orders.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/store/orders?limit=10' \
+  -H 'x-publishable-api-key: pk_01JB2K3XYZ' \
+  -H 'Authorization: Bearer <customer_token>'
+```
+
+```ts JS Client
+const { orders, count } = await client.store.orders.query({ limit: 10 })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "orders": [
+    {
+      "id": "order_01JB2KH1WX",
+      "display_id": 42,
+      "status": "pending",
+      "currency_code": "usd",
+      "total": 4900,
+      "payment_status": "authorized",
+      "payment_collections": [
+        {
+          "id": "pay_col_01JB2KJ5EF",
+          "currency_code": "usd",
+          "amount": 9900,
+          "status": "authorized"
+        }
+      ],
+      "metadata": null,
+      "created_at": "2026-05-01T10:05:00.000Z",
+      "updated_at": "2026-05-01T10:05:00.000Z"
+    }
+  ],
+  "count": 2,
+  "offset": 0,
+  "limit": 10
+}
+```
+</ResponseExample>

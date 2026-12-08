@@ -1,0 +1,99 @@
+---
+title: "List Stores"
+api: "GET /vendor/stores"
+description: "Retrieve the marketplace's store settings."
+---
+
+Returns the marketplace's stores with their supported currencies and default sales channel, region, and stock location.
+
+<Note>
+  The request needs an authenticated member but no seller, so it works before the member belongs to a seller. The `x-seller-id` header is not required.
+</Note>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  The maximum number of stores to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of stores to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Only the fields returned by default can be selected; any other field is ignored.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against store fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by store ID(s).
+</ParamField>
+
+<ParamField query="name" type="string | string[]">
+  Filter by name(s).
+</ParamField>
+
+## Response
+
+<ResponseField name="stores" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The store's ID.</ResponseField>
+    <ResponseField name="name" type="string">The store's name.</ResponseField>
+    <ResponseField name="supported_currencies" type="object[]">The currencies the store supports, each with its `currency` record.</ResponseField>
+    <ResponseField name="default_sales_channel_id" type="string">ID of the default sales channel.</ResponseField>
+    <ResponseField name="default_region_id" type="string">ID of the default region.</ResponseField>
+    <ResponseField name="default_location_id" type="string">ID of the default stock location.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching stores.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped stores.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned stores.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/stores' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { stores } = await client.vendor.stores.query()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "stores": [
+    {
+      "id": "store_01HXYZ",
+      "name": "Marketplace",
+      "supported_currencies": [
+        {
+          "currency_code": "usd",
+          "is_default": true,
+          "currency": { "code": "usd", "name": "US Dollar" }
+        }
+      ],
+      "default_sales_channel_id": "sc_01HXYZ",
+      "default_region_id": "reg_01HXYZ",
+      "default_location_id": null,
+      "metadata": null
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

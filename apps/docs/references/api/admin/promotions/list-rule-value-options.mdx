@@ -1,0 +1,70 @@
+---
+title: "List Rule Value Options"
+api: "GET /admin/promotions/rule-value-options/{rule_type}/{rule_attribute_id}"
+description: "Retrieve the values a promotion rule attribute can take."
+---
+
+Returns a paginated list of label and value pairs for the attribute. Mercur overrides the Medusa route to add the `offer` attribute and the `seller_id` parameter that scopes offers to one seller.
+
+<Note>
+  For `offer`, the label is the offer's SKU and the value is its ID. `seller_id` has no effect on other attributes.
+</Note>
+
+## Path parameters
+
+<ParamField path="rule_type" type="string" required>The rule type: `rules`, `target-rules`, or `buy-rules`.</ParamField>
+<ParamField path="rule_attribute_id" type="string" required>The attribute's ID as returned by the rule attribute options, e.g. `offer`, `product`, `product_category`, or `region`. The attribute must be valid for the rule type.</ParamField>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="100">Maximum number of records to return.</ParamField>
+<ParamField query="offset" type="number" default="0">Number of records to skip.</ParamField>
+<ParamField query="order" type="string">Field to sort by, prefix with `-` for descending order.</ParamField>
+<ParamField query="q" type="string">Search term matched against the attribute's records.</ParamField>
+<ParamField query="value" type="string | string[]">Return only the options with these values.</ParamField>
+<ParamField query="application_method_target_type" type="string">The application method's target type. With `shipping_methods`, target and buy rules accept shipping attributes instead of item attributes.</ParamField>
+<ParamField query="seller_id" type="string">ID of the seller whose offers to return. Applies to the `offer` attribute.</ParamField>
+
+## Response
+
+<ResponseField name="values" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="label" type="string">The option's display label.</ResponseField>
+    <ResponseField name="value" type="string">The value to store on the rule.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="count" type="number">Total number of matching options.</ResponseField>
+<ResponseField name="offset" type="number">Number of records skipped.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of records returned.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/promotions/rule-value-options/target-rules/offer?seller_id=sel_01HXYZ' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { values, count } =
+  await client.admin.promotions.ruleValueOptions.$ruleType.$ruleAttributeId.query(
+    {
+      $ruleType: "target-rules",
+      $ruleAttributeId: "offer",
+      seller_id: "sel_01HXYZ",
+    }
+  )
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "values": [
+    { "label": "ACME-SHIRT-M", "value": "offer_01HXYZ" },
+    { "label": "ACME-SHIRT-L", "value": "offer_01HABC" }
+  ],
+  "count": 2,
+  "offset": 0,
+  "limit": 100
+}
+```
+</ResponseExample>

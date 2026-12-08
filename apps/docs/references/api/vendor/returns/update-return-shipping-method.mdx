@@ -1,0 +1,107 @@
+---
+title: "Update Return Shipping Method"
+api: "POST /vendor/returns/{id}/shipping-method/{action_id}"
+description: "Update a shipping method staged on a return."
+---
+
+Updates the custom amount, note, or metadata of a staged return shipping method.
+
+<Note>
+  The return must belong to one of the seller's orders, otherwise the request fails with `not_found`.
+</Note>
+
+<Note>
+  The action must be a shipping-method action on the return's active order change.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The return's ID.
+</ParamField>
+
+<ParamField path="action_id" type="string" required>
+  The ID of the order change action to update.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned return. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="custom_amount" type="number | null">
+  Amount that overrides the shipping option's price. Pass `null` to remove the override.
+</ParamField>
+
+<ParamField body="internal_note" type="string | null">
+  Note stored on the action.
+</ParamField>
+
+<ParamField body="metadata" type="object | null">
+  Custom key-value pairs.
+</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">The order with the pending changes of the return applied.</ResponseField>
+
+<ResponseField name="return" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The return's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the return belongs to.</ResponseField>
+    <ResponseField name="status" type="string">The return's status.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location the items are returned to.</ResponseField>
+    <ResponseField name="items" type="object[]">The return's items, each with its `reason`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/returns/return_01HXYZABCDEF/shipping-method/ordchact_01HXYZABCDEF' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "custom_amount": 500
+  }'
+```
+
+```ts JS Client
+const { order_preview, return: orderReturn } =
+  await client.vendor.returns.$id.shippingMethod.$actionId.mutate({
+    $id: "return_01HXYZABCDEF",
+    $actionId: "ordchact_01HXYZABCDEF",
+    custom_amount: 500,
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF",
+    "status": "pending",
+    "shipping_methods": [
+      {
+        "id": "ordsm_01HXYZABCDEF",
+        "shipping_option_id": "so_01HXYZABCDEF",
+        "actions": [
+          { "id": "ordchact_01HXYZABCDEF", "action": "SHIPPING_ADD" }
+        ]
+      }
+    ]
+  },
+  "return": {
+    "id": "return_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "status": "open",
+    "location_id": "sloc_01HXYZABCDEF",
+    "items": []
+  }
+}
+```
+</ResponseExample>

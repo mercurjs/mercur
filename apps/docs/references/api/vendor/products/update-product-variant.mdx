@@ -74,9 +74,9 @@ curl -X POST 'http://localhost:9000/vendor/products/prod_01HXYZ/variants/variant
 
 ```ts JS Client
 const { product_change } =
-  await client.vendor.products.$id.variants.$variant_id.mutate({
+  await client.vendor.products.$id.variants.$variantId.mutate({
     $id: "prod_01HXYZ",
-    $variant_id: "variant_01HXYZ",
+    $variantId: "variant_01HXYZ",
     sku: "ACME-SHIRT-M-V2",
     weight: 200,
   })

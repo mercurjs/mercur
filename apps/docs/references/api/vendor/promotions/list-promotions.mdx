@@ -1,0 +1,145 @@
+---
+title: "List Promotions"
+api: "GET /vendor/promotions"
+description: "Retrieve a paginated list of the seller's promotions."
+---
+
+Returns the promotions owned by the seller, with their campaign, application method, and rules.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  The maximum number of promotions to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of promotions to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against promotion fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[] | object">
+  Filter by promotion ID(s), or with operators like `$in`, `$ne`.
+</ParamField>
+
+<ParamField query="code" type="string | string[] | object">
+  Filter by promotion code(s), or with operators like `$in`, `$like`.
+</ParamField>
+
+<ParamField query="campaign_id" type="string | string[]">
+  Filter by campaign ID(s).
+</ParamField>
+
+<ParamField query="is_automatic" type="boolean">
+  Filter by whether the promotion is automatic.
+</ParamField>
+
+<ParamField query="application_method" type="object">
+  Filter by application method.
+  <Expandable title="properties">
+    <ParamField query="currency_code" type="string | string[]">Filter by the application method's currency code(s).</ParamField>
+    <ParamField query="type" type="string | string[]">Filter by the application method's type(s): `fixed` or `percentage`.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="deleted_at" type="object">
+  Filter by deletion date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="promotions" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The promotion's ID.</ResponseField>
+    <ResponseField name="code" type="string">The promotion code.</ResponseField>
+    <ResponseField name="type" type="string">`standard` or `buyget`.</ResponseField>
+    <ResponseField name="status" type="string">`draft`, `active`, or `inactive`.</ResponseField>
+    <ResponseField name="is_automatic" type="boolean">Whether the promotion applies without the customer entering the code.</ResponseField>
+    <ResponseField name="is_tax_inclusive" type="boolean">Whether the promotion is applied on tax-inclusive amounts.</ResponseField>
+    <ResponseField name="limit" type="number">Maximum number of uses, or `null`.</ResponseField>
+    <ResponseField name="used" type="number">Number of times the promotion has been used.</ResponseField>
+    <ResponseField name="campaign" type="object">The campaign the promotion belongs to, with its `budget`.</ResponseField>
+    <ResponseField name="application_method" type="object">How the discount is applied, including `target_rules` and `buy_rules`.</ResponseField>
+    <ResponseField name="rules" type="object[]">Promotion rules with `id`, `attribute`, `operator`, and `values`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching promotions.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped promotions.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned promotions.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/promotions?is_automatic=false' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { promotions, count } = await client.vendor.promotions.query({
+  is_automatic: false,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "promotions": [
+  {
+      "id": "promo_01HXYZ",
+      "code": "SUMMER10",
+      "type": "standard",
+      "status": "draft",
+      "is_automatic": false,
+      "is_tax_inclusive": false,
+      "limit": null,
+      "used": 0,
+      "campaign": null,
+      "application_method": {
+        "id": "proappmet_01HXYZ",
+        "type": "percentage",
+        "target_type": "items",
+        "allocation": "across",
+        "value": 10,
+        "currency_code": "usd",
+        "target_rules": [
+          {
+            "id": "prorul_01HXYZ",
+            "attribute": "items.metadata.offer_id",
+            "operator": "in",
+            "values": [{ "value": "offer_01HXYZ" }]
+          }
+        ],
+        "buy_rules": []
+      },
+      "rules": []
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

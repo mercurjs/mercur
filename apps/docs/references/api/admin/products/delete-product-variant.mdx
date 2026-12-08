@@ -25,9 +25,9 @@ curl -X DELETE 'http://localhost:9000/admin/products/prod_01HXYZABCDEF/variants/
 ```
 
 ```ts JS Client
-const result = await client.admin.products.$id.variants.$variant_id.delete({
+const result = await client.admin.products.$id.variants.$variantId.delete({
   $id: "prod_01HXYZABCDEF",
-  $variant_id: "variant_01HXYZABCDEF",
+  $variantId: "variant_01HXYZABCDEF",
 })
 ```
 </RequestExample>

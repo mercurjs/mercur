@@ -1,0 +1,92 @@
+---
+title: "List Refund Reasons"
+api: "GET /vendor/refund-reasons"
+description: "Retrieve a paginated list of refund reasons."
+---
+
+Returns the marketplace's refund reasons. They are used as `refund_reason_id` when refunding a payment.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">
+  The maximum number of refund reasons to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of refund reasons to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against refund reason fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by refund reason ID(s).
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="refund_reasons" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The refund reason's ID.</ResponseField>
+    <ResponseField name="label" type="string">The reason's display label.</ResponseField>
+    <ResponseField name="code" type="string">The reason's code.</ResponseField>
+    <ResponseField name="description" type="string">The reason's description.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching refund reasons.</ResponseField>
+
+<ResponseField name="offset" type="number">Number of skipped refund reasons.</ResponseField>
+
+<ResponseField name="limit" type="number">Maximum number of returned refund reasons.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/refund-reasons' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { refund_reasons, count } = await client.vendor.refundReasons.query()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "refund_reasons": [
+    {
+      "id": "refr_01HXYZABCDEF",
+      "label": "Damaged item",
+      "code": "damaged",
+      "description": "The item arrived damaged.",
+      "created_at": "2026-06-01T10:00:00.000Z",
+      "updated_at": "2026-06-01T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

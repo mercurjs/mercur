@@ -1,0 +1,93 @@
+---
+title: "List Price Preferences"
+api: "GET /vendor/price-preferences"
+description: "Retrieve a paginated list of price preferences."
+---
+
+Returns the marketplace's price preferences, which set whether prices matching an attribute value include tax. The route is read-only and its results are not filtered by seller.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="10">
+  The maximum number of price preferences to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of price preferences to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against price preference fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by price preference ID(s).
+</ParamField>
+
+<ParamField query="attribute" type="string | string[]">
+  Filter by attribute(s).
+</ParamField>
+
+<ParamField query="value" type="string | string[]">
+  Filter by value(s).
+</ParamField>
+
+## Response
+
+<ResponseField name="price_preferences" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The price preference's ID.</ResponseField>
+    <ResponseField name="attribute" type="string">The attribute the preference applies to, e.g. `currency_code`.</ResponseField>
+    <ResponseField name="value" type="string">The attribute's value, e.g. `usd`.</ResponseField>
+    <ResponseField name="is_tax_inclusive" type="boolean">Whether prices matching the preference include tax.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching price preferences.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped price preferences.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned price preferences.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/price-preferences?attribute=currency_code' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { price_preferences, count } =
+  await client.vendor.pricePreferences.query({
+    attribute: "currency_code",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "price_preferences": [
+  {
+      "id": "prpref_01HXYZ",
+      "attribute": "currency_code",
+      "value": "usd",
+      "is_tax_inclusive": false,
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 10
+}
+```
+</ResponseExample>

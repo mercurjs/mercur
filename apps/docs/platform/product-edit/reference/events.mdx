@@ -12,7 +12,7 @@ Each change event carries the id of one change. A workflow that handles several 
 
 | Event | Emitted when | Payload |
 | --- | --- | --- |
-| `product-change.created` | `stageProductChangeWorkflow` or `createProductChangeWorkflow` creates a change | `{ id }` |
+| `product-change.created` | `stageProductChangeWorkflow` or `createProductChangeWorkflow` creates a change. Every edit workflow, including `productEditUpdateVariantAttributesWorkflow`, stages through `stageProductChangeWorkflow` | `{ id }` |
 | `product-change.confirmed` | `confirmProductChangeWorkflow` confirms a change, including auto-confirm | `{ id }` |
 | `product-change.declined` | `rejectProductChangeWorkflow` declines a change | `{ id }` |
 | `product-change.canceled` | `cancelProductChangeWorkflow` cancels a change | `{ id }` |

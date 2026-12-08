@@ -1,0 +1,118 @@
+---
+title: "Create Review"
+api: "POST /store/reviews"
+description: "Review a product or a seller from one of the customer's orders."
+---
+
+Creates a review of a product or a seller on behalf of the logged-in customer. The review starts with status `pending`, so it does not appear in the public review lists until it is `published`.
+
+The review is tied to an order:
+
+- The order must belong to the authenticated customer; otherwise the request fails with a `400`.
+- A draft or canceled order cannot be reviewed and returns a `400`.
+- For a `seller` review, `reference_id` must be the order's seller. For a `product` review, it must be a product among the order's items. Anything else returns a `404`.
+- Each product and the seller can be reviewed once per order. A second review of the same target returns a `400`.
+
+The `review.created` event is emitted with the review's `id`, `reference`, and `reference_id`.
+
+<Note>
+  Customer authentication is required (`Authorization: Bearer <customer_token>` or a session cookie).
+</Note>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include; prefix with `+`/`-` to add to or remove from the defaults. Besides the default fields in the response below, the route allows `customer_id`, `customer.id`, `product.id`, `product.title`, `product.handle`, `product.thumbnail`, `seller.id`, `seller.name`, `seller.handle`, and `seller.logo`.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="order_id" type="string" required>
+  ID of the customer's order the review is based on.
+</ParamField>
+
+<ParamField body="reference" type="string" required>
+  What is being reviewed: `seller` or `product`.
+</ParamField>
+
+<ParamField body="reference_id" type="string" required>
+  ID of the reviewed seller or product.
+</ParamField>
+
+<ParamField body="rating" type="number" required>
+  Rating as an integer between `1` and `5`.
+</ParamField>
+
+<ParamField body="customer_note" type="string">
+  The customer's comment, up to 300 characters.
+</ParamField>
+
+## Response
+
+<ResponseField name="review" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The review's ID.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable incrementing identifier.</ResponseField>
+    <ResponseField name="reference" type="string">What the review is about: `product` or `seller`.</ResponseField>
+    <ResponseField name="rating" type="number">Rating between `1` and `5`.</ResponseField>
+    <ResponseField name="customer_note" type="string | null">The customer's comment.</ResponseField>
+    <ResponseField name="seller_note" type="string | null">The seller's response, if one was given.</ResponseField>
+    <ResponseField name="status" type="string">Moderation status: `pending`, `published`, or `rejected`.</ResponseField>
+    <ResponseField name="customer" type="object | null">
+      <Expandable title="properties">
+        <ResponseField name="first_name" type="string | null">The customer's first name.</ResponseField>
+        <ResponseField name="last_name" type="string | null">The customer's last name.</ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="created_at" type="string">When the review was created.</ResponseField>
+    <ResponseField name="updated_at" type="string">When the review was last updated.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/store/reviews' \
+  -H 'x-publishable-api-key: pk_01JB2K3XYZ' \
+  -H 'Authorization: Bearer <customer_token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "order_id": "order_01JB2KH1WX",
+    "reference": "product",
+    "reference_id": "prod_01JB2K9C3D",
+    "rating": 5,
+    "customer_note": "Exactly as described, arrived early."
+  }'
+```
+
+```ts JS Client
+const { review } = await client.store.reviews.mutate({
+  order_id: "order_01JB2KH1WX",
+  reference: "product",
+  reference_id: "prod_01JB2K9C3D",
+  rating: 5,
+  customer_note: "Exactly as described, arrived early.",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201
+{
+  "review": {
+    "id": "rev_01JB2KA4E5",
+    "display_id": 42,
+    "reference": "product",
+    "rating": 5,
+    "customer_note": "Exactly as described, arrived early.",
+    "seller_note": null,
+    "status": "pending",
+    "customer": {
+      "first_name": "Ada",
+      "last_name": "Lovelace"
+    },
+    "created_at": "2026-08-14T09:12:44.000Z",
+    "updated_at": "2026-08-14T09:12:44.000Z"
+  }
+}
+```
+</ResponseExample>

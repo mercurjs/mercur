@@ -1,0 +1,51 @@
+---
+title: "Cancel Return"
+api: "POST /vendor/returns/{id}/cancel"
+description: "Cancel a return."
+---
+
+Cancels a return on one of the seller's orders.
+
+<Note>
+  The return must belong to one of the seller's orders, otherwise the request fails with `not_found`.
+</Note>
+
+<Note>
+  A return cannot be canceled if it is already canceled, if it has a fulfillment that is not canceled, or if any of its items has been received.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The return's ID.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="no_notification" type="boolean">
+  Whether to suppress customer notifications.
+</ParamField>
+
+## Response
+
+The cancel workflow returns no data, so the `return` key is absent from the response body. Retrieve the return to read its new state.
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/returns/return_01HXYZABCDEF/cancel' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+await client.vendor.returns.$id.cancel.mutate({
+  $id: "return_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{}
+```
+</ResponseExample>

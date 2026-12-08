@@ -1,0 +1,97 @@
+---
+title: "List Location Levels"
+api: "GET /vendor/inventory-items/{id}/location-levels"
+description: "Retrieve the inventory levels of an inventory item."
+---
+
+Returns the item's inventory levels, one per stock location it is stocked at.
+
+<Note>An inventory item that does not belong to the seller returns `404`.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The inventory item's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  The maximum number of levels to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of levels to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults. The only relation that can be added is `stock_locations`.
+</ParamField>
+
+<ParamField query="location_id" type="string | string[]">
+  Filter by stock location ID(s).
+</ParamField>
+
+## Response
+
+<ResponseField name="inventory_levels" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The inventory level's ID.</ResponseField>
+    <ResponseField name="inventory_item_id" type="string">ID of the inventory item.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location.</ResponseField>
+    <ResponseField name="stocked_quantity" type="number">Quantity in stock at the location.</ResponseField>
+    <ResponseField name="reserved_quantity" type="number">Quantity reserved at the location.</ResponseField>
+    <ResponseField name="incoming_quantity" type="number">Quantity expected to arrive at the location.</ResponseField>
+    <ResponseField name="available_quantity" type="number">Stocked quantity minus reserved quantity.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching levels.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped levels.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned levels.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/inventory-items/iitem_01HXYZ/location-levels' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { inventory_levels, count } =
+  await client.vendor.inventoryItems.$id.locationLevels.query({
+    $id: "iitem_01HXYZ",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "inventory_levels": [
+    {
+      "id": "iloc_01HXYZ",
+      "inventory_item_id": "iitem_01HXYZ",
+      "location_id": "sloc_01HXYZ",
+      "stocked_quantity": 100,
+      "reserved_quantity": 0,
+      "incoming_quantity": 0,
+      "available_quantity": 100,
+      "metadata": null,
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

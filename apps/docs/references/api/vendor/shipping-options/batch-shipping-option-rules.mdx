@@ -1,0 +1,109 @@
+---
+title: "Batch Shipping Option Rules"
+api: "POST /vendor/shipping-options/{id}/rules/batch"
+description: "Create, update, and delete rules of a shipping option in one request."
+---
+
+Creates, updates, and deletes rules of the shipping option and returns the affected rules.
+
+<Note>
+  An option that is not linked to the seller returns `404`. Every rule ID in `update` and `delete` must belong to the shipping option, otherwise the request returns `404`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The shipping option's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned rules. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="create" type="object[]">
+  Rules to add to the shipping option.
+  <Expandable title="properties">
+    <ParamField body="attribute" type="string" required>The attribute the rule checks, e.g. `is_return`.</ParamField>
+    <ParamField body="operator" type="string" required>One of `in`, `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `nin`.</ParamField>
+    <ParamField body="value" type="string | string[]" required>The value(s) to compare against.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="update" type="object[]">
+  Rules to update.
+  <Expandable title="properties">
+    <ParamField body="id" type="string" required>The rule's ID.</ParamField>
+    <ParamField body="attribute" type="string" required>The attribute the rule checks.</ParamField>
+    <ParamField body="operator" type="string" required>One of `in`, `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `nin`.</ParamField>
+    <ParamField body="value" type="string | string[]" required>The value(s) to compare against.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="delete" type="string[]">
+  IDs of the rules to delete.
+</ParamField>
+
+## Response
+
+<ResponseField name="created" type="object[]">
+  The created rules with `id`, `attribute`, `operator`, and `value`.
+</ResponseField>
+
+<ResponseField name="updated" type="object[]">
+  The updated rules with `id`, `attribute`, `operator`, and `value`.
+</ResponseField>
+
+<ResponseField name="deleted" type="object">
+  <Expandable title="properties">
+    <ResponseField name="ids" type="string[]">IDs of the deleted rules.</ResponseField>
+    <ResponseField name="object" type="string">Always `shipping_option_rule`.</ResponseField>
+    <ResponseField name="deleted" type="boolean">Always `true`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/shipping-options/so_01HXYZ/rules/batch' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "create": [{ "attribute": "is_return", "operator": "eq", "value": "false" }],
+    "delete": ["sorul_01HXYZ"]
+  }'
+```
+
+```ts JS Client
+const { created, updated, deleted } =
+  await client.vendor.shippingOptions.$id.rules.batch.mutate({
+    $id: "so_01HXYZ",
+    create: [{ attribute: "is_return", operator: "eq", value: "false" }],
+    delete: ["sorul_01HXYZ"],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "created": [
+    {
+      "id": "sorul_01HABC",
+      "attribute": "is_return",
+      "operator": "eq",
+      "value": "false"
+    }
+  ],
+  "updated": [],
+  "deleted": {
+    "ids": ["sorul_01HXYZ"],
+    "object": "shipping_option_rule",
+    "deleted": true
+  }
+}
+```
+</ResponseExample>

@@ -1,0 +1,85 @@
+---
+title: "Media"
+sidebarTitle: "Overview"
+description: "Attach a gallery, a thumbnail, a banner, and an icon to product categories and collections."
+---
+
+Use Mercur to give product categories and collections their own images.
+
+Medusa’s product categories and collections have no image fields. The Media module adds one record, `MediaImage`, that holds an image URL and its role: gallery image, thumbnail, banner, or icon. Module links attach those records to a category or a collection, and both expose them as `media_images`. The module ships inside `@mercurjs/core`, so it’s registered with the rest of the marketplace modules and needs no extra install.
+
+<Note>
+  The module stores URLs, not files. Upload the file first, for example with Medusa’s File module, and pass the resulting URL. Media images use the id prefix `medimg` and resolve with `MercurModules.MEDIA`.
+</Note>
+
+## Key features
+
+The Media module covers images for the two catalog groupings:
+
+- **One model, two owners**: a single `MediaImage` record belongs to a category or a collection through a module link, not a column
+- **Gallery and icon**: gallery images have `type: null`, and the icon is a separate image with `type: "icon"`
+- **Storefront roles**: `is_thumbnail` and `is_banner` mark one gallery image each, and one image can carry both
+- **Whole-set replacement**: the set workflows replace the gallery, the icon, or both in one run
+- **Combined workflows**: create, update, and delete a category or collection together with its images
+- **Compensation**: every image write and link write rolls back if a later step fails
+
+## How it works
+
+Images reach a category or collection in three stages:
+
+1. Your code, or the Admin API, passes `media` and `icon` to a workflow such as `createProductCategoryWithImagesWorkflow`
+2. The workflow writes the category or collection with Medusa’s own workflow, then runs `setCategoryImagesWorkflow` or `setCollectionImagesWorkflow`
+3. The set workflow creates the new `MediaImage` rows, links them to the owner, then unlinks and soft deletes the rows they replace
+
+The Admin and Vendor API return `media_images` on categories and collections by default. Elsewhere, request the field through `query.graph`, as shown in [Read images](/platform/media/guides/read-images).
+
+## Get started
+
+Learn what an image record holds and how a set of images is replaced.
+
+<CardGroup cols={2}>
+  <Card title="Media images" icon="image" href="/platform/media/concepts/media-images">
+    The fields of an image, and how gallery, thumbnail, banner, and icon differ.
+  </Card>
+  <Card title="Replacing images" icon="arrows-rotate" href="/platform/media/concepts/replacing-images">
+    What `media` and `icon` do when they’re omitted, empty, or `null`.
+  </Card>
+</CardGroup>
+
+## Examples
+
+Build against category and collection images in your own server code.
+
+<CardGroup cols={2}>
+  <Card title="Set images" icon="images" href="/platform/media/guides/set-images">
+    Replace the gallery or the icon of an existing category or collection.
+  </Card>
+  <Card title="Create with images" icon="plus" href="/platform/media/guides/create-with-images">
+    Create, update, and delete a category or collection with its images.
+  </Card>
+  <Card title="Read images" icon="magnifying-glass" href="/platform/media/guides/read-images">
+    Load `media_images` and pick the thumbnail, banner, and icon.
+  </Card>
+</CardGroup>
+
+## Resources
+
+The data model, links, workflows, service methods, and events behind media images.
+
+<CardGroup cols={2}>
+  <Card title="Data models" icon="table" href="/platform/media/reference/data-models">
+    The `MediaImage` model, its fields, and its index.
+  </Card>
+  <Card title="Links" icon="link" href="/platform/media/reference/links">
+    The two links to product categories and collections.
+  </Card>
+  <Card title="Workflows" icon="diagram-project" href="/platform/media/reference/workflows">
+    The eight workflows and two steps, with inputs and compensation.
+  </Card>
+  <Card title="Service" icon="gear" href="/platform/media/reference/service">
+    The generated methods of the module service.
+  </Card>
+  <Card title="Events" icon="bell" href="/platform/media/reference/events">
+    The mutation events the module emits.
+  </Card>
+</CardGroup>

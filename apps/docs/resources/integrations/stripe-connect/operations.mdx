@@ -71,7 +71,7 @@ Set `notifications.url` to hear about failures as they happen, instead of in the
 | --- | --- |
 | `payout.failed` | Stripe refuses a payout's transfer |
 | `payout_reversal.failed` | Stripe refuses a reversal |
-| `settlement.payout_failed` | A settlement's bank payout fails, whether Stripe refuses it or reports it failed or canceled through a webhook |
+| `settlement.payout_failed` | A settlement's bank payout fails, whether Stripe refuses it or reports it failed or canceled through a webhook, or is held because the connected account's available balance is short |
 | `test` | You choose **Send test notification** |
 
 ```json

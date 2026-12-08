@@ -1,0 +1,79 @@
+---
+title: "Capture Payment"
+api: "POST /vendor/payments/{id}/capture"
+description: "Capture an authorized payment."
+---
+
+Captures the payment and returns it. The seller's ID is stored as the capture's `captured_by`.
+
+<Note>
+  The payment must belong to one of the seller's orders, otherwise the request fails with `not_found`. A cart payment that is still shared with other sellers' orders fails with `not_allowed`: only the marketplace operator can manage it.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The payment's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned payment. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="amount" type="number">
+  The amount to capture. Captures the full payment amount when omitted.
+</ParamField>
+
+## Response
+
+<ResponseField name="payment" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The payment's ID.</ResponseField>
+    <ResponseField name="amount" type="number">The payment's amount.</ResponseField>
+    <ResponseField name="currency_code" type="string">The payment's currency code.</ResponseField>
+    <ResponseField name="captured_at" type="string">Timestamp of the capture, if captured.</ResponseField>
+    <ResponseField name="payment_collection_id" type="string">ID of the payment collection the payment belongs to.</ResponseField>
+    <ResponseField name="payment_session_id" type="string">ID of the payment session the payment was created from.</ResponseField>
+    <ResponseField name="captures" type="object[]">The payment's captures with `id` and `amount`.</ResponseField>
+    <ResponseField name="refunds" type="object[]">The payment's refunds with `id`, `amount`, `note`, `payment_id`, and `refund_reason` (`label`, `code`).</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/payments/pay_01HXYZABCDEF/capture' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "amount": 2500
+  }'
+```
+
+```ts JS Client
+const { payment } = await client.vendor.payments.$id.capture.mutate({
+  $id: "pay_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "payment": {
+    "id": "pay_01HXYZABCDEF",
+    "amount": 2500,
+    "currency_code": "usd",
+    "captured_at": "2026-06-04T10:00:00.000Z",
+    "payment_collection_id": "pay_col_01HXYZABCDEF",
+    "payment_session_id": "payses_01HXYZABCDEF",
+    "captures": [{ "id": "capt_01HXYZABCDEF", "amount": 2500 }],
+    "refunds": []
+  }
+}
+```
+</ResponseExample>

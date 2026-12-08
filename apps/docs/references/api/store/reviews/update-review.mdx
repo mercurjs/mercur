@@ -1,0 +1,102 @@
+---
+title: "Update Review"
+api: "POST /store/reviews/{id}"
+description: "Change the rating or comment of one of the customer's reviews."
+---
+
+Updates the rating and comment of a review written by the logged-in customer. A review that does not exist or belongs to another customer returns a `404`.
+
+<Note>
+  An edit resets the review's status to `pending`. A review that was `published` leaves the public review lists until it is published again.
+</Note>
+
+The `review.updated` event is emitted with the review's `id`, `reference`, and `reference_id`.
+
+Customer authentication is required (`Authorization: Bearer <customer_token>` or a session cookie).
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The review's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include; prefix with `+`/`-` to add to or remove from the defaults. Besides the default fields in the response below, the route allows `customer_id`, `customer.id`, `product.id`, `product.title`, `product.handle`, `product.thumbnail`, `seller.id`, `seller.name`, `seller.handle`, and `seller.logo`.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="rating" type="number" required>
+  Rating as an integer between `1` and `5`.
+</ParamField>
+
+<ParamField body="customer_note" type="string">
+  The customer's comment, up to 300 characters.
+</ParamField>
+
+## Response
+
+<ResponseField name="review" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The review's ID.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable incrementing identifier.</ResponseField>
+    <ResponseField name="reference" type="string">What the review is about: `product` or `seller`.</ResponseField>
+    <ResponseField name="rating" type="number">Rating between `1` and `5`.</ResponseField>
+    <ResponseField name="customer_note" type="string | null">The customer's comment.</ResponseField>
+    <ResponseField name="seller_note" type="string | null">The seller's response, if one was given.</ResponseField>
+    <ResponseField name="status" type="string">Moderation status: `pending`, `published`, or `rejected`.</ResponseField>
+    <ResponseField name="customer" type="object | null">
+      <Expandable title="properties">
+        <ResponseField name="first_name" type="string | null">The customer's first name.</ResponseField>
+        <ResponseField name="last_name" type="string | null">The customer's last name.</ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="created_at" type="string">When the review was created.</ResponseField>
+    <ResponseField name="updated_at" type="string">When the review was last updated.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/store/reviews/rev_01JB2KA4E5' \
+  -H 'x-publishable-api-key: pk_01JB2K3XYZ' \
+  -H 'Authorization: Bearer <customer_token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "rating": 4,
+    "customer_note": "Good quality, the sizing runs small."
+  }'
+```
+
+```ts JS Client
+const { review } = await client.store.reviews.$id.mutate({
+  $id: "rev_01JB2KA4E5",
+  rating: 4,
+  customer_note: "Good quality, the sizing runs small.",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "review": {
+    "id": "rev_01JB2KA4E5",
+    "display_id": 42,
+    "reference": "product",
+    "rating": 4,
+    "customer_note": "Good quality, the sizing runs small.",
+    "seller_note": null,
+    "status": "pending",
+    "customer": {
+      "first_name": "Ada",
+      "last_name": "Lovelace"
+    },
+    "created_at": "2026-08-14T09:12:44.000Z",
+    "updated_at": "2026-08-20T16:40:02.000Z"
+  }
+}
+```
+</ResponseExample>

@@ -1,0 +1,85 @@
+---
+title: "Retrieve Seller"
+api: "GET /vendor/sellers/{id}"
+description: "Retrieve the seller with its payment and professional details."
+---
+
+Returns the seller, including address, payment details, and professional details. Unlike [Retrieve Current Seller](/rc/references/api/vendor/sellers/retrieve-current-seller), this route returns `payment_details` and `professional_details`.
+
+<Note>
+  `id` must be the seller the request is scoped to. Any other ID responds with `404`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The seller's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response.
+</ParamField>
+
+## Response
+
+<ResponseField name="seller" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The seller's ID.</ResponseField>
+    <ResponseField name="name" type="string">The seller's name.</ResponseField>
+    <ResponseField name="handle" type="string">The seller's handle.</ResponseField>
+    <ResponseField name="email" type="string">The seller's email.</ResponseField>
+    <ResponseField name="phone" type="string">The seller's phone.</ResponseField>
+    <ResponseField name="description" type="string">Store description.</ResponseField>
+    <ResponseField name="logo" type="string">Logo URL.</ResponseField>
+    <ResponseField name="banner" type="string">Banner URL.</ResponseField>
+    <ResponseField name="website_url" type="string">Website URL.</ResponseField>
+    <ResponseField name="external_id" type="string">The seller's ID in an external system.</ResponseField>
+    <ResponseField name="currency_code" type="string">Default currency.</ResponseField>
+    <ResponseField name="status" type="enum">One of `open`, `pending_approval`, `suspended`, `terminated`.</ResponseField>
+    <ResponseField name="approved_at" type="string">Approval timestamp.</ResponseField>
+    <ResponseField name="rejected_at" type="string">Rejection timestamp.</ResponseField>
+    <ResponseField name="is_premium" type="boolean">Whether the seller has premium status.</ResponseField>
+    <ResponseField name="default_leadtime_to_ship" type="number">Default lead time to ship.</ResponseField>
+    <ResponseField name="closed_from" type="string">Start of a temporary store closure.</ResponseField>
+    <ResponseField name="closed_to" type="string">End of a temporary store closure.</ResponseField>
+    <ResponseField name="closure_note" type="string">Closure message shown to customers.</ResponseField>
+    <ResponseField name="address" type="object">The seller's address.</ResponseField>
+    <ResponseField name="payment_details" type="object">The seller's bank details.</ResponseField>
+    <ResponseField name="professional_details" type="object">The seller's business registration details.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/sellers/sel_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { seller } = await client.vendor.sellers.$id.query({
+  $id: "sel_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "seller": {
+    "id": "sel_01HXYZ",
+    "name": "Acme Store",
+    "handle": "acme-store",
+    "email": "store@acme.com",
+    "status": "open",
+    "currency_code": "usd",
+    "address": { "city": "New York", "country_code": "us" },
+    "payment_details": { "holder_name": "Acme Inc.", "iban": "DE89370400440532013000" },
+    "professional_details": { "corporate_name": "Acme Inc.", "tax_id": "DE123456789" }
+  }
+}
+```
+</ResponseExample>

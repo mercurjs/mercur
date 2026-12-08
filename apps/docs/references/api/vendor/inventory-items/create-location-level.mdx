@@ -1,0 +1,109 @@
+---
+title: "Create Location Level"
+api: "POST /vendor/inventory-items/{id}/location-levels"
+description: "Stock an inventory item at one of the seller's stock locations."
+---
+
+Creates an inventory level for the item at a stock location and returns the inventory item.
+
+<Note>
+  Both the inventory item and the stock location must belong to the seller, otherwise the request returns `404`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The inventory item's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned inventory item. Prefix with `+`/`-` to add to or remove from the defaults. Relations that can be added: `offers.product`, `offers.product_variant.product`, `variants.product`, `variants.options`.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="location_id" type="string" required>
+  ID of the seller's stock location.
+</ParamField>
+
+<ParamField body="stocked_quantity" type="number">
+  Stocked quantity at the location; `0` or more.
+</ParamField>
+
+<ParamField body="incoming_quantity" type="number">
+  Incoming quantity at the location; `0` or more.
+</ParamField>
+
+## Response
+
+<ResponseField name="inventory_item" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The inventory item's ID.</ResponseField>
+    <ResponseField name="sku" type="string">The item's SKU.</ResponseField>
+    <ResponseField name="title" type="string">The item's title.</ResponseField>
+    <ResponseField name="description" type="string">The item's description.</ResponseField>
+    <ResponseField name="thumbnail" type="string">URL of the item's thumbnail.</ResponseField>
+    <ResponseField name="origin_country" type="string">Country of origin.</ResponseField>
+    <ResponseField name="hs_code" type="string">Harmonized System code.</ResponseField>
+    <ResponseField name="mid_code" type="string">Manufacturer Identification code.</ResponseField>
+    <ResponseField name="material" type="string">The item's material.</ResponseField>
+    <ResponseField name="requires_shipping" type="boolean">Whether the item requires shipping.</ResponseField>
+    <ResponseField name="weight" type="number">The item's weight.</ResponseField>
+    <ResponseField name="length" type="number">The item's length.</ResponseField>
+    <ResponseField name="height" type="number">The item's height.</ResponseField>
+    <ResponseField name="width" type="number">The item's width.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="stocked_quantity" type="number">Stocked quantity summed across locations.</ResponseField>
+    <ResponseField name="reserved_quantity" type="number">Reserved quantity summed across locations.</ResponseField>
+    <ResponseField name="location_levels" type="object[]">The item's inventory levels, one per stock location.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/inventory-items/iitem_01HXYZ/location-levels' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "location_id": "sloc_01HXYZ", "stocked_quantity": 100 }'
+```
+
+```ts JS Client
+const { inventory_item } =
+  await client.vendor.inventoryItems.$id.locationLevels.mutate({
+    $id: "iitem_01HXYZ",
+    location_id: "sloc_01HXYZ",
+    stocked_quantity: 100,
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "inventory_item": {
+    "id": "iitem_01HXYZ",
+    "sku": "ACME-SHIRT-M",
+    "title": "Acme Shirt M",
+    "requires_shipping": true,
+    "stocked_quantity": 100,
+    "reserved_quantity": 0,
+    "location_levels": [
+      {
+        "id": "iloc_01HXYZ",
+        "inventory_item_id": "iitem_01HXYZ",
+        "location_id": "sloc_01HXYZ",
+        "stocked_quantity": 100,
+        "reserved_quantity": 0,
+        "incoming_quantity": 0,
+        "available_quantity": 100
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

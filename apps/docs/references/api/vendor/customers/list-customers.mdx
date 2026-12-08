@@ -1,0 +1,114 @@
+---
+title: "List Customers"
+api: "GET /vendor/customers"
+description: "Retrieve a paginated list of the seller's customers."
+---
+
+Returns the customers linked to the seller, with their addresses and the seller's customer groups they are in.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  The maximum number of customers to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of customers to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against customer fields.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by customer ID(s).
+</ParamField>
+
+<ParamField query="email" type="string | string[]">
+  Filter by email(s).
+</ParamField>
+
+<ParamField query="has_account" type="boolean">
+  Filter by whether the customer has a registered account.
+</ParamField>
+
+<ParamField query="groups" type="string | string[]">
+  Filter by customer group ID(s). A group that does not belong to the seller returns `404`.
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="customers" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The customer's ID.</ResponseField>
+    <ResponseField name="email" type="string">The customer's email.</ResponseField>
+    <ResponseField name="first_name" type="string">The customer's first name.</ResponseField>
+    <ResponseField name="last_name" type="string">The customer's last name.</ResponseField>
+    <ResponseField name="company_name" type="string">The customer's company name.</ResponseField>
+    <ResponseField name="phone" type="string">The customer's phone number.</ResponseField>
+    <ResponseField name="has_account" type="boolean">Whether the customer has a registered account.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="addresses" type="object[]">The customer's addresses.</ResponseField>
+    <ResponseField name="groups" type="object[]">The customer groups the customer is in. Only the seller's own groups are included.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching customers.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped customers.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned customers.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/customers?groups=cusgroup_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { customers, count } = await client.vendor.customers.query({
+  groups: "cusgroup_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "customers": [
+  {
+      "id": "cus_01HXYZ",
+      "email": "jane@example.com",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "company_name": null,
+      "phone": null,
+      "has_account": true,
+      "metadata": null,
+      "addresses": [],
+      "groups": [{ "id": "cusgroup_01HXYZ", "name": "VIP" }]
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

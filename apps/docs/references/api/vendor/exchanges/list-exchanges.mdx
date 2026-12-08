@@ -1,0 +1,110 @@
+---
+title: "List Exchanges"
+api: "GET /vendor/exchanges"
+description: "Retrieve a paginated list of exchanges on the seller's orders."
+---
+
+Returns the exchanges created on the seller's orders.
+
+<Note>
+  When `order_id` is passed, every listed order must belong to the seller, otherwise the request returns `404`.
+</Note>
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="20">
+  The maximum number of exchanges to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of exchanges to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults. The only relation that can be added is `additional_items`.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by exchange ID(s).
+</ParamField>
+
+<ParamField query="order_id" type="string | string[]">
+  Filter by order ID(s).
+</ParamField>
+
+<ParamField query="return_id" type="string | string[]">
+  Filter by the ID(s) of the exchange's return.
+</ParamField>
+
+<ParamField query="created_at" type="object">
+  Filter by creation date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+<ParamField query="updated_at" type="object">
+  Filter by update date using operators like `$gt`, `$lt`, `$gte`, `$lte`.
+</ParamField>
+
+## Response
+
+<ResponseField name="exchanges" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The exchange's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the exchange belongs to.</ResponseField>
+    <ResponseField name="return_id" type="string">ID of the return that carries the inbound items.</ResponseField>
+    <ResponseField name="display_id" type="number">The exchange's display ID.</ResponseField>
+    <ResponseField name="no_notification" type="boolean">Whether customer notifications are suppressed.</ResponseField>
+    <ResponseField name="allow_backorder" type="boolean">Whether outbound items can be backordered.</ResponseField>
+    <ResponseField name="difference_due" type="number">Amount owed by or to the customer after the exchange.</ResponseField>
+    <ResponseField name="created_by" type="string">ID of the seller that created the exchange.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="canceled_at" type="string">Cancelation timestamp, `null` when the exchange is not canceled.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching exchanges.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped exchanges.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned exchanges.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/exchanges?order_id=order_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { exchanges, count } = await client.vendor.exchanges.query({
+  order_id: "order_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "exchanges": [
+    {
+      "id": "oexc_01HXYZ",
+      "order_id": "order_01HXYZ",
+      "return_id": "return_01HXYZ",
+      "display_id": 1,
+      "no_notification": false,
+      "allow_backorder": false,
+      "difference_due": 0,
+      "created_by": "sel_01HXYZ",
+      "created_at": "2026-06-04T10:00:00.000Z",
+      "updated_at": "2026-06-04T10:00:00.000Z",
+      "canceled_at": null
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 20
+}
+```
+</ResponseExample>

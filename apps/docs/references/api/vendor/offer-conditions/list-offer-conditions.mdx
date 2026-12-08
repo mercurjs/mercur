@@ -1,0 +1,89 @@
+---
+title: "List Offer Conditions"
+api: "GET /vendor/offer-conditions"
+description: "Retrieve a paginated list of active offer conditions."
+---
+
+Returns the offer conditions a seller can use. Only active conditions are returned.
+
+## Query parameters
+
+<ParamField query="limit" type="number" default="50">
+  The maximum number of offer conditions to return.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  The number of offer conditions to skip before returning results.
+</ParamField>
+
+<ParamField query="order" type="string" default="rank">
+  The field to sort by, e.g. `created_at` or `-created_at` for descending.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+<ParamField query="q" type="string">
+  Search term matched against the condition's code and label.
+</ParamField>
+
+<ParamField query="id" type="string | string[]">
+  Filter by offer condition ID(s).
+</ParamField>
+
+<ParamField query="code" type="string | string[]">
+  Filter by code(s).
+</ParamField>
+
+## Response
+
+<ResponseField name="offer_conditions" type="object[]">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The offer condition's ID.</ResponseField>
+    <ResponseField name="code" type="string">The condition's unique code.</ResponseField>
+    <ResponseField name="label" type="string">The condition's display label.</ResponseField>
+    <ResponseField name="rank" type="number">The condition's sort position.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">Total number of matching offer conditions.</ResponseField>
+<ResponseField name="offset" type="number">Number of skipped offer conditions.</ResponseField>
+<ResponseField name="limit" type="number">Maximum number of returned offer conditions.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/offer-conditions' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { offer_conditions, count } =
+  await client.vendor.offerConditions.query()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "offer_conditions": [
+    {
+      "id": "ofcond_01HXYZ",
+      "code": "new",
+      "label": "New",
+      "rank": 0,
+      "metadata": null,
+      "created_at": "2026-01-15T10:00:00.000Z",
+      "updated_at": "2026-01-15T10:00:00.000Z"
+    }
+  ],
+  "count": 1,
+  "offset": 0,
+  "limit": 50
+}
+```
+</ResponseExample>

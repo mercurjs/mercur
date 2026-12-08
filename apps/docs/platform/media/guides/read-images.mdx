@@ -1,0 +1,92 @@
+---
+title: "Read the images of a category or collection"
+sidebarTitle: "Read images"
+description: "Load media_images with query.graph and pick the thumbnail, banner, icon, and ordered gallery."
+---
+
+Read category and collection images through the `media_images` field. The Admin and Vendor API include it by default on categories and collections. In your own routes, subscribers, and jobs, request it with `query.graph`.
+
+<Steps>
+  <Step title="Load the images">
+    Add `media_images` fields to a category or collection query:
+
+    ```ts title="src/api/store/category-images/[id]/route.ts"
+    import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+    import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+    import { splitImages } from "./helpers"
+
+    export async function GET(req: MedusaRequest, res: MedusaResponse) {
+      const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+      const { data: [category] } = await query.graph({
+        entity: "product_category",
+        fields: [
+          "id",
+          "name",
+          "media_images.url",
+          "media_images.type",
+          "media_images.is_thumbnail",
+          "media_images.is_banner",
+          "media_images.rank",
+        ],
+        filters: { id: req.params.id },
+      })
+
+      res.json({ id: category.id, name: category.name, ...splitImages(category.media_images) })
+    }
+    ```
+
+    For a collection, use `entity: "product_collection"` with the same fields.
+  </Step>
+  <Step title="Split the list by role">
+    `media_images` mixes gallery images and the icon, in no guaranteed order. Split and sort it:
+
+    ```ts title="src/api/store/category-images/[id]/helpers.ts"
+    type MediaImage = {
+      url: string
+      type: string | null
+      is_thumbnail: boolean
+      is_banner: boolean
+      rank: number
+    }
+
+    export function splitImages(images: MediaImage[] | null | undefined) {
+      const all = images ?? []
+      const gallery = all
+        .filter((image) => !image.type)
+        .sort((a, b) => a.rank - b.rank)
+
+      return {
+        gallery: gallery.map((image) => image.url),
+        thumbnail: gallery.find((image) => image.is_thumbnail)?.url ?? null,
+        banner: gallery.find((image) => image.is_banner)?.url ?? null,
+        icon: all.find((image) => image.type === "icon")?.url ?? null,
+      }
+    }
+    ```
+
+    When the owner has no images, every role falls back to `null`.
+  </Step>
+</Steps>
+
+## Read through the service
+
+The module service lists image records without their owner:
+
+```ts
+import { MercurModules } from "@mercurjs/types"
+
+const mediaService = container.resolve(MercurModules.MEDIA)
+
+const icons = await mediaService.listMediaImages(
+  { type: "icon" },
+  { take: 50 }
+)
+```
+
+This lists up to 50 icon images across all categories and collections. A `MediaImage` has no owner column, so use `query.graph` from the category or collection side when you need to know what an image belongs to.
+
+## Next steps
+
+- [Learn what each image field means](/platform/media/concepts/media-images)
+- [Replace a gallery or an icon](/platform/media/guides/set-images)
+- [Check the two links behind media_images](/platform/media/reference/links)

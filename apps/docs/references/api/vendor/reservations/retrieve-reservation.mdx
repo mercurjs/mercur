@@ -1,0 +1,86 @@
+---
+title: "Retrieve Reservation"
+api: "GET /vendor/reservations/{id}"
+description: "Retrieve a reservation on one of the seller's inventory items."
+---
+
+Returns the reservation with its inventory item.
+
+<Note>A reservation on an inventory item that does not belong to the seller returns `404`.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The reservation's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned reservation. Prefix with `+`/`-` to add to or remove from the defaults. The only relation that can be added is `line_item`.
+</ParamField>
+
+## Response
+
+<ResponseField name="reservation" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The reservation's ID.</ResponseField>
+    <ResponseField name="inventory_item_id" type="string">ID of the reserved inventory item.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location the quantity is reserved at.</ResponseField>
+    <ResponseField name="quantity" type="number">The reserved quantity.</ResponseField>
+    <ResponseField name="line_item_id" type="string">ID of the order line item the reservation is for, `null` for a manual reservation.</ResponseField>
+    <ResponseField name="description" type="string">The reservation's description.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="inventory_item" type="object">
+      The reserved inventory item with `id`, `sku`, `title`, `description`, `thumbnail`, `requires_shipping`, `origin_country`, `hs_code`, `mid_code`, `material`, `weight`, `length`, `height`, `width`, and `metadata`.
+      <Expandable title="properties">
+        <ResponseField name="offers" type="object[]">The offers backed by the inventory item, each with `id` and its `product` (`id`, `title`).</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/reservations/resitem_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { reservation } = await client.vendor.reservations.$id.query({
+  $id: "resitem_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "reservation": {
+    "id": "resitem_01HXYZ",
+    "inventory_item_id": "iitem_01HXYZ",
+    "location_id": "sloc_01HXYZ",
+    "quantity": 5,
+    "line_item_id": null,
+    "description": "Held for a trade show",
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "inventory_item": {
+      "id": "iitem_01HXYZ",
+      "sku": "ACME-SHIRT-M",
+      "title": "Acme Shirt M",
+      "offers": [
+        {
+          "id": "offer_01HXYZ",
+          "product": { "id": "prod_01HXYZ", "title": "Acme Shirt" }
+        }
+      ]
+    }
+  }
+}
+```
+</ResponseExample>

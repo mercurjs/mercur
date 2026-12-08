@@ -1,0 +1,65 @@
+---
+title: "Create Exchange"
+api: "POST /vendor/exchanges"
+description: "Begin an exchange on one of the seller's orders."
+---
+
+Begins an exchange and opens an order change for it. The exchange stays a draft until it is confirmed with [Confirm Exchange Request](/rc/references/api/vendor/exchanges/confirm-exchange-request).
+
+Stage the exchange with the inbound and outbound routes: inbound items are what the customer sends back, outbound items are what the seller sends in return. The seller is recorded as `created_by`.
+
+<Note>
+  The order must belong to the seller, otherwise the request returns `404`.
+</Note>
+
+## Body parameters
+
+<ParamField body="order_id" type="string" required>
+  ID of the order to exchange items on.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Description of the exchange.
+</ParamField>
+
+<ParamField body="internal_note" type="string">
+  Note visible to the seller and operator only.
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  Custom key-value pairs.
+</ParamField>
+
+## Response
+
+<ResponseField name="exchange" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The created exchange's ID. No other field is returned.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/exchanges' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "order_id": "order_01HXYZ" }'
+```
+
+```ts JS Client
+const { exchange } = await client.vendor.exchanges.mutate({
+  order_id: "order_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "exchange": {
+    "id": "oexc_01HXYZ"
+  }
+}
+```
+</ResponseExample>

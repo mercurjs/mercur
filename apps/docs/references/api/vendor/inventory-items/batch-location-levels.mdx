@@ -1,0 +1,123 @@
+---
+title: "Batch Location Levels"
+api: "POST /vendor/inventory-items/{id}/location-levels/batch"
+description: "Create, update, and delete the inventory levels of one inventory item."
+---
+
+Applies level changes for a single inventory item in one request.
+
+<Note>
+  The inventory item, every stock location in `create` and `update`, and every level in `delete` must belong to the seller, otherwise the request returns `404`.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The inventory item's ID.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="create" type="object[]">
+  Levels to create.
+  <Expandable title="properties">
+    <ParamField body="location_id" type="string" required>ID of the seller's stock location.</ParamField>
+    <ParamField body="stocked_quantity" type="number">Stocked quantity at the location; `0` or more.</ParamField>
+    <ParamField body="incoming_quantity" type="number">Incoming quantity at the location; `0` or more.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="update" type="object[]">
+  Levels to update, identified by stock location.
+  <Expandable title="properties">
+    <ParamField body="location_id" type="string" required>ID of the seller's stock location.</ParamField>
+    <ParamField body="stocked_quantity" type="number">Stocked quantity at the location; `0` or more.</ParamField>
+    <ParamField body="incoming_quantity" type="number">Incoming quantity at the location; `0` or more.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="delete" type="string[]">
+  IDs of the inventory levels to delete.
+</ParamField>
+
+<ParamField body="force" type="boolean" default="false">
+  Whether to delete levels that still have stocked quantity. Levels with reserved or incoming quantity are never deleted.
+</ParamField>
+
+## Response
+
+<ResponseField name="created" type="object[]">
+  The created inventory levels.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The inventory level's ID.</ResponseField>
+    <ResponseField name="inventory_item_id" type="string">ID of the inventory item.</ResponseField>
+    <ResponseField name="location_id" type="string">ID of the stock location.</ResponseField>
+    <ResponseField name="stocked_quantity" type="number">Quantity in stock at the location.</ResponseField>
+    <ResponseField name="reserved_quantity" type="number">Quantity reserved at the location.</ResponseField>
+    <ResponseField name="incoming_quantity" type="number">Quantity expected to arrive at the location.</ResponseField>
+    <ResponseField name="available_quantity" type="number">Stocked quantity minus reserved quantity.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="updated" type="object[]">
+  The updated inventory levels, same shape as `created`.
+</ResponseField>
+
+<ResponseField name="deleted" type="string[]">
+  IDs of the deleted inventory levels.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/inventory-items/iitem_01HXYZ/location-levels/batch' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "create": [{ "location_id": "sloc_01HABC", "stocked_quantity": 20 }],
+    "update": [{ "location_id": "sloc_01HXYZ", "stocked_quantity": 80 }],
+    "delete": ["iloc_01HDEF"]
+  }'
+```
+
+```ts JS Client
+const { created, updated, deleted } =
+  await client.vendor.inventoryItems.$id.locationLevels.batch.mutate({
+    $id: "iitem_01HXYZ",
+    create: [{ location_id: "sloc_01HABC", stocked_quantity: 20 }],
+    update: [{ location_id: "sloc_01HXYZ", stocked_quantity: 80 }],
+    delete: ["iloc_01HDEF"],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "created": [
+    {
+      "id": "iloc_01HABC",
+      "inventory_item_id": "iitem_01HXYZ",
+      "location_id": "sloc_01HABC",
+      "stocked_quantity": 20,
+      "reserved_quantity": 0,
+      "incoming_quantity": 0
+    }
+  ],
+  "updated": [
+    {
+      "id": "iloc_01HXYZ",
+      "inventory_item_id": "iitem_01HXYZ",
+      "location_id": "sloc_01HXYZ",
+      "stocked_quantity": 80,
+      "reserved_quantity": 0,
+      "incoming_quantity": 0
+    }
+  ],
+  "deleted": ["iloc_01HDEF"]
+}
+```
+</ResponseExample>

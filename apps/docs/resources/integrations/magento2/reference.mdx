@@ -1,7 +1,7 @@
 ---
 title: "Magento 2 reference"
 sidebarTitle: "Reference"
-description: "Scheduled jobs, background tasks, CLI commands, webhook events and signatures, Mercur admin routes, Magento events, the GraphQL schema and the database tables the connector adds."
+description: "Scheduled jobs, background tasks, CLI commands, webhook events and signatures, Mercur admin routes, subscribers and workflows, Magento events, the GraphQL schema and the database tables the connector adds."
 ---
 
 ## Scheduled jobs
@@ -28,8 +28,10 @@ The plugin adds two scheduled jobs to your Mercur API:
 
 | Job | Schedule | Does |
 | --- | --- | --- |
-| `retry-magento-webhook-deliveries` | Every minute | Sends up to 200 deliveries that are queued or retrying and due |
-| `prune-magento-webhook-deliveries` | `0 3 * * *` | Deletes delivered deliveries older than 30 days. Failed and abandoned ones are kept |
+| `retry-magento-webhook-deliveries` | Every minute | Sends up to 200 deliveries that are queued or retrying and due, one `deliverMagentoWebhookWorkflow` run each |
+| `prune-magento-webhook-deliveries` | `0 3 * * *` | Deletes delivered deliveries older than 30 days, up to 1,000 per run, with `pruneMagentoWebhookDeliveriesWorkflow`. Failed and abandoned ones are kept |
+
+The plugin and its payment provider take no options.
 
 ## Tasks
 
@@ -156,7 +158,7 @@ Processed delivery ids are kept in `mercur_webhook_event` for 30 days.
 | `order.return_requested`, `order.return_received` | Updates line statuses and adds an order comment |
 | `order.canceled` | Marks the seller's lines `refused` or `canceled` and credits what was invoiced |
 | `order.refund_requested` | Issues an adjustment credit memo for the amount |
-| `order_group.created`, `order.updated`, `order.refund_recorded`, `order.payment_captured` | Acknowledged, no action |
+| `order_group.created`, `order.updated`, `order.refund_recorded` | Acknowledged, no action |
 
 Payloads of the events the plugin emits:
 
@@ -164,7 +166,6 @@ Payloads of the events the plugin emits:
 | --- | --- |
 | `order.refund_requested` | `{ order_id, payment_id, refund_id, amount, currency_code, note }` |
 | `order.refund_recorded` | `{ id, payment_id, amount, reference }`, where `id` is the seller order |
-| `order.payment_captured` | `{ id, payment_id, reference }`, where `id` is the order group |
 
 `order.refund_requested` is only emitted for payments on `pp_external_external`, and never for refunds Magento recorded itself.
 
@@ -175,16 +176,18 @@ The plugin adds these routes to your Mercur API. All need an admin session or se
 | Method | Path | Right | Does |
 | --- | --- | --- | --- |
 | `GET` | `/admin/magento/status` | `view` | Connection status, used by **Test connection** |
-| `GET` | `/admin/magento/webhooks` | `view` | Lists endpoints. Filters: `id`, `is_active` |
-| `POST` | `/admin/magento/webhooks` | `manage` | Creates an endpoint and returns its `secret`, once |
+| `GET` | `/admin/magento/webhooks` | `view` | Lists endpoints, 50 per page. Filters: `id`, `is_active` |
+| `POST` | `/admin/magento/webhooks` | `manage` | Creates an endpoint and returns its `secret`, once. Body: `url`, `events`, and optionally `secret`, `is_active`, `description`, `metadata` |
 | `GET` | `/admin/magento/webhooks/:id` | `view` | Retrieves an endpoint, without its secret |
 | `POST` | `/admin/magento/webhooks/:id` | `manage` | Updates `url`, `events`, `is_active`, `description`, `metadata` or `secret` |
 | `DELETE` | `/admin/magento/webhooks/:id` | `manage` | Deletes an endpoint and its deliveries |
-| `GET` | `/admin/magento/webhooks/:id/deliveries` | `view` | Lists deliveries. Filters: `status`, `event`, `created_at` |
+| `GET` | `/admin/magento/webhooks/:id/deliveries` | `view` | Lists the endpoint's deliveries, 50 per page. Filters: `status`, `event`, `created_at` |
 | `POST` | `/admin/magento/webhooks/:id/deliveries/:delivery_id/redeliver` | `edit` | Sends a delivery again, whatever its status |
-| `POST` | `/admin/magento/order-groups/:id/payments/capture` | `edit` | Captures the group's external payment. Body: `{ reference? }` |
-| `POST` | `/admin/magento/order-groups/:id/payments/cancel` | `edit` | Cancels every seller order and voids the payment. Fails once captured |
 | `POST` | `/admin/magento/orders/:id/refunds/external` | `edit` | Records a refund on a seller order's captured payment. Body: `{ amount, reference?, note? }` |
+
+`events` takes one or more of the [events](#events) above. A `secret` you pass must be at least 16 characters. Without one, Mercur generates a 64-character hex secret.
+
+The external refund route answers with the payment and its refunds. `amount` must be positive. The order needs a captured payment on `pp_external_external`, or the route fails with `Order with id "<id>" has no captured payment on the external provider`.
 
 Create an endpoint through the API:
 
@@ -229,7 +232,7 @@ curl -X POST https://api.your-marketplace.com/admin/magento/webhooks \
 
 ### External payment session data
 
-The `data` Magento sends with the `pp_external_external` payment session. Another storefront can also pass `captured_at` to record a payment that is already settled.
+The `data` Magento sends with the `pp_external_external` payment session. The provider keeps it as sent and charges nothing. It records the session as captured, and sets `amount` and `currency_code` from the session, `reference` to `ext_<timestamp>` when none is sent, and `captured_at` to the current time when none is sent. Each refund adds `{ amount }` to a `refunds` list on the payment's data.
 
 | Field | Description |
 | --- | --- |
@@ -238,6 +241,51 @@ The `data` Magento sends with the `pp_external_external` payment session. Anothe
 | `authorized_at` | When Magento sent the order |
 | `channel` | The cart channel, `magento` by default |
 | `payment_method` | Magento's payment method code |
+
+## Subscribers
+
+The plugin's subscribers run in your Mercur API:
+
+| Subscriber | Event | Runs |
+| --- | --- | --- |
+| `magento-webhook-fan-out` | Every [webhook event](#events) | `enqueueMagentoWebhookDeliveriesWorkflow` with the event's name and data. For `shipment.created` and `delivery.created` it first looks up the fulfillment's order and adds `fulfillment_id` and `order_id` |
+| `magento-webhook-deliver-on-create` | `magento_webhook_delivery.created` | `deliverMagentoWebhookWorkflow` for the new delivery |
+| `magento-refund-requested` | `payment.refunded` | `emitRefundRequestedWorkflow` for the refunded payment |
+
+## Workflows
+
+Import the plugin's workflows from `@mercurjs/magento2-connector-plugin/workflows`:
+
+```ts
+import { enqueueMagentoWebhookDeliveriesWorkflow } from "@mercurjs/magento2-connector-plugin/workflows"
+
+const { result: deliveries } = await enqueueMagentoWebhookDeliveriesWorkflow(container).run({
+  input: { event: "offer.updated", payload: { id: "offer_01..." } },
+})
+```
+
+### Webhook endpoints
+
+| Workflow | Input | Does | Run by |
+| --- | --- | --- | --- |
+| `createMagentoWebhookEndpointsWorkflow` | `{ endpoints: { url, events, secret?, is_active?, description?, metadata? }[] }` | Creates the endpoints. An endpoint without a `secret` gets a generated one. Returns the endpoints with their secrets | `POST /admin/magento/webhooks` |
+| `updateMagentoWebhookEndpointsWorkflow` | `{ endpoints: { id, url?, secret?, events?, is_active?, description?, metadata? }[] }` | Updates the endpoints and returns them | `POST /admin/magento/webhooks/:id` |
+| `deleteMagentoWebhookEndpointsWorkflow` | `{ ids: string[] }` | Soft-deletes the endpoints with their deliveries | `DELETE /admin/magento/webhooks/:id` |
+
+### Webhook deliveries
+
+| Workflow | Input | Does | Run by |
+| --- | --- | --- | --- |
+| `enqueueMagentoWebhookDeliveriesWorkflow` | `{ event: string, payload: object }` | Creates one `pending` delivery, due now, for each active endpoint subscribed to the event, and emits `magento_webhook_delivery.created` with `{ id }` for each. Returns the deliveries. Creates nothing when no endpoint is subscribed | The `magento-webhook-fan-out` subscriber |
+| `deliverMagentoWebhookWorkflow` | `{ delivery_id: string, endpoint_id?: string, force?: boolean }` | Posts the delivery to its endpoint and stores the attempt count, the response status and the first 2,000 characters of the response. Sets the delivery to `delivered`, to `failed` with the next attempt time, or to `dead`. Without `force`, a `delivered` or `dead` delivery is returned unchanged. With `endpoint_id`, throws when the delivery belongs to another endpoint | The `magento-webhook-deliver-on-create` subscriber, `retry-magento-webhook-deliveries`, and the redeliver route with `force` |
+| `pruneMagentoWebhookDeliveriesWorkflow` | `{ delivered_before: Date, limit?: number }` | Deletes `delivered` deliveries delivered before the date, up to `limit`, 1,000 by default. Returns how many it deleted | `prune-magento-webhook-deliveries` |
+
+### Refunds
+
+| Workflow | Input | Does | Run by |
+| --- | --- | --- | --- |
+| `recordExternalRefundWorkflow` | `{ order_id: string, amount: number, reference?: string, note?: string, created_by?: string }` | Refunds `amount` on the order's captured `pp_external_external` payment with Medusa's `refundPaymentWorkflow`, tagged `metadata: { source: "external", reference }`. With a `reference`, the refund's note is the note, or `External refund`, followed by the reference in parentheses. Emits `order.refund_recorded`. Returns the payment. Throws when the order has no captured payment on the provider | `POST /admin/magento/orders/:id/refunds/external` |
+| `emitRefundRequestedWorkflow` | `{ payment_id: string }` | Reads the payment's newest refund and emits `order.refund_requested` for it. Emits nothing when the payment isn't on `pp_external_external`, or when that refund has `metadata.source: "external"`. Returns the emitted event data as a list. Throws when the payment isn't attached to an order | The `magento-refund-requested` subscriber |
 
 ## Magento events
 
@@ -314,6 +362,30 @@ In the **Marketplace** attribute group:
 | `mercur_variant_id` | The Mercur variant id |
 | `mercur_thumbnail` | Mercur thumbnail URL |
 | `mercur_scoped_attributes` | Seller attributes, as JSON |
+
+### Mercur tables
+
+The plugin's `magento_webhook` module adds two tables to your Mercur database. Both also have `created_at`, `updated_at` and `deleted_at`.
+
+| Table | Id prefix | Columns |
+| --- | --- | --- |
+| `magento_webhook_endpoint` | `mwhe` | `url`, `secret`, `events`, `is_active` (`true` by default), `description`, `metadata` |
+| `magento_webhook_delivery` | `mwhd` | `endpoint_id`, `event`, `payload`, `status`, `attempts`, `next_attempt_at`, `response_status`, `response_body`, `delivered_at` |
+
+`status` is one of the [delivery statuses](#delivery-statuses). Deleting an endpoint deletes its deliveries.
+
+Resolve the module's service with `MAGENTO_WEBHOOK_MODULE`, typed as `IMagentoWebhookModuleService`. Both come from `@mercurjs/magento2-connector-plugin/types`:
+
+```ts
+import {
+  IMagentoWebhookModuleService,
+  MAGENTO_WEBHOOK_MODULE,
+} from "@mercurjs/magento2-connector-plugin/types"
+
+const webhooks = container.resolve<IMagentoWebhookModuleService>(MAGENTO_WEBHOOK_MODULE)
+
+const dead = await webhooks.listMagentoWebhookDeliveries({ status: "dead" })
+```
 
 ## Magento admin
 

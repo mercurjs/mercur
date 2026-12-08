@@ -1,0 +1,68 @@
+---
+title: "Retrieve Current User"
+api: "GET /admin/users/me"
+description: "Retrieve the logged-in admin user."
+---
+
+Returns the authenticated user. Mercur overrides the Medusa route to return the user's resolved permissions when `permissions` is requested in `fields`.
+
+<Note>
+  `permissions` is only returned when it is requested and the permissions module is enabled. The route itself needs no `users` permission.
+</Note>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults. Add `+permissions` to include the user's permissions.</ParamField>
+
+## Response
+
+<ResponseField name="user" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The user's ID.</ResponseField>
+    <ResponseField name="email" type="string">The user's email.</ResponseField>
+    <ResponseField name="first_name" type="string | null">The user's first name.</ResponseField>
+    <ResponseField name="last_name" type="string | null">The user's last name.</ResponseField>
+    <ResponseField name="avatar_url" type="string | null">URL of the user's avatar.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+    <ResponseField name="permissions" type="object">Map of permission key to the right the user holds on it: `view`, `edit`, or `manage`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string | null">Deletion timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/users/me?fields=%2Bpermissions' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { user } = await client.admin.users.me.query({
+  fields: "+permissions",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "user": {
+    "id": "user_01HXYZ",
+    "email": "admin@example.com",
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "avatar_url": null,
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "deleted_at": null,
+    "permissions": {
+      "product_categories": "manage",
+      "promotions": "edit",
+      "regions": "view"
+    }
+  }
+}
+```
+</ResponseExample>

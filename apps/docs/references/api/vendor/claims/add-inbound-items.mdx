@@ -1,0 +1,90 @@
+---
+title: "Add Inbound Items"
+api: "POST /vendor/claims/{id}/inbound/items"
+description: "Request the return of order items as part of a claim."
+---
+
+Adds the items the customer sends back to the claim's return and returns the order preview.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The claim's ID.</ParamField>
+
+## Body parameters
+
+<ParamField body="location_id" type="string">ID of the stock location the items are returned to. It must be one of the seller's stock locations, otherwise the request fails with a not found error.</ParamField>
+<ParamField body="items" type="object[]" required>
+  The order items to return.
+  <Expandable title="properties">
+    <ParamField body="id" type="string" required>ID of the order's line item.</ParamField>
+    <ParamField body="quantity" type="number" required>Quantity to return.</ParamField>
+    <ParamField body="description" type="string">Description of the returned item.</ParamField>
+    <ParamField body="internal_note" type="string">An internal note.</ParamField>
+    <ParamField body="reason_id" type="string">ID of the return reason.</ParamField>
+    <ParamField body="metadata" type="object">Custom key-value pairs.</ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order as it will look once the pending change is applied.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="order_change" type="object">The active order change, with its `actions`.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, each with the pending `actions` that affect it.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods, each with the pending `actions` that affect it.</ResponseField>
+    <ResponseField name="total" type="number">The order total after the pending change.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/claims/claim_01HXYZABCDEF/inbound/items' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "location_id": "sloc_01HXYZABCDEF",
+    "items": [
+      {
+        "id": "ordli_01HXYZABCDEF",
+        "quantity": 1
+      }
+    ]
+  }'
+```
+
+```ts JS Client
+const { order_preview } = await client.vendor.claims.$id.inbound.items.mutate({
+  $id: "claim_01HXYZABCDEF",
+  location_id: "sloc_01HXYZABCDEF",
+  items: [{ id: "ordli_01HXYZABCDEF", quantity: 1 }],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF",
+    "order_change": {
+      "id": "ordch_01HXYZABCDEF",
+      "change_type": "claim",
+      "status": "pending",
+      "actions": [
+        {
+          "id": "ordchact_01HXYZABCDEF",
+          "action": "RETURN_ITEM",
+          "reference_id": "ordli_01HXYZABCDEF",
+          "details": {
+            "quantity": 1
+          }
+        }
+      ]
+    }
+  }
+}
+```
+</ResponseExample>

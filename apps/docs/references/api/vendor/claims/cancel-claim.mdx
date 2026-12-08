@@ -1,0 +1,58 @@
+---
+title: "Cancel Claim"
+api: "POST /vendor/claims/{id}/cancel"
+description: "Cancel a confirmed claim."
+---
+
+Cancels the claim with the seller recorded as the canceling actor, and returns it.
+
+<Note>A claim that is already canceled cannot be canceled again, and all fulfillments of the claim's return must be canceled first.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The claim's ID.</ParamField>
+
+## Body parameters
+
+<ParamField body="no_notification" type="boolean">Whether to skip notifying the customer about the cancellation.</ParamField>
+
+## Response
+
+<ResponseField name="claim" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The claim's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the claim belongs to.</ResponseField>
+    <ResponseField name="canceled_at" type="string">When the claim was canceled.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/claims/claim_01HXYZABCDEF/cancel' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "no_notification": true
+  }'
+```
+
+```ts JS Client
+const { claim } = await client.vendor.claims.$id.cancel.mutate({
+  $id: "claim_01HXYZABCDEF",
+  no_notification: true,
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "claim": {
+    "id": "claim_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "canceled_at": "2026-06-04T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

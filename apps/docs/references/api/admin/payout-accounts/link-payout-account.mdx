@@ -1,0 +1,74 @@
+---
+title: "Link Payout Account"
+api: "POST /admin/payout-accounts"
+description: "Attach an existing provider account to a seller."
+---
+
+Creates a payout account for an account that already exists at the payout provider, links it to the seller, then pulls its state from the provider.
+
+<Note>A seller can have one payout account. The request fails with a `conflict` error when the seller already has one.</Note>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to include in the response.</ParamField>
+
+## Body parameters
+
+<ParamField body="seller_id" type="string" required>ID of the seller that receives the account.</ParamField>
+<ParamField body="external_id" type="string" required>The account's ID at the payout provider.</ParamField>
+
+## Response
+
+<ResponseField name="payout_account" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The payout account's ID.</ResponseField>
+    <ResponseField name="external_id" type="string | null">The account's ID at the payout provider.</ResponseField>
+    <ResponseField name="status" type="string">One of `pending`, `active`, `restricted`, `rejected`.</ResponseField>
+    <ResponseField name="kyc_status" type="string | null">One of `pending_submission`, `pending_approval`, `approved`, `refused`.</ResponseField>
+    <ResponseField name="payouts_enabled" type="boolean">Whether the provider allows payouts to the account.</ResponseField>
+    <ResponseField name="charges_enabled" type="boolean">Whether the provider allows charges on the account.</ResponseField>
+    <ResponseField name="details_submitted" type="boolean">Whether the seller submitted their details to the provider.</ResponseField>
+    <ResponseField name="disabled_reason" type="string | null">Why the provider disabled the account.</ResponseField>
+    <ResponseField name="last_synced_at" type="string | null">When the account was last pulled from the provider.</ResponseField>
+    <ResponseField name="onboarding" type="object | null">The account's onboarding record, with `id`.</ResponseField>
+    <ResponseField name="seller" type="object">The seller, with `id`, `name`, and `handle`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/payout-accounts' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{"seller_id": "sel_01HXYZ", "external_id": "acct_1PXYZ"}'
+```
+
+```ts JS Client
+const { payout_account } = await client.admin.payoutAccounts.mutate({
+  seller_id: "sel_01HXYZ",
+  external_id: "acct_1PXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201
+{
+  "payout_account": {
+    "id": "pacc_01HXYZ8Q2M4N6P8R0T2V4W6X8Y",
+    "external_id": "acct_1PXYZ",
+    "status": "active",
+    "kyc_status": "approved",
+    "payouts_enabled": true,
+    "charges_enabled": true,
+    "details_submitted": true,
+    "disabled_reason": null,
+    "last_synced_at": "2026-06-04T10:00:00.000Z",
+    "onboarding": { "id": "onb_01HXYZ" },
+    "seller": { "id": "sel_01HXYZ", "name": "Acme Store", "handle": "acme-store" }
+  }
+}
+```
+</ResponseExample>

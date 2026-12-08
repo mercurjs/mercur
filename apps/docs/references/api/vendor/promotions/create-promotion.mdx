@@ -1,0 +1,205 @@
+---
+title: "Create Promotion"
+api: "POST /vendor/promotions"
+description: "Create a promotion owned by the seller."
+---
+
+Creates a promotion and links it to the seller. A campaign created inline with the promotion is linked to the seller as well.
+
+<Note>
+  Pass either `campaign_id` or `campaign`, not both. A `campaign_id` that does not belong to the seller returns `404`.
+</Note>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned promotion. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="code" type="string" required>
+  The promotion code.
+</ParamField>
+
+<ParamField body="type" type="string" required>
+  `standard` or `buyget`. A `buyget` promotion requires at least one entry in `application_method.buy_rules`, plus `application_method.apply_to_quantity` and `application_method.buy_rules_min_quantity`.
+</ParamField>
+
+<ParamField body="application_method" type="object" required>
+  How the discount is applied.
+  <Expandable title="properties">
+    <ParamField body="type" type="string" required>`fixed` or `percentage`.</ParamField>
+    <ParamField body="target_type" type="string" required>`items`, `shipping_methods`, or `order`.</ParamField>
+    <ParamField body="value" type="number" required>The discount value.</ParamField>
+    <ParamField body="currency_code" type="string">Currency code of the discount, e.g. `usd`.</ParamField>
+    <ParamField body="allocation" type="string">`each`, `across`, or `once`.</ParamField>
+    <ParamField body="max_quantity" type="number">Maximum quantity of items the discount applies to.</ParamField>
+    <ParamField body="description" type="string">Description of the application method.</ParamField>
+    <ParamField body="apply_to_quantity" type="number">Quantity of items the promotion applies to; used by `buyget` promotions.</ParamField>
+    <ParamField body="buy_rules_min_quantity" type="number">Minimum quantity of items that must match the buy rules; used by `buyget` promotions.</ParamField>
+    <ParamField body="target_rules" type="object[]">
+      Rules selecting what the discount applies to.
+      <Expandable title="properties">
+        <ParamField body="attribute" type="string" required>The attribute the rule checks, e.g. `customer.groups.id` or `items.metadata.offer_id`.</ParamField>
+        <ParamField body="operator" type="string" required>One of `gte`, `lte`, `gt`, `lt`, `eq`, `ne`, `in`.</ParamField>
+        <ParamField body="values" type="string | string[]" required>The value(s) the attribute is compared against.</ParamField>
+        <ParamField body="description" type="string">Description of the rule.</ParamField>
+      </Expandable>
+    </ParamField>
+    <ParamField body="buy_rules" type="object[]">
+      Rules selecting what must be bought for a `buyget` promotion. Each rule takes the same properties as `target_rules`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="is_automatic" type="boolean">
+  Whether the promotion applies without the customer entering the code.
+</ParamField>
+
+<ParamField body="is_tax_inclusive" type="boolean">
+  Whether the promotion is applied on tax-inclusive amounts.
+</ParamField>
+
+<ParamField body="status" type="string" default="draft">
+  `draft`, `active`, or `inactive`.
+</ParamField>
+
+<ParamField body="limit" type="number">
+  Maximum number of uses; integer of at least `1`. Not allowed when `is_automatic` is `true`.
+</ParamField>
+
+<ParamField body="campaign_id" type="string">
+  ID of one of the seller's campaigns to add the promotion to.
+</ParamField>
+
+<ParamField body="campaign" type="object">
+  A campaign to create together with the promotion.
+  <Expandable title="properties">
+    <ParamField body="name" type="string" required>The campaign's name.</ParamField>
+    <ParamField body="campaign_identifier" type="string" required>The campaign's identifier.</ParamField>
+    <ParamField body="description" type="string">The campaign's description.</ParamField>
+    <ParamField body="budget" type="object">The campaign budget with `type`, `limit`, `currency_code`, and `attribute`. See [Create Campaign](/rc/references/api/vendor/campaigns/create-campaign).</ParamField>
+    <ParamField body="starts_at" type="string">Date the campaign starts.</ParamField>
+    <ParamField body="ends_at" type="string">Date the campaign ends.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="rules" type="object[]">
+  Rules that decide when the promotion can be used.
+  <Expandable title="properties">
+    <ParamField body="attribute" type="string" required>The attribute the rule checks, e.g. `customer.groups.id` or `items.metadata.offer_id`.</ParamField>
+    <ParamField body="operator" type="string" required>One of `gte`, `lte`, `gt`, `lt`, `eq`, `ne`, `in`.</ParamField>
+    <ParamField body="values" type="string | string[]" required>The value(s) the attribute is compared against.</ParamField>
+    <ParamField body="description" type="string">Description of the rule.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="additional_data" type="object">
+  Custom key-value pairs passed to the workflow hooks.
+</ParamField>
+
+## Response
+
+<ResponseField name="promotion" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The promotion's ID.</ResponseField>
+    <ResponseField name="code" type="string">The promotion code.</ResponseField>
+    <ResponseField name="type" type="string">`standard` or `buyget`.</ResponseField>
+    <ResponseField name="status" type="string">`draft`, `active`, or `inactive`.</ResponseField>
+    <ResponseField name="is_automatic" type="boolean">Whether the promotion applies without the customer entering the code.</ResponseField>
+    <ResponseField name="is_tax_inclusive" type="boolean">Whether the promotion is applied on tax-inclusive amounts.</ResponseField>
+    <ResponseField name="limit" type="number">Maximum number of uses, or `null`.</ResponseField>
+    <ResponseField name="used" type="number">Number of times the promotion has been used.</ResponseField>
+    <ResponseField name="campaign" type="object">The campaign the promotion belongs to, with its `budget`.</ResponseField>
+    <ResponseField name="application_method" type="object">How the discount is applied, including `target_rules` and `buy_rules`.</ResponseField>
+    <ResponseField name="rules" type="object[]">Promotion rules with `id`, `attribute`, `operator`, and `values`.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/promotions' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "code": "SUMMER10",
+    "type": "standard",
+    "application_method": {
+      "type": "percentage",
+      "target_type": "items",
+      "allocation": "across",
+      "value": 10,
+      "currency_code": "usd",
+      "target_rules": [
+        {
+          "attribute": "items.metadata.offer_id",
+          "operator": "in",
+          "values": ["offer_01HXYZ"]
+        }
+      ]
+    }
+  }'
+```
+
+```ts JS Client
+const { promotion } = await client.vendor.promotions.mutate({
+  code: "SUMMER10",
+  type: "standard",
+  application_method: {
+    type: "percentage",
+    target_type: "items",
+    allocation: "across",
+    value: 10,
+    currency_code: "usd",
+    target_rules: [
+      {
+        attribute: "items.metadata.offer_id",
+        operator: "in",
+        values: ["offer_01HXYZ"],
+      },
+    ],
+  },
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "promotion": {
+    "id": "promo_01HXYZ",
+    "code": "SUMMER10",
+    "type": "standard",
+    "status": "draft",
+    "is_automatic": false,
+    "is_tax_inclusive": false,
+    "limit": null,
+    "used": 0,
+    "campaign": null,
+    "application_method": {
+      "id": "proappmet_01HXYZ",
+      "type": "percentage",
+      "target_type": "items",
+      "allocation": "across",
+      "value": 10,
+      "currency_code": "usd",
+      "target_rules": [
+        {
+          "id": "prorul_01HXYZ",
+          "attribute": "items.metadata.offer_id",
+          "operator": "in",
+          "values": [{ "value": "offer_01HXYZ" }]
+        }
+      ],
+      "buy_rules": []
+    },
+    "rules": []
+  }
+}
+```
+</ResponseExample>

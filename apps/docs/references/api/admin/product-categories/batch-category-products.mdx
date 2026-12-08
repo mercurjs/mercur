@@ -1,0 +1,54 @@
+---
+title: "Manage Category Products"
+api: "POST /admin/product-categories/{id}/products"
+description: "Add products to a category or remove them from it."
+---
+
+Assigns and unassigns products for the category. Mercur overrides the Medusa route so that a product belongs to one category at a time.
+
+<Note>
+  Adding a product replaces the category it already belongs to. Removing a product clears its categories.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The category's ID.</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">IDs of the products to assign to the category.</ParamField>
+<ParamField body="remove" type="string[]">IDs of the products to unassign.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The category's ID.</ResponseField>
+<ResponseField name="object" type="string">The object type: `product_category`.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/product-categories/pcat_01HXYZ/products' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "add": ["prod_01HXYZ"],
+    "remove": ["prod_01HABC"]
+  }'
+```
+
+```ts JS Client
+const result = await client.admin.productCategories.$id.products.mutate({
+  $id: "pcat_01HXYZ",
+  add: ["prod_01HXYZ"],
+  remove: ["prod_01HABC"],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "pcat_01HXYZ",
+  "object": "product_category"
+}
+```
+</ResponseExample>

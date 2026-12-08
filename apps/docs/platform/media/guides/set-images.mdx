@@ -1,0 +1,105 @@
+---
+title: "Replace the images of a category or collection"
+sidebarTitle: "Set images"
+description: "Replace the gallery, the icon, or both with setCategoryImagesWorkflow and setCollectionImagesWorkflow."
+---
+
+Run `setCategoryImagesWorkflow` or `setCollectionImagesWorkflow` to change the images of an existing category or collection without touching its other fields, for example from an import script or a custom admin route.
+
+## Before you begin
+
+Check how the workflows treat their input before you build on them:
+
+- **URLs only**: upload each file first and pass its URL
+- **Whole sets**: `media` replaces the full gallery, so include the images you want to keep
+- **No owner check**: the workflows don’t verify that the category or collection exists
+
+<Steps>
+  <Step title="Replace a category’s gallery and icon">
+    Run `setCategoryImagesWorkflow` with the category id, the gallery, and the icon URL:
+
+    ```ts title="src/api/admin/category-images/[id]/route.ts" {17-19}
+    import type {
+      AuthenticatedMedusaRequest,
+      MedusaResponse,
+    } from "@medusajs/framework/http"
+    import { setCategoryImagesWorkflow } from "@mercurjs/core/workflows"
+
+    type Body = {
+      media?: { url: string; is_thumbnail?: boolean; is_banner?: boolean }[]
+      icon?: string | null
+    }
+
+    export async function POST(
+      req: AuthenticatedMedusaRequest<Body>,
+      res: MedusaResponse
+    ) {
+      const { media, icon } = req.body
+      await setCategoryImagesWorkflow(req.scope).run({
+        input: { category_id: req.params.id, media, icon },
+      })
+
+      res.json({ id: req.params.id })
+    }
+    ```
+
+    The workflow returns no result. Load the category afterwards when you need the new image ids.
+  </Step>
+  <Step title="Replace a collection’s images">
+    `setCollectionImagesWorkflow` takes the same input with `collection_id` in place of `category_id`:
+
+    ```ts
+    import { setCollectionImagesWorkflow } from "@mercurjs/core/workflows"
+
+    await setCollectionImagesWorkflow(container).run({
+      input: {
+        collection_id: "pcol_01JD8Q1234567",
+        media: [
+          { url: "https://cdn.example.com/summer-1.jpg", is_thumbnail: true, is_banner: true },
+          { url: "https://cdn.example.com/summer-2.jpg" },
+        ],
+        icon: "https://cdn.example.com/summer-icon.svg",
+      },
+    })
+    ```
+
+    The first image is both the thumbnail and the banner. The second gets `rank: 1` from its position in the array.
+  </Step>
+</Steps>
+
+## Change only the icon
+
+Omit `media` to leave the gallery untouched:
+
+```ts
+await setCategoryImagesWorkflow(container).run({
+  input: {
+    category_id: "pcat_01JD8Q1234567",
+    icon: "https://cdn.example.com/shoes-icon-v2.svg",
+  },
+})
+```
+
+Pass `icon: null` to remove the icon, and `media: []` to empty the gallery.
+
+## Set the order yourself
+
+Each entry takes an optional `rank`. Without it, the entry’s index in the array is used:
+
+```ts
+await setCollectionImagesWorkflow(container).run({
+  input: {
+    collection_id: "pcol_01JD8Q1234567",
+    media: [
+      { url: "https://cdn.example.com/summer-2.jpg", rank: 10 },
+      { url: "https://cdn.example.com/summer-1.jpg", rank: 20 },
+    ],
+  },
+})
+```
+
+## Next steps
+
+- [Create a category or collection together with its images](/platform/media/guides/create-with-images)
+- [Read the images back](/platform/media/guides/read-images)
+- [Learn what omitted, empty, and null inputs do](/platform/media/concepts/replacing-images)

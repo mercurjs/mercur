@@ -1,0 +1,82 @@
+---
+title: "Retrieve Price List"
+api: "GET /vendor/price-lists/{id}"
+description: "Retrieve one of the seller's price lists."
+---
+
+Returns the price list with its rules and prices.
+
+<Note>A price list that does not belong to the seller returns `404`.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The price list's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned price list. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="price_list" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The price list's ID.</ResponseField>
+    <ResponseField name="title" type="string">The price list's title.</ResponseField>
+    <ResponseField name="description" type="string">The price list's description.</ResponseField>
+    <ResponseField name="type" type="string">`sale` or `override`.</ResponseField>
+    <ResponseField name="status" type="string">`active` or `draft`.</ResponseField>
+    <ResponseField name="starts_at" type="string">Date the price list starts applying, or `null`.</ResponseField>
+    <ResponseField name="ends_at" type="string">Date the price list stops applying, or `null`.</ResponseField>
+    <ResponseField name="rules" type="object">Price list rules as attribute-to-values pairs, e.g. `{"customer.groups.id": ["cusgroup_01..."]}`.</ResponseField>
+    <ResponseField name="prices" type="object[]">Prices with `id`, `currency_code`, `amount`, `min_quantity`, `max_quantity`, `variant_id`, and `rules` as attribute-to-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string">Deletion timestamp, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/price-lists/plist_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { price_list } = await client.vendor.priceLists.$id.query({
+  $id: "plist_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "price_list": {
+    "id": "plist_01HXYZ",
+    "title": "Summer Sale",
+    "description": "Seasonal discount",
+    "type": "sale",
+    "status": "draft",
+    "starts_at": null,
+    "ends_at": null,
+    "rules": {},
+    "prices": [
+      {
+        "id": "price_01HXYZ",
+        "currency_code": "usd",
+        "amount": 2000,
+        "min_quantity": null,
+        "max_quantity": null,
+        "variant_id": "variant_01HXYZ",
+        "rules": { "offer_id": "offer_01HXYZ" }
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

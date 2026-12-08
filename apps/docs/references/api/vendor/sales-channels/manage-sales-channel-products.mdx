@@ -1,0 +1,81 @@
+---
+title: "Manage Sales Channel Products"
+api: "POST /vendor/sales-channels/{id}/products"
+description: "Add or remove the seller's products in a sales channel."
+---
+
+Makes products available in the sales channel, removes products from it, and returns the sales channel.
+
+<Note>
+  Every product in `add` and `remove` must be assigned to the seller or created by it. Otherwise the request fails with `404` and no product is changed.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The sales channel's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the response. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">
+  IDs of products to add to the sales channel.
+</ParamField>
+
+<ParamField body="remove" type="string[]">
+  IDs of products to remove from the sales channel.
+</ParamField>
+
+## Response
+
+<ResponseField name="sales_channel" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The sales channel's ID.</ResponseField>
+    <ResponseField name="name" type="string">The sales channel's name.</ResponseField>
+    <ResponseField name="description" type="string">The sales channel's description.</ResponseField>
+    <ResponseField name="is_disabled" type="boolean">Whether the sales channel is disabled.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/sales-channels/sc_01HXYZ/products' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "add": ["prod_01HXYZ"] }'
+```
+
+```ts JS Client
+const { sales_channel } =
+  await client.vendor.salesChannels.$id.products.mutate({
+    $id: "sc_01HXYZ",
+    add: ["prod_01HXYZ"],
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "sales_channel": {
+    "id": "sc_01HXYZ",
+    "name": "Default Sales Channel",
+    "description": null,
+    "is_disabled": false,
+    "metadata": null,
+    "created_at": "2026-01-15T10:00:00.000Z",
+    "updated_at": "2026-01-15T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

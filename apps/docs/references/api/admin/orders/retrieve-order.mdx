@@ -1,0 +1,81 @@
+---
+title: "Retrieve Order"
+api: "GET /admin/orders/{id}"
+description: "Retrieve an order by ID."
+---
+
+Returns a single order with its items, addresses, shipping methods, and payment collections. Mercur overrides the standard Medusa endpoint to resolve the order's payment.
+
+<Note>
+  An order is paid through its cart's shared payment collection until that payment is captured, and through its own payment collection afterwards. `payment_collections` always holds the one that applies, and `payment_status` is computed from it.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The order's ID.</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to include in the response.</ParamField>
+<ParamField query="version" type="number">The order version to retrieve. Defaults to the latest version.</ParamField>
+
+## Response
+
+<ResponseField name="order" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="display_id" type="number">Human-readable order number.</ResponseField>
+    <ResponseField name="status" type="string">The order's status.</ResponseField>
+    <ResponseField name="version" type="number">The order's version.</ResponseField>
+    <ResponseField name="payment_status" type="string">The order's payment status, computed from `payment_collections`.</ResponseField>
+    <ResponseField name="region_id" type="string">ID of the order's region.</ResponseField>
+    <ResponseField name="total" type="number">The order's total amount.</ResponseField>
+    <ResponseField name="subtotal" type="number">The order's subtotal.</ResponseField>
+    <ResponseField name="tax_total" type="number">The order's tax total.</ResponseField>
+    <ResponseField name="discount_total" type="number">The order's discount total.</ResponseField>
+    <ResponseField name="shipping_total" type="number">The order's shipping total.</ResponseField>
+    <ResponseField name="summary" type="object">The order's payment summary.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items with their `variant`, `tax_lines`, `adjustments`, and `detail`.</ResponseField>
+    <ResponseField name="shipping_address" type="object">The shipping address.</ResponseField>
+    <ResponseField name="billing_address" type="object">The billing address.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods.</ResponseField>
+    <ResponseField name="payment_collections" type="object[]">The payment collections paying for the order, with `payments`, their `refunds`, and `payment_sessions`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value data.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/admin/orders/order_01HXYZABCDEF' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { order } = await client.admin.orders.$id.query({
+  $id: "order_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order": {
+    "id": "order_01HXYZABCDEF",
+    "display_id": 42,
+    "status": "pending",
+    "version": 1,
+    "payment_status": "authorized",
+    "total": 2500,
+    "items": [
+      { "id": "ordli_01HXYZABCDEF", "variant_id": "variant_01HXYZABCDEF", "quantity": 1, "unit_price": 2500 }
+    ],
+    "payment_collections": [
+      { "id": "pay_col_01HXYZABCDEF", "amount": 2500, "payments": [] }
+    ]
+  }
+}
+```
+</ResponseExample>

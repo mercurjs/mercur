@@ -1,0 +1,80 @@
+---
+title: "Create Fulfillment Set"
+api: "POST /vendor/stock-locations/{id}/fulfillment-sets"
+description: "Create a fulfillment set on a stock location."
+---
+
+Creates a fulfillment set, attaches it to the stock location, and returns the stock location. A location that is not linked to the seller returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The stock location's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned stock location. Prefix with `+`/`-` to add to or remove from the defaults. Fulfillment sets are not part of the defaults; request them with `+fulfillment_sets.*`.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="name" type="string" required>
+  The fulfillment set's name.
+</ParamField>
+
+<ParamField body="type" type="string" required>
+  The fulfillment set's type, e.g. `shipping` or `pickup`.
+</ParamField>
+
+## Response
+
+<ResponseField name="stock_location" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The stock location's ID.</ResponseField>
+    <ResponseField name="name" type="string">The stock location's name.</ResponseField>
+    <ResponseField name="address" type="object">The address with `id`, `address_1`, `address_2`, `city`, `country_code`, `phone`, `province`, `postal_code`, and `metadata`.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/vendor/stock-locations/sloc_01HXYZ/fulfillment-sets?fields=+fulfillment_sets.*' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "Main Warehouse shipping", "type": "shipping" }'
+```
+
+```ts JS Client
+const { stock_location } =
+  await client.vendor.stockLocations.$id.fulfillmentSets.mutate({
+    $id: "sloc_01HXYZ",
+    fields: "+fulfillment_sets.*",
+    name: "Main Warehouse shipping",
+    type: "shipping",
+  })
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "stock_location": {
+    "id": "sloc_01HXYZ",
+    "name": "Main Warehouse",
+    "fulfillment_sets": [
+      {
+        "id": "fuset_01HXYZ",
+        "name": "Main Warehouse shipping",
+        "type": "shipping"
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

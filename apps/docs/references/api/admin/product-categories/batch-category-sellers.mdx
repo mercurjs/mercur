@@ -1,0 +1,50 @@
+---
+title: "Manage Category Sellers"
+api: "POST /admin/product-categories/{id}/sellers"
+description: "Link sellers to a category or unlink them from it."
+---
+
+Creates and removes links between the category and sellers. This route is added by Mercur.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The category's ID.</ParamField>
+
+## Body parameters
+
+<ParamField body="add" type="string[]">IDs of the sellers to link to the category.</ParamField>
+<ParamField body="remove" type="string[]">IDs of the sellers to unlink from the category.</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">The category's ID.</ResponseField>
+<ResponseField name="object" type="string">The object type: `product_category`.</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/product-categories/pcat_01HXYZ/sellers' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "add": ["sel_01HXYZ"],
+    "remove": ["sel_01HABC"]
+  }'
+```
+
+```ts JS Client
+const result = await client.admin.productCategories.$id.sellers.mutate({
+  $id: "pcat_01HXYZ",
+  add: ["sel_01HXYZ"],
+  remove: ["sel_01HABC"],
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "pcat_01HXYZ",
+  "object": "product_category"
+}
+```
+</ResponseExample>

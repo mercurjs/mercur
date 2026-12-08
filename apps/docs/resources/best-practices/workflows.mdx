@@ -30,7 +30,7 @@ The function you pass to `createWorkflow` is a **composition function**. It runs
   These run at composition time, not execution time, so they either do nothing useful or break replay and rollback.
 </Warning>
 
-Anything that looks like normal logic goes into a **step** (for side effects) or a **`transform`** (for shaping data between steps):
+Anything that looks like normal logic goes into a **step** (for side effects) or a **`transform`** (for shaping data between steps). The examples on this page are code you write in your own project for a custom `brand` module. Mercur ships no brand module, and `createBrandsWorkflow`, `createBrandsStep`, and `notifyOwnersWorkflow` are not Mercur exports:
 
 ```ts src/workflows/create-brands.ts
 import {
@@ -102,12 +102,14 @@ Don't hand-roll what the framework already ships. Medusa's `core-flows` exports 
 ```ts
 import { emitEventStep } from "@medusajs/medusa/core-flows"
 
+import { notifyOwnersWorkflow } from "./notify-owners"
+
 export const createBrandsWorkflow = createWorkflow(
   "create-brands",
   function (input: CreateBrandsWorkflowInput) {
     const brands = createBrandsStep(input.brands)
 
-    // reuse a whole workflow as one step
+    // reuse a whole workflow of your own as one step
     notifyOwnersWorkflow.runAsStep({ input: { brands } })
 
     // reuse the built-in event step

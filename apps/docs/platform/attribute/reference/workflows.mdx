@@ -1,10 +1,10 @@
 ---
 title: "Attribute workflows"
 sidebarTitle: "Workflows"
-description: "Every catalog and product attachment workflow in the Product Attribute domain, with inputs, hooks, and events."
+description: "Every catalog, product attachment, and variant attribute workflow in the Product Attribute domain, with inputs, hooks, and events."
 ---
 
-The Product Attribute domain exports 11 workflows from `@mercurjs/core/workflows`: 7 that manage the catalog and 4 that attach attributes to products. Run each one with `workflow(container).run({ input })`. When a step fails, the steps that already ran undo their work through their compensation functions.
+The Product Attribute domain exports 13 workflows from `@mercurjs/core/workflows`: 7 that manage the catalog, 4 that attach attributes to products, and 2 that set attribute values on variants. Run each one with `workflow(container).run({ input })`. When a step fails, the steps that already ran undo their work through their compensation functions.
 
 ## Catalog workflows
 
@@ -158,6 +158,91 @@ Changes selections. It resolves `value_ids` into an add and remove delta, moves 
   Changes made by these workflows land on the product right away. To route a store’s attribute edits through review, run `productEditUpdateAttributesWorkflow` from the [Product edits](/platform/product-edit/overview) domain, which applies the batch engine once the change is confirmed.
 </Note>
 
+## Variant attribute workflows
+
+These workflows set the values a single variant holds for catalog attributes with `scope: "variant"`. They write `product_variant_attribute_value` rows, which join a variant to an attribute value. They never create an attribute and never touch a `ProductOption`. Their input type is `VariantAttributeBatchInput` from `@mercurjs/types`.
+
+### updateVariantAttributesWorkflow
+
+Applies one remove, add, and update batch to one variant, in that order. Id `update-variant-attributes`, exported as `updateVariantAttributesWorkflowId`. `POST /admin/products/:id/variants/:variant_id/attributes/batch` runs it.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `product_id` | `string` | The variant's product. Passed to the `variantAttributesLinked` hook; the workflow doesn't check it against the variant |
+| `variant_id` | `string` | The variant to change |
+| `add` | `VariantAttributeBatchAdd[]` | `{ id, value_ids }` for select types, `{ id, value }` for `text`, `unit`, `date`, and `toggle` |
+| `remove` | `string[]` | Attribute ids to detach from the variant |
+| `update` | `ProductAttributeBatchUpdate[]` | `{ id }` plus `value_ids`, `add` and `remove`, or `value` |
+| `additional_data` | `Record<string, unknown>` | Passed to the `variantAttributesLinked` hook |
+
+```ts
+import { updateVariantAttributesWorkflow } from "@mercurjs/core/workflows"
+
+await updateVariantAttributesWorkflow(container).run({
+  input: {
+    product_id: "prod_01JD8Q1234567",
+    variant_id: "variant_01JD8Q1234567",
+    add: [{ id: "pattr_01JD8Q1234567", value: "2026-03-01" }],
+    remove: ["pattr_01JD8Q7654321"],
+  },
+})
+```
+
+The workflow runs these steps:
+
+1. The `validate` hook with `{ input }`.
+2. `pa-validate-attributes-scope`: fails with `NOT_FOUND` “Product attribute(s) … not found.” when an id in `add`, `update`, or `remove` doesn't exist, and with `INVALID_DATA` “Attribute(s) … are not variant-level attributes.” when one has another scope.
+3. `pa-validate-attributes-not-required`: fails with `NOT_ALLOWED` “Cannot remove required attribute(s) …” when `remove` names a required attribute that `add` doesn't re-add.
+4. `pa-validate-attribute-values`: checks each `value` given for a `text`, `unit`, or `date` attribute. It fails with `INVALID_DATA` when a date isn't `YYYY-MM-DD` or a `text` or `unit` value doesn't match the attribute's `validation.pattern`.
+5. `pa-delete-product-variant-attribute-values`: soft-deletes the join rows that leave the variant; restores them on rollback.
+6. `pa-delete-product-attribute-values`: soft-deletes the value rows of removed `text`, `unit`, and `date` attributes; restores them on rollback.
+7. `pa-update-product-attribute-values`: renames the value row a variant already holds for a `text`, `unit`, or `date` attribute; restores the previous name on rollback.
+8. `pa-create-product-attribute-values`: creates a value row for a `text`, `unit`, or `date` attribute the variant didn't hold; deletes it on rollback.
+9. `pa-create-product-variant-attribute-values`: joins the variant to the selected and the new values; deletes the join rows on rollback.
+10. The `variantAttributesLinked` hook.
+
+How an entry resolves depends on the attribute type:
+
+- **`single_select`, `multi_select`**: `value_ids` replaces the variant's selection. In `update`, `add` and `remove` change the current selection instead. Ids that aren't values of the attribute are ignored
+- **`toggle`**: `value` selects the attribute's value named `"true"` or `"false"`. A value with no match clears the selection
+- **`text`, `unit`, `date`**: `value` is stored as a value row of its own for the variant
+
+- **Returns**: nothing
+- **Hooks**: `validate` with `{ input }`, `variantAttributesLinked` with `{ product_id, variant_id, additional_data }`
+- **Events**: none
+
+`variantAttributesLinked` runs last, after every row is written. Throw in the handler to roll the batch back:
+
+```ts title="src/workflows/hooks/variant-attributes-linked.ts"
+import { updateVariantAttributesWorkflow } from "@mercurjs/core/workflows"
+
+updateVariantAttributesWorkflow.hooks.variantAttributesLinked(
+  async ({ product_id, variant_id, additional_data }, { container }) => {
+    const logger = container.resolve("logger")
+    logger.info(`Variant ${variant_id} of ${product_id} has new attributes`)
+  }
+)
+```
+
+### batchUpdateVariantAttributesWorkflow
+
+Applies `updateVariantAttributesWorkflow` batches to several variants in one run. Id `batch-update-variant-attributes`, exported as `batchUpdateVariantAttributesWorkflowId`. It reads the attributes and the variants' current values once and runs every write step once, so the whole batch applies or none of it does.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `variants` | `VariantAttributeBatchInput[]` | One `{ product_id, variant_id, add, remove, update }` entry per variant |
+| `additional_data` | `Record<string, unknown>` | Passed to the `variantAttributesLinked` hook |
+
+It runs the same validation and write steps, with the same errors and compensation, across all entries. The required check fails when any entry removes a required attribute without re-adding it in that same entry.
+
+- **Returns**: nothing
+- **Hooks**: `validate` with `{ input }`, `variantAttributesLinked` with `{ variants, additional_data }`, where `variants` is a `{ product_id, variant_id }` array with one entry per input variant
+- **Events**: none
+
+<Note>
+  Both workflows write to the variant right away. To route a store's variant attribute edits through review, run `productEditUpdateVariantAttributesWorkflow` from the [Product edits](/platform/product-edit/reference/workflows#producteditupdatevariantattributesworkflow) domain, which applies `updateVariantAttributesWorkflow` once the change is confirmed.
+</Note>
+
 ## Steps
 
 The domain also exports its steps for use in your own workflows:
@@ -174,3 +259,7 @@ The domain also exports its steps for use in your own workflows:
 | `validateProductAttributesNotLinkedStep` | `pa-validate-attributes-not-linked` | None |
 | `validateProductAttributesNotRequiredStep` | `pa-validate-attributes-not-required` | None |
 | `validateProductAttributesNotInternalStep` | `pa-validate-attributes-not-internal` | None |
+| `validateProductAttributesScopeStep` | `pa-validate-attributes-scope` | None |
+| `validateProductAttributeValuesStep` | `pa-validate-attribute-values` | None |
+| `createProductVariantAttributeValuesStep` | `pa-create-product-variant-attribute-values` | Deletes the created join rows |
+| `deleteProductVariantAttributeValuesStep` | `pa-delete-product-variant-attribute-values` | Restores the soft-deleted join rows |

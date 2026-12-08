@@ -1,0 +1,61 @@
+---
+title: "Retrieve Shipping Profile"
+api: "GET /vendor/shipping-profiles/{id}"
+description: "Retrieve a shipping profile by ID."
+---
+
+Returns the shipping profile. An unknown ID returns `404`.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The shipping profile's ID.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">
+  Comma-separated fields to include in the returned shipping profile. Prefix with `+`/`-` to add to or remove from the defaults.
+</ParamField>
+
+## Response
+
+<ResponseField name="shipping_profile" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The shipping profile's ID.</ResponseField>
+    <ResponseField name="name" type="string">The shipping profile's name.</ResponseField>
+    <ResponseField name="type" type="string">The shipping profile's type.</ResponseField>
+    <ResponseField name="metadata" type="object">Custom key-value pairs.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation date.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/shipping-profiles/sp_01HXYZ' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { shipping_profile } = await client.vendor.shippingProfiles.$id.query({
+  $id: "sp_01HXYZ",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "shipping_profile": {
+    "id": "sp_01HXYZ",
+    "name": "Default",
+    "type": "default",
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>

@@ -1,0 +1,57 @@
+---
+title: "Delete Review"
+api: "DELETE /store/reviews/{id}"
+description: "Delete one of the authenticated customer's reviews."
+---
+
+Soft-deletes a review written by the logged-in customer. A review that does not exist or belongs to another customer returns a `404`.
+
+The `review.deleted` event is emitted with the review's `id`, `reference`, and `reference_id`.
+
+<Note>
+  Customer authentication is required (`Authorization: Bearer <customer_token>` or a session cookie).
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The review's ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  The deleted review's ID.
+</ResponseField>
+
+<ResponseField name="object" type="string">
+  Always `review`.
+</ResponseField>
+
+<ResponseField name="deleted" type="boolean">
+  Always `true`.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE 'http://localhost:9000/store/reviews/rev_01JB2KA4E5' \
+  -H 'x-publishable-api-key: pk_01JB2K3XYZ' \
+  -H 'Authorization: Bearer <customer_token>'
+```
+
+```ts JS Client
+const { id, deleted } = await client.store.reviews.$id.delete({
+  $id: "rev_01JB2KA4E5",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "id": "rev_01JB2KA4E5",
+  "object": "review",
+  "deleted": true
+}
+```
+</ResponseExample>

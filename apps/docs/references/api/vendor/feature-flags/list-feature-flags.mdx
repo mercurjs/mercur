@@ -1,0 +1,37 @@
+---
+title: "List Feature Flags"
+api: "GET /vendor/feature-flags"
+description: "Retrieve the feature flags the vendor panel depends on."
+---
+
+Returns whether each vendor-facing feature flag is enabled. The route is public and needs no authentication.
+
+## Response
+
+<ResponseField name="feature_flags" type="object">
+  <Expandable title="properties">
+    <ResponseField name="seller_registration" type="boolean">Whether seller registration is enabled.</ResponseField>
+    <ResponseField name="product_request" type="boolean">Whether the product request flag is enabled.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/feature-flags'
+```
+
+```ts JS Client
+const { feature_flags } = await client.vendor.featureFlags.query()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "feature_flags": {
+    "seller_registration": true,
+    "product_request": true
+  }
+}
+```
+</ResponseExample>

@@ -1,0 +1,56 @@
+---
+title: "Confirm Order Edit"
+api: "POST /admin/order-edits/{id}/confirm"
+description: "Confirm an order edit and apply it to the order."
+---
+
+Confirms the order's active edit and applies its changes. Mercur overrides the Medusa route: after the confirmation, the inventory reservations of the edited line items are rebuilt from the inventory items of their offers, at a stock location that has availability.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The order's ID.</ParamField>
+
+## Response
+
+<ResponseField name="order_preview" type="object">
+  The order with the pending changes applied.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order's ID.</ResponseField>
+    <ResponseField name="items" type="object[]">The order's line items, including the previewed changes.</ResponseField>
+    <ResponseField name="shipping_methods" type="object[]">The order's shipping methods.</ResponseField>
+    <ResponseField name="order_change" type="object">The order change being previewed, with its `actions`.</ResponseField>
+    <ResponseField name="total" type="number">The order's total with the changes applied.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/order-edits/order_01HXYZABCDEF/confirm' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { order_preview } = await client.admin.orderEdits.$id.confirm.mutate({
+  $id: "order_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_preview": {
+    "id": "order_01HXYZABCDEF",
+    "items": [
+      {
+        "id": "ordli_01HXYZABCDEF",
+        "variant_id": "variant_01HXYZABCDEF",
+        "quantity": 1,
+        "unit_price": 2500,
+        "metadata": { "offer_id": "offer_01HXYZABCDEF" }
+      }
+    ]
+  }
+}
+```
+</ResponseExample>

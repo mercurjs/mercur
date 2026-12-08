@@ -1,0 +1,78 @@
+---
+title: "Retrieve Claim"
+api: "GET /vendor/claims/{id}"
+description: "Retrieve a claim on one of the seller's orders."
+---
+
+Returns the claim with its claimed items and additional items.
+
+<Note>The claim's order must belong to the seller, otherwise the request fails with a not found error.</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The claim's ID.</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to include in the returned claim. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+
+## Response
+
+<ResponseField name="claim" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The claim's ID.</ResponseField>
+    <ResponseField name="order_id" type="string">ID of the order the claim belongs to.</ResponseField>
+    <ResponseField name="return_id" type="string">ID of the return created for the claim's inbound items.</ResponseField>
+    <ResponseField name="display_id" type="number">The claim's display ID.</ResponseField>
+    <ResponseField name="type" type="string">The claim's type: `refund` or `replace`.</ResponseField>
+    <ResponseField name="no_notification" type="boolean">Whether notifications for the claim are disabled.</ResponseField>
+    <ResponseField name="created_by" type="string">ID of the seller that created the claim.</ResponseField>
+    <ResponseField name="created_at" type="string">When the claim was created.</ResponseField>
+    <ResponseField name="updated_at" type="string">When the claim was last updated.</ResponseField>
+    <ResponseField name="canceled_at" type="string">When the claim was canceled.</ResponseField>
+    <ResponseField name="claim_items" type="object[]">The order items claimed by the customer.</ResponseField>
+    <ResponseField name="additional_items" type="object[]">The outbound items sent to the customer as replacement.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl 'http://localhost:9000/vendor/claims/claim_01HXYZABCDEF' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'x-seller-id: <seller_id>'
+```
+
+```ts JS Client
+const { claim } = await client.vendor.claims.$id.query({
+  $id: "claim_01HXYZABCDEF",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "claim": {
+    "id": "claim_01HXYZABCDEF",
+    "order_id": "order_01HXYZABCDEF",
+    "return_id": "return_01HXYZABCDEF",
+    "display_id": 1,
+    "type": "replace",
+    "no_notification": false,
+    "created_by": "sel_01HXYZABCDEF",
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-04T10:00:00.000Z",
+    "canceled_at": null,
+    "claim_items": [
+      {
+        "id": "claitem_01HXYZABCDEF",
+        "item_id": "ordli_01HXYZABCDEF",
+        "quantity": 1,
+        "reason": "wrong_item"
+      }
+    ],
+    "additional_items": []
+  }
+}
+```
+</ResponseExample>

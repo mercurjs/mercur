@@ -1,0 +1,71 @@
+---
+title: "Update Current User"
+api: "POST /admin/users/me"
+description: "Update the logged-in admin user's profile."
+---
+
+Updates the authenticated user and returns it. Mercur overrides the Medusa route; users can edit their own profile without the `users` permission.
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated fields to include in the returned user. Prefix with `+`/`-` to add to or remove from the defaults.</ParamField>
+
+## Body parameters
+
+<ParamField body="first_name" type="string | null">The user's first name.</ParamField>
+<ParamField body="last_name" type="string | null">The user's last name.</ParamField>
+<ParamField body="avatar_url" type="string | null">URL of the user's avatar.</ParamField>
+<ParamField body="metadata" type="object | null">Custom key-value pairs.</ParamField>
+
+## Response
+
+<ResponseField name="user" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The user's ID.</ResponseField>
+    <ResponseField name="email" type="string">The user's email.</ResponseField>
+    <ResponseField name="first_name" type="string | null">The user's first name.</ResponseField>
+    <ResponseField name="last_name" type="string | null">The user's last name.</ResponseField>
+    <ResponseField name="avatar_url" type="string | null">URL of the user's avatar.</ResponseField>
+    <ResponseField name="metadata" type="object | null">Custom key-value data.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+    <ResponseField name="deleted_at" type="string | null">Deletion timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/users/me' \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "first_name": "Jane",
+    "last_name": "Doe"
+  }'
+```
+
+```ts JS Client
+const { user } = await client.admin.users.me.mutate({
+  first_name: "Jane",
+  last_name: "Doe",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "user": {
+    "id": "user_01HXYZ",
+    "email": "admin@example.com",
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "avatar_url": null,
+    "metadata": null,
+    "created_at": "2026-06-04T10:00:00.000Z",
+    "updated_at": "2026-06-05T09:30:00.000Z",
+    "deleted_at": null
+  }
+}
+```
+</ResponseExample>

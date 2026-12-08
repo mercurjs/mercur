@@ -1,0 +1,97 @@
+---
+title: "Read who covers a promotion"
+sidebarTitle: "Read promotion costs"
+description: "Load promotion_cost through query.graph or the module service, and turn it into a split."
+---
+
+Read a promotion’s cost bearer wherever your own logic needs it, such as a payout adjustment, a finance report, or a custom vendor route. Core stores the cost bearer but never applies it, so this read is where it takes effect.
+
+<Steps>
+  <Step title="Load the cost with the promotion">
+    Request `promotion_cost` fields on a promotion query:
+
+    ```ts title="src/workflows/steps/load-promotion-costs.ts"
+    import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+    import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
+
+    export const loadPromotionCostsStep = createStep(
+      "load-promotion-costs",
+      async (promotionIds: string[], { container }) => {
+        const query = container.resolve(ContainerRegistrationKeys.QUERY)
+        const { data: promotions } = await query.graph({
+          entity: "promotion",
+          fields: [
+            "id",
+            "code",
+            "promotion_cost.cost_bearer",
+            "promotion_cost.shared_marketplace_percentage",
+          ],
+          filters: { id: promotionIds },
+        })
+
+        return new StepResponse(promotions)
+      }
+    )
+    ```
+
+    `promotion_cost` is a single record, and it’s empty for a promotion whose cost was never set.
+  </Step>
+  <Step title="Turn the record into a split">
+    Map the three values to the marketplace’s percentage of the discount:
+
+    ```ts title="src/utils/marketplace-share.ts"
+    import type { PromotionCostDTO } from "@mercurjs/types"
+
+    type Cost = Pick<
+      PromotionCostDTO,
+      "cost_bearer" | "shared_marketplace_percentage"
+    >
+
+    export function marketplaceShare(cost?: Cost | null): number {
+      if (!cost || cost.cost_bearer === "store") {
+        return 0
+      }
+      if (cost.cost_bearer === "marketplace") {
+        return 100
+      }
+
+      return cost.shared_marketplace_percentage ?? 0
+    }
+    ```
+
+    This helper is your own code, not part of core. It treats a missing record like `store`, and a `shared` record without a percentage as fully covered by the store. Change both choices to fit your marketplace.
+  </Step>
+</Steps>
+
+## Read through the service
+
+The module service reads cost records without the promotion:
+
+```ts
+import { MercurModules } from "@mercurjs/types"
+
+const promotionCostService = container.resolve(MercurModules.PROMOTION_COST)
+
+const marketplaceFunded = await promotionCostService.listPromotionCosts({
+  cost_bearer: ["marketplace", "shared"],
+})
+
+const promotionIds = marketplaceFunded.map((cost) => cost.promotion_id)
+```
+
+This lists every cost record the marketplace pays into, then collects the promotion ids.
+
+## Read over the Admin API
+
+The Admin promotion routes return the cost when you request it in `fields`. Prefix each field with `+` to keep the route’s default fields:
+
+```bash
+curl "http://localhost:9000/admin/promotions/promo_01JD8Q1234567?fields=%2Bpromotion_cost.cost_bearer,%2Bpromotion_cost.shared_marketplace_percentage" \
+  -H "Authorization: Bearer <token>"
+```
+
+## Next steps
+
+- [Set a promotion’s cost bearer](/platform/promotion-cost/guides/set-a-promotion-cost)
+- [Learn what core does and doesn’t do with the cost bearer](/platform/promotion-cost/concepts/cost-bearer)
+- [Check the read-only link](/platform/promotion-cost/reference/links)
