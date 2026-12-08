@@ -4,6 +4,7 @@ import { config, LABELS } from "./config.ts"
 import { asAgent, exec } from "./exec.ts"
 import { captureEval, caseSchema, runClassifierEval } from "./evals.ts"
 import * as github from "./github.ts"
+import { ghExec, self, usesApp } from "./github-auth.ts"
 import { advance, isTerminal, isWaiting, recordCrash, resumeFromSession, steered, type StageLimit } from "./pipeline.ts"
 import type { WorkOrder } from "./schemas.ts"
 import { listOrders, loadOrder, newWorkOrder, saveOrder, setStateDir } from "./store.ts"
@@ -67,11 +68,16 @@ async function doctor(): Promise<boolean> {
     if (v !== "1.3.8") throw new Error(v)
     return v
   })
-  await check("gh auth", async () => (await run(["gh", "auth", "status", "--active"])).split("\n").find((l) => l.includes("Logged in")) ?? "ok")
-  await check("repo access", async () => run(["gh", "api", `repos/${config.repo}`, "--jq", ".permissions.push"]).then((p) => {
-    if (p !== "true") throw new Error("no push permission")
-    return "push"
-  }))
+  await check("github identity", async () => {
+    const me = await self()
+    if (!usesApp()) return `${me.login} (gh login; set FACTORY_GH_AUTH=app on the server)`
+    return me.login
+  })
+  await check("repo access", async () => {
+    const r = await ghExec(["api", `repos/${config.repo}`, "--jq", ".full_name"])
+    if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim())
+    return r.stdout.trim()
+  })
   await check("postgres", async () => run(["pg_isready", "-h", "localhost"]))
   await check("redis", async () => run(["redis-cli", "ping"]))
   await check(`sudo as ${config.agentUser}`, async () => run(asAgent(["id", "-un"])))
@@ -83,8 +89,16 @@ async function doctor(): Promise<boolean> {
     if (r.code === 0) throw new Error("agent user can read the runner's GitHub token")
     return "denied"
   })
+  await check("agent cannot read the App key", async () => {
+    if (!usesApp()) return "skipped (gh login)"
+    const r = await exec(asAgent(["cat", config.githubApp.keyPath]))
+    if (r.code === 0) throw new Error(`agent user can read ${config.githubApp.keyPath}`)
+    return "denied"
+  })
   await check("labels", async () => {
-    const names = await run(["gh", "label", "list", "--repo", config.repo, "--limit", "200", "--json", "name", "--jq", ".[].name"])
+    const r = await ghExec(["label", "list", "--repo", config.repo, "--limit", "200", "--json", "name", "--jq", ".[].name"])
+    if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim())
+    const names = r.stdout.trim()
     const missing = [config.triggerLabel, ...Object.values(LABELS)].filter((l) => !names.split("\n").includes(l))
     if (missing.length) throw new Error(`missing: ${missing.join(", ")} (created on the first live run)`)
     return "all present"
