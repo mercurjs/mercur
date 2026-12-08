@@ -10,6 +10,33 @@ The customer pays once, on your platform account, for every seller in the cart. 
 
 The payment provider, `pp_stripe-connector_stripe`, creates one PaymentIntent for the cart with `capture_method: manual`. It sets the order group id on the PaymentIntent's metadata, under `mercur_order_group_id` unless you change `orderGroupMetadataKey`.
 
+### Capturing at checkout
+
+Stripe hides payment methods that can't authorize and capture separately, such as BLIK, Przelewy24, iDEAL and most bank redirects, on manual-capture PaymentIntents. To offer them, set `capture: true` on the payment provider. The PaymentIntent is then created with `capture_method: automatic`, so the customer is charged at checkout:
+
+```ts title="medusa-config.ts"
+{
+  resolve: "@mercurjs/stripe-connector-plugin/providers/payment-stripe",
+  id: "stripe",
+  options: {
+    apiKey: process.env.STRIPE_API_KEY,
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+    capture: true,
+    manualCapturePaymentMethods: ["card"],
+  },
+}
+```
+
+`manualCapturePaymentMethods` keeps the listed payment method types on manual capture through `payment_method_options[<type>].capture_method`, so cards are still only authorized and go through the capture job below. It is only allowed with `capture: true`.
+
+Payment methods that confirm asynchronously, such as BLIK, complete the cart from Stripe's `payment_intent.succeeded` webhook if the customer leaves before the storefront completes it.
+
+A payment captured at checkout opens its capture already `captured`, and the capture job leaves it alone. Payouts still wait for `transfers.requiredFulfillmentStatus`.
+
+<Warning>
+With `capture: true`, a seller order canceled after checkout is no longer left out of a capture: the customer was already charged, so it has to be refunded the usual way, and Stripe keeps its processing fee.
+</Warning>
+
 When the cart completes, Mercur splits it into an order group with one order per seller and writes each order's commission lines. The plugin opens a **capture** for the order group. It tracks the authorized amount, the expiry of the authorization and how many orders are decided.
 
 ## When an order is decided
@@ -74,4 +101,4 @@ The reversal runs right away from the refund, and again from the reversal job ev
 
 A canceled order before capture is simply left out of the capture amount, so the customer is never charged for it.
 
-A canceled order after capture needs a refund like any other, which reverses the seller's share if it was already paid out.
+A canceled order after capture needs a refund like any other, which reverses the seller's share if it was already paid out. With `capture: true` every order is captured at checkout, so this applies to every cancellation, and Stripe keeps its processing fee.

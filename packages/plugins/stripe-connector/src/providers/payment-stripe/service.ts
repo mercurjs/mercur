@@ -15,8 +15,9 @@ import { ORDER_GROUP_METADATA_KEY, StripeConnectorPaymentProviderOptions } from 
 
 /**
  * Aggregate payment model: the platform account charges the
- * whole cart once, authorized only, and the payout module captures it when
- * the order group is decided. The PaymentIntent carries the order group so
+ * whole cart once. By default it is authorized only and the capture job
+ * captures it when the order group is decided; with `capture` it is captured
+ * at checkout. The PaymentIntent carries the order group so
  * transfers can be grouped and reconciled on Stripe's side.
  */
 export class StripeConnectorPaymentProviderService extends StripeBase {
@@ -25,21 +26,39 @@ export class StripeConnectorPaymentProviderService extends StripeBase {
   protected readonly connectorOptions_: StripeConnectorPaymentProviderOptions
 
   constructor(cradle: Record<string, unknown>, options: StripeConnectorPaymentProviderOptions) {
-    super(cradle, { ...options, capture: false } as unknown as StripeOptions)
+    super(cradle, { ...options, capture: !!options.capture } as unknown as StripeOptions)
     this.connectorOptions_ = options
   }
 
-  static validateOptions(options: StripeOptions): void {
+  static validateOptions(options: StripeConnectorPaymentProviderOptions): void {
     if (!options.apiKey) {
       throw new Error("Stripe connector payment provider: apiKey is required")
     }
     if (!options.webhookSecret) {
       throw new Error("Stripe connector payment provider: webhookSecret is required")
     }
+    if (options.manualCapturePaymentMethods?.length && !options.capture) {
+      throw new Error(
+        "Stripe connector payment provider: manualCapturePaymentMethods requires capture to be true"
+      )
+    }
   }
 
   get paymentIntentOptions(): PaymentIntentOptions {
-    return { capture_method: "manual" }
+    if (!this.connectorOptions_?.capture) {
+      return { capture_method: "manual" }
+    }
+    const manualMethods = this.connectorOptions_.manualCapturePaymentMethods ?? []
+    if (!manualMethods.length) {
+      return { capture_method: "automatic" }
+    }
+    const paymentMethodOptions: Stripe.PaymentIntentCreateParams.PaymentMethodOptions = Object.fromEntries(
+      manualMethods.map((method) => [method, { capture_method: "manual" }])
+    )
+    return {
+      capture_method: "automatic",
+      payment_method_options: paymentMethodOptions as PaymentIntentOptions["payment_method_options"],
+    }
   }
 
   protected orderGroupKey(): string {
@@ -59,7 +78,6 @@ export class StripeConnectorPaymentProviderService extends StripeBase {
       ...input,
       data: {
         ...input.data,
-        capture_method: "manual",
         metadata,
         ...(cartId ? { transfer_group: cartId } : {}),
       },

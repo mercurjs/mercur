@@ -23,6 +23,13 @@ export interface StripeConnectorPaymentProviderOptions {
   webhookSecret: string
   automaticPaymentMethods?: boolean
   paymentDescription?: string
+  /**
+   * Capture the PaymentIntent at checkout. Required for payment methods that
+   * cannot authorize separately (BLIK, Przelewy24, iDEAL, ...). Defaults to `false`.
+   */
+  capture?: boolean
+  /** Payment method types kept on manual capture when `capture` is on, e.g. `["card"]`. */
+  manualCapturePaymentMethods?: string[]
   /** Metadata key carrying the order group id on the PaymentIntent. */
   orderGroupMetadataKey?: string
 }

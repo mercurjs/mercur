@@ -33,7 +33,7 @@ The per-order layer lets sellers and operators trace every order to the cent. Th
 
 ## What you get
 
-- **One payment, split per seller**: the cart is authorized once with manual capture, and captured only when every seller order in it is decided, for the authorized amount minus canceled orders
+- **One payment, split per seller**: the cart is authorized once with manual capture by default (see [Capturing at checkout](/resources/integrations/stripe-connect/payments-and-capture#capturing-at-checkout) for the alternative), and captured only when every seller order in it is decided, for the authorized amount minus canceled orders
 - **Automatic seller onboarding**: every new seller gets a Stripe Express account and an onboarding link, refreshed when it expires, and a login link once onboarding is done
 - **Payouts on fulfillment**: each fulfilled, captured order pays the seller its total minus commission, net of refunds that landed before it
 - **Refunds taken back**: each later refund reverses the seller's share of it on the original transfer, net of the commission share
