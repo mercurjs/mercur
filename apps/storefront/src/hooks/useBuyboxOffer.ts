@@ -44,11 +44,11 @@ export const useBuyboxOffer = (
 
   const variantId =
     product.variants?.find(({ options }) =>
-      options?.every((option) =>
-        selectedVariant[option.option?.title.toLowerCase() || ""]?.includes(
-          option.value
-        )
-      )
+      options?.every((option) => {
+        const key = option.option?.title.toLowerCase() || ""
+        const selected = selectedVariant[key]
+        return selected !== undefined && selected === option.value
+      })
     )?.id || ""
 
   const variantOffers = getVariantOffers(offers, variantId)
