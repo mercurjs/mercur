@@ -2,6 +2,8 @@ import type * as Vite from "vite";
 import path from "path";
 import fs from "fs";
 import { createRequire } from "module";
+import type { Node } from "@babel/types";
+import { isStringLiteral, parse, traverse } from "./babel";
 import { getFileExports } from "./utils";
 import {
     DEFAULT_IMAGE_FORMATS,
@@ -127,12 +129,87 @@ function findPackageDir(specifier: string, fromDir: string): string | null {
     }
 }
 
+type ExportsTarget = string | null | ExportsTarget[] | { [key: string]: ExportsTarget };
+
+const EXPORT_CONDITIONS = ["browser", "import", "module", "development", "default"];
+
+function hasImportTarget(target: ExportsTarget | undefined): boolean {
+    if (typeof target === "string") return true;
+    if (!target) return false;
+    if (Array.isArray(target)) return target.some(hasImportTarget);
+    return EXPORT_CONDITIONS.some((condition) => hasImportTarget(target[condition]));
+}
+
+function findExportsTarget(
+    exportsField: ExportsTarget,
+    subpath: string,
+): ExportsTarget | undefined {
+    const isSubpathMap =
+        typeof exportsField === "object" &&
+        exportsField !== null &&
+        !Array.isArray(exportsField) &&
+        Object.keys(exportsField).some((key) => key.startsWith("."));
+
+    if (!isSubpathMap) return subpath === "." ? exportsField : undefined;
+
+    const map = exportsField as { [key: string]: ExportsTarget };
+    if (subpath in map) return map[subpath];
+
+    for (const [key, target] of Object.entries(map)) {
+        const star = key.indexOf("*");
+        if (star === -1) continue;
+        const prefix = key.slice(0, star);
+        const suffix = key.slice(star + 1);
+        if (
+            subpath.length > key.length - 1 &&
+            subpath.startsWith(prefix) &&
+            subpath.endsWith(suffix)
+        ) {
+            return target;
+        }
+    }
+    return undefined;
+}
+
+function isFile(file: string): boolean {
+    try {
+        return fs.statSync(file).isFile();
+    } catch {
+        return false;
+    }
+}
+
+function hasLegacySubpath(pkgDir: string, subpath: string): boolean {
+    const base = path.join(pkgDir, subpath);
+    return ["", ".js", ".mjs", ".cjs", ".json", "/index.js", "/index.mjs"].some((ext) =>
+        isFile(base + ext),
+    ) || isFile(path.join(base, "package.json"));
+}
+
+function isExportedFrom(pkgDir: string, specifier: string): boolean {
+    const name = packageName(specifier);
+    const subpath = specifier === name ? "." : `.${specifier.slice(name.length)}`;
+
+    let exportsField: ExportsTarget | undefined;
+    try {
+        exportsField = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf-8")).exports;
+    } catch {
+        return false;
+    }
+
+    if (exportsField === undefined) {
+        return subpath === "." || hasLegacySubpath(pkgDir, subpath);
+    }
+    return hasImportTarget(findExportsTarget(exportsField, subpath));
+}
+
 function isResolvableFrom(specifier: string, fromDir: string): boolean {
     try {
         createRequire(path.join(fromDir, "noop.js")).resolve(specifier);
         return true;
     } catch {
-        return findPackageDir(specifier, fromDir) !== null;
+        const pkgDir = findPackageDir(specifier, fromDir);
+        return pkgDir !== null && isExportedFrom(pkgDir, specifier);
     }
 }
 
@@ -144,8 +221,31 @@ function filterResolvableDeps(specifiers: string[], fromDir: string): string[] {
     return specifiers.filter((specifier) => isResolvableFrom(specifier, fromDir));
 }
 
-const IMPORT_SPECIFIER_RE =
-    /\b(?:import|export)\s*(?:[\w*${}\s,]*?\bfrom\s*)?["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+function readImportSpecifiers(file: string): string[] {
+    let ast: ReturnType<typeof parse>;
+    try {
+        ast = parse(fs.readFileSync(file, "utf-8"), { sourceType: "module", plugins: ["jsx"] });
+    } catch {
+        return [];
+    }
+
+    const specifiers: string[] = [];
+    const addSource = (source: Node | null | undefined) => {
+        if (source && isStringLiteral(source)) specifiers.push(source.value);
+    };
+
+    traverse(ast, {
+        ImportDeclaration: (p) => addSource(p.node.source),
+        ExportNamedDeclaration: (p) => addSource(p.node.source),
+        ExportAllDeclaration: (p) => addSource(p.node.source),
+        ImportExpression: (p) => addSource(p.node.source),
+        CallExpression: (p) => {
+            if (p.node.callee.type === "Import") addSource(p.node.arguments[0]);
+        },
+    });
+
+    return specifiers;
+}
 
 function collectBareImports(entryFile: string): string[] {
     const bare = new Set<string>();
@@ -154,11 +254,10 @@ function collectBareImports(entryFile: string): string[] {
 
     while (queue.length) {
         const file = queue.pop()!;
-        if (visited.has(file) || !fs.existsSync(file)) continue;
+        if (visited.has(file) || !isFile(file)) continue;
         visited.add(file);
 
-        for (const match of fs.readFileSync(file, "utf-8").matchAll(IMPORT_SPECIFIER_RE)) {
-            const specifier = match[1] ?? match[2];
+        for (const specifier of readImportSpecifiers(file)) {
             if (specifier.startsWith(".")) {
                 queue.push(path.resolve(path.dirname(file), specifier));
             } else if (!specifier.startsWith("/") && !specifier.includes(":")) {
@@ -186,7 +285,7 @@ function resolveExtensionDeps(
 
     return collectBareImports(extFile).flatMap((specifier) => {
         if (isResolvableFrom(specifier, root)) return [specifier];
-        if (pluginReachable && findPackageDir(specifier, pluginRoot)) {
+        if (pluginReachable && isResolvableFrom(specifier, pluginRoot)) {
             return [`${pluginName} > ${specifier}`];
         }
         return [];
