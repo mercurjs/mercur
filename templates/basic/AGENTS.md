@@ -2,14 +2,22 @@
 
 **This is a Mercur marketplace project — an open-source AI-native multi-vendor marketplace built on MedusaJS v2.**
 
-## Read the docs first
+## Load the Mercur skill first
 
-Before any non-trivial change, read the **bundled documentation** — it ships as a dependency, so it is offline and version-matched to this project's packages:
+For any Mercur-related work, read `.claude/skills/mercur/SKILL.md` before writing code. If it is missing, install it with `bunx skills add mercurjs/skills`. It is an index: a task table, the rules that differ from plain Medusa, the common pitfalls, and links to topic files under `reference/` that you open only when the task needs them. Claude Code loads it automatically; other agents should open the file.
 
-1. Index: `node_modules/@mercurjs/docs/llms.txt`
-2. Full pages: `node_modules/@mercurjs/docs/content/**/*.mdx`
+## Then look things up in the docs
 
-It covers the domain model (sellers, products, offers, attributes, commissions, payouts, order groups), the CLI, the typed API client, the dashboard SDK, and module references. Don't guess at an API or data model the docs already describe.
+For reference detail the skill doesn't carry (a module's data models, a workflow's input, an endpoint's shape), look it up in the Mercur documentation instead of relying on training data.
+
+This project ships MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) that connects your agent to the Mercur docs server at `https://docs.mercurjs.com/mcp`. Use its search tool to find the relevant page, then read the page before implementing.
+
+If the MCP server is not connected, read the same content over HTTP:
+
+1. Index: https://docs.mercurjs.com/llms.txt
+2. Any page as Markdown: append `.md` to its URL
+
+The docs cover the domain model (sellers, products, offers, attributes, commissions, payouts, order groups), the CLI, the typed API client, the dashboard SDK, and module references. Don't guess at an API or data model the docs already describe.
 
 ### Project Structure
 
@@ -22,10 +30,9 @@ It covers the domain model (sellers, products, offers, attributes, commissions, 
 
 ## Documentation
 
-- **Bundled docs (read first)**: `node_modules/@mercurjs/docs/llms.txt` → `content/**/*.mdx`
+- **MCP server (use first)**: https://docs.mercurjs.com/mcp
 - **Online docs**: https://docs.mercurjs.com
-- **MCP Server**: https://docs.mercurjs.com/mcp — connect your AI agent for documentation search
-- **llms.txt (online)**: https://docs.mercurjs.com/llms.txt
+- **llms.txt**: https://docs.mercurjs.com/llms.txt
 
 ## Configuration Files
 
@@ -43,5 +50,5 @@ bun run dev
 This starts:
 
 - Backend API at `http://localhost:9000`
-- Admin Panel at `http://localhost:9000/seller`
-- Vendor Panel at `http://localhost:9000/dashboard`
+- Admin Panel at `http://localhost:9000/dashboard`
+- Vendor Panel at `http://localhost:9000/seller`

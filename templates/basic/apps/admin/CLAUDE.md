@@ -27,16 +27,16 @@ Admin pages are file-based:
 - use file path shape to control route path
 - export route config when the page should appear in navigation
 
-Use `templates/basic/apps/admin/src/README.md` as the starter routing reference.
+Use `src/README.md` as the starter routing reference.
 
 ## Which skill to use
 
-- Any custom UI or reusable interaction pattern -> `medusa-ui-conformance`
-- Page or section work -> `admin-page-ui`
-- Form work -> `admin-form-ui`
-- Tabbed wizard work -> `admin-tab-ui`
+Load the `mercur` skill (`.claude/skills/mercur/SKILL.md` at the project root) before editing panel code. The parts that apply here:
 
-Load the matching skill before editing page, form, or tab-heavy UI.
+- Pages, widgets, sidebar, overriding built-in pages -> `reference/PANEL-EXTENSIONS.md`
+- Page layout, forms, tables, drawers and modals -> `reference/PANEL-UI.md`
+- Fields, columns and actions on built-in forms and tables -> `reference/CUSTOM-FIELDS.md`
+- Calling the API -> `reference/TYPED-CLIENT.md`
 
 ## Preferred patterns
 

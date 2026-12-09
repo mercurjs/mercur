@@ -135,12 +135,21 @@ bun run build
 
 ## AI agents
 
-This project bundles its documentation as a dependency (`@mercurjs/docs`), so AI agents can read it offline and version-matched to your installed packages. Point your agent at:
+This project is preconfigured to connect AI coding agents to the Mercur docs [MCP server](https://docs.mercurjs.com/resources/ai/mcp) at `https://docs.mercurjs.com/mcp`:
 
-- `node_modules/@mercurjs/docs/llms.txt` — an index of every page
-- `node_modules/@mercurjs/docs/content/**/*.mdx` — the full pages
+- `.mcp.json` — Claude Code
+- `.cursor/mcp.json` — Cursor
+- `.vscode/mcp.json` — VS Code
 
-`CLAUDE.md` and `AGENTS.md` instruct agents to read these before making changes. The same docs are online at [docs.mercurjs.com](https://docs.mercurjs.com).
+Open the project in one of them, approve the `mercur` server when prompted, and the agent can search the docs while it works.
+
+Add the `mercur` agent skill from [mercurjs/skills](https://github.com/mercurjs/skills): the marketplace rules that differ from plain Medusa, the common pitfalls, and reference files for routes, workflows, the typed client and panel extensions.
+
+```bash
+bunx skills add mercurjs/skills
+```
+
+Claude Code loads it automatically; `AGENTS.md` points other agents at it. Re-run the command to pull updates.
 
 ## Questions
 
