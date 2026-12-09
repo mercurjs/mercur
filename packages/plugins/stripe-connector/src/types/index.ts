@@ -16,6 +16,13 @@ export interface StripeConnectPayoutProviderOptions {
    * leave through a settlement.
    */
   manualPayouts?: boolean
+  /**
+   * Stripe API version used when creating connected accounts.
+   * Defaults to `"v2"` (`POST /v2/core/accounts`), which is required on new
+   * Stripe platforms where Accounts v1 is disabled by default. Set to `"v1"`
+   * to keep using legacy `POST /v1/accounts`.
+   */
+  accountsApiVersion?: "v1" | "v2"
 }
 
 export interface StripeConnectorPaymentProviderOptions {
