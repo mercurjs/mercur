@@ -269,27 +269,55 @@ function collectBareImports(entryFile: string): string[] {
     return [...bare];
 }
 
+type ExtensionDeps = {
+    optimizeDeps: string[];
+    aliases: Map<string, string>;
+};
+
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 // Vite only pre-bundles bare imports whose importer sits outside node_modules,
 // so a prebuilt plugin entry loaded from node_modules would ship its imports
 // (and their CommonJS dependencies) to the browser untransformed. Prefer the
 // app's copy so singletons stay shared with the panel; otherwise point Vite at
-// the plugin's own copy with the nested `plugin > dep` syntax.
+// the plugin's own copy with the nested `plugin > dep` syntax. When the plugin
+// is only installed next to the Medusa config (e.g. `packages/api` beside
+// `apps/admin`), the nested syntax can't reach it from the app root, so alias
+// the dependency to the plugin's copy: Vite's pre-alias step pre-bundles an
+// aliased bare import whatever its importer.
 function resolveExtensionDeps(
     extFile: string,
     pluginName: string | null,
     pluginRoot: string,
     root: string,
-): string[] {
+): ExtensionDeps {
     const pluginReachable =
         pluginName !== null && findPackageDir(pluginName, root) === pluginRoot;
 
-    return collectBareImports(extFile).flatMap((specifier) => {
-        if (isResolvableFrom(specifier, root)) return [specifier];
-        if (pluginReachable && isResolvableFrom(specifier, pluginRoot)) {
-            return [`${pluginName} > ${specifier}`];
+    const optimizeDeps: string[] = [];
+    const aliases = new Map<string, string>();
+
+    for (const specifier of collectBareImports(extFile)) {
+        if (isResolvableFrom(specifier, root)) {
+            optimizeDeps.push(specifier);
+            continue;
         }
-        return [];
-    });
+        if (!isResolvableFrom(specifier, pluginRoot)) continue;
+
+        if (pluginReachable) {
+            optimizeDeps.push(`${pluginName} > ${specifier}`);
+            continue;
+        }
+
+        const pkgDir = findPackageDir(specifier, pluginRoot);
+        if (!pkgDir) continue;
+        aliases.set(packageName(specifier), pkgDir);
+        optimizeDeps.push(specifier);
+    }
+
+    return { optimizeDeps, aliases };
 }
 
 function resolveMedusaVirtualModule(id: string): string {
@@ -367,10 +395,11 @@ function resolvePluginExtensions(
     configDir: string,
     appType: "admin" | "vendor",
     root: string,
-): { extensions: string[]; optimizeDeps: string[] } {
+): { extensions: string[]; optimizeDeps: string[]; aliases: Map<string, string> } {
     const nodeModulesRoot = findNodeModulesRoot(configDir);
     const extensions: string[] = [];
     const optimizeDeps: string[] = [];
+    const aliases = new Map<string, string>();
 
     for (const plugin of plugins) {
         const resolve = typeof plugin === "string" ? plugin : plugin?.resolve;
@@ -396,18 +425,20 @@ function resolvePluginExtensions(
         );
         if (fs.existsSync(extFile)) {
             extensions.push(extFile);
-            optimizeDeps.push(
-                ...resolveExtensionDeps(
-                    extFile,
-                    resolve.startsWith(".") ? null : resolve,
-                    pluginRoot,
-                    root,
-                ),
+            const deps = resolveExtensionDeps(
+                extFile,
+                resolve.startsWith(".") ? null : resolve,
+                pluginRoot,
+                root,
             );
+            optimizeDeps.push(...deps.optimizeDeps);
+            for (const [name, dir] of deps.aliases) {
+                if (!aliases.has(name)) aliases.set(name, dir);
+            }
         }
     }
 
-    return { extensions, optimizeDeps };
+    return { extensions, optimizeDeps, aliases };
 }
 
 function trimTrailingSlashes(value: string): string {
@@ -434,6 +465,7 @@ async function loadMedusaConfig(
     base?: string;
     pluginExtensions: string[];
     pluginOptimizeDeps: string[];
+    pluginAliases: Map<string, string>;
     projectDir?: string;
     vendorAppUrl?: string;
     telemetryEnabled: boolean;
@@ -496,8 +528,11 @@ async function loadMedusaConfig(
                 (plugin: { resolve: string }) =>
                     plugin.resolve !== "@medusajs/draft-order",
             ) ?? [];
-        const { extensions: pluginExtensions, optimizeDeps: pluginOptimizeDeps } =
-            resolvePluginExtensions(plugins, configDir, appType, root);
+        const {
+            extensions: pluginExtensions,
+            optimizeDeps: pluginOptimizeDeps,
+            aliases: pluginAliases,
+        } = resolvePluginExtensions(plugins, configDir, appType, root);
 
         // The Medusa project's own panel extensions live beside its backend code,
         // as `src/admin` does for Medusa's admin.
@@ -514,6 +549,7 @@ async function loadMedusaConfig(
             base,
             pluginExtensions,
             pluginOptimizeDeps,
+            pluginAliases,
             projectDir,
             vendorAppUrl,
             telemetryEnabled,
@@ -528,7 +564,12 @@ async function loadMedusaConfig(
                 `Building with base "/" and no plugin extensions — if this panel is served ` +
                 `under a sub-path (e.g. /dashboard), its assets will not resolve.`,
         );
-        return { pluginExtensions: [], pluginOptimizeDeps: [], telemetryEnabled: true };
+        return {
+            pluginExtensions: [],
+            pluginOptimizeDeps: [],
+            pluginAliases: new Map(),
+            telemetryEnabled: true,
+        };
     }
 }
 
@@ -552,6 +593,7 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
                 base,
                 pluginExtensions,
                 pluginOptimizeDeps,
+                pluginAliases,
                 projectDir,
                 vendorAppUrl,
                 telemetryEnabled,
@@ -599,6 +641,10 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
                 },
                 resolve: {
                     dedupe: ["i18next", "react-i18next", "react", "react-dom"],
+                    alias: [...pluginAliases].map(([name, dir]) => ({
+                        find: new RegExp(`^${escapeRegExp(name)}(?=/|$)`),
+                        replacement: dir,
+                    })),
                 },
                 optimizeDeps: {
                     exclude: [...VIRTUAL_MODULES, ...MEDUSA_VIRTUAL_MODULES],
