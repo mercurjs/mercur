@@ -9,6 +9,7 @@ export const storeOrderGroupFields = [
   "updated_at",
   "orders.id",
   "orders.display_id",
+  "orders.email",
   "orders.status",
   "orders.fulfillment_status",
   "orders.payment_status",

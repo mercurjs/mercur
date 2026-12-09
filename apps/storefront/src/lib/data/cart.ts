@@ -381,7 +381,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
   }
 }
 
-export async function placeOrder(cartId?: string) {
+export async function placeOrder(locale: string, cartId?: string) {
   const id = cartId || (await getCartId());
 
   if (!id) {
@@ -404,16 +404,7 @@ export async function placeOrder(cartId?: string) {
     revalidatePath('/user/reviews');
     revalidatePath('/user/orders');
     removeCartId();
-
-    // /user/* is login-only in the proxy, so guests land on the public
-    // confirmation page instead of being bounced to /login.
-    const firstOrderId = res.data.order_group.orders?.[0]?.id;
-
-    if (!('authorization' in headers) && firstOrderId) {
-      redirect(`/order/${firstOrderId}/confirmed`);
-    }
-
-    redirect(`/user/orders/${res.data.order_group.id}`);
+    redirect(`/${locale}/order-group/${res.data.order_group.id}/confirmed`);
   }
 
   return res;

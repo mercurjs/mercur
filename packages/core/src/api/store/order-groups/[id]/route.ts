@@ -12,7 +12,9 @@ export const GET = async (
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse<HttpTypes.StoreOrderGroupResponse>
 ) => {
-  const customerId = req.auth_context.actor_id
+  // Guests read by id, like Medusa's GET /store/orders/:id, so a guest
+  // checkout can show its confirmation. Signed-in customers stay scoped.
+  const customerId = req.auth_context?.actor_id
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
 
@@ -22,7 +24,7 @@ export const GET = async (
     entity: "order_group",
     filters: {
       id: req.params.id,
-      customer_id: customerId,
+      ...(customerId ? { customer_id: customerId } : {}),
     },
     fields: req.queryConfig.fields,
   })
