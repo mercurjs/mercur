@@ -168,19 +168,21 @@ export const completeSplitOrderCheckout = async (
     return order
 }
 
-/** Checks out one cart holding every given offer; resolves to its split orders. */
-export const completeSplitOrderGroupCheckout = async (
-    opts: SplitOrderCheckoutOptions & {
-        offerIds: string[]
-        creditLines?: {
-            amount: number
-            reference: string
-            reference_id: string
-        }[]
-        /** A cart fully covered by credit lines completes without a payment. */
-        skipPayment?: boolean
-    }
-): Promise<{ id: string }[]> => {
+type SplitOrderGroupCheckoutOptions = SplitOrderCheckoutOptions & {
+    offerIds: string[]
+    creditLines?: {
+        amount: number
+        reference: string
+        reference_id: string
+    }[]
+    /** A cart fully covered by credit lines completes without a payment. */
+    skipPayment?: boolean
+}
+
+/** Builds a cart holding every given offer, ready to complete; resolves to its id. */
+export const prepareSplitOrderGroupCart = async (
+    opts: SplitOrderGroupCheckoutOptions
+): Promise<string> => {
     const { container, api, storeHeaders } = opts
 
     const cart = (
@@ -262,8 +264,18 @@ export const completeSplitOrderGroupCheckout = async (
         )
     }
 
+    return cart.id
+}
+
+/** Checks out one cart holding every given offer; resolves to its split orders. */
+export const completeSplitOrderGroupCheckout = async (
+    opts: SplitOrderGroupCheckoutOptions
+): Promise<{ id: string }[]> => {
+    const { container, api, storeHeaders } = opts
+    const cartId = await prepareSplitOrderGroupCart(opts)
+
     const completeResp = await api.post(
-        `/store/carts/${cart.id}/complete`,
+        `/store/carts/${cartId}/complete`,
         {},
         storeHeaders
     )
