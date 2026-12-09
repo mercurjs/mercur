@@ -404,10 +404,15 @@ export async function placeOrder(cartId?: string) {
     revalidatePath('/user/reviews');
     revalidatePath('/user/orders');
     removeCartId();
-    // The completed cart splits into one order group (many per-seller orders).
-    // Send the shopper to the order-group detail page, which renders every
-    // child order + aggregated totals. `order_group.id` is always present;
-    // `orders[0].id` is not (the complete route omits `orders` from its fields).
+
+    // /user/* is login-only in the proxy, so guests land on the public
+    // confirmation page instead of being bounced to /login.
+    const firstOrderId = res.data.order_group.orders?.[0]?.id;
+
+    if (!('authorization' in headers) && firstOrderId) {
+      redirect(`/order/${firstOrderId}/confirmed`);
+    }
+
     redirect(`/user/orders/${res.data.order_group.id}`);
   }
 
