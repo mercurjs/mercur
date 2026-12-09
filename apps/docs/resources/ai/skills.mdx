@@ -1,6 +1,6 @@
 ---
 title: "Skills"
-description: "Agent skills for building on Mercur: the mercur skill that ships in every project, plus the official Medusa agent skills."
+description: "Agent skills for building on Mercur: the mercur skill from mercurjs/skills, plus the official Medusa agent skills."
 ---
 
 Agent skills are packaged instructions that teach an AI coding agent how to perform
@@ -10,9 +10,17 @@ skills** for the framework underneath.
 
 ## The `mercur` skill
 
-Projects created with `bun create mercur-app@latest` include the skill at
-`.claude/skills/mercur/`. Claude Code loads it on its own when a task touches
-Mercur code, and the project's `AGENTS.md` points every other agent at it.
+The skill lives in [mercurjs/skills](https://github.com/mercurjs/skills).
+Install it from your project root:
+
+```bash
+bunx skills add mercurjs/skills
+```
+
+It lands in `.claude/skills/mercur/`. Claude Code loads it on its own when a
+task touches Mercur code, and the `AGENTS.md` of a project created with
+`bun create mercur-app@latest` points every other agent at it. Re-run the
+command to pull updates.
 
 The skill covers what is different from plain Medusa, which is where agents go
 wrong: products are shared and sellers sell through offers, a vendor route's
@@ -34,18 +42,15 @@ links to reference files the agent opens only when the task needs them:
 | `CUSTOM-FIELDS.md` | Storing extra data on entities and rendering it in the panels |
 | `CONFIGURATION.md` | `withMercur`, feature flags, environment variables, panel modules |
 
-The skill is source in your project, so you can edit it: add your own
-conventions, or a reference file for a module you built.
+Once installed, the skill is plain files in your project, so you can edit it:
+add your own conventions, or a reference file for a module you built.
+Improvements that help every Mercur project are welcome as pull requests to
+[mercurjs/skills](https://github.com/mercurjs/skills).
 
-### Add it to an existing project
+### Agents other than Claude Code
 
-Copy the folder from the template into your project root:
-
-```bash
-bunx degit mercurjs/mercur/templates/basic/.claude/skills/mercur .claude/skills/mercur
-```
-
-Then add one line to your `AGENTS.md` so agents other than Claude Code find it:
+Add one line to your `AGENTS.md` so other agents find it (projects created with
+`create-mercur-app` already have it):
 
 ```md AGENTS.md
 For any Mercur-related work, read `.claude/skills/mercur/SKILL.md` before writing code.

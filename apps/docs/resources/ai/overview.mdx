@@ -21,8 +21,13 @@ The documentation is served by a hosted MCP server at `https://docs.mercurjs.com
 Projects created with `bun create mercur-app@latest` are ready out of the box. The template ships:
 
 - `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`, which register the docs server for Claude Code, Cursor and VS Code
-- the [`mercur` skill](/resources/ai/skills) in `.claude/skills/mercur/`: the marketplace rules and pitfalls an agent needs before writing code
-- an `AGENTS.md` and a `CLAUDE.md` at the project root that tell agents to load the skill, then look things up in the docs
+- an `AGENTS.md` and a `CLAUDE.md` at the project root that tell agents to load the [`mercur` skill](/resources/ai/skills), then look things up in the docs
+
+Install the skill, the marketplace rules and pitfalls an agent needs before writing code, from [mercurjs/skills](https://github.com/mercurjs/skills):
+
+```bash
+bunx skills add mercurjs/skills
+```
 
 Open the project in your agent and approve the `mercur` server when it asks.
 
@@ -73,7 +78,7 @@ Because these are objective, an agent can define what "done" looks like, run the
     Connect any agent or editor to the docs server.
   </Card>
   <Card title="Skills" icon="wand-magic-sparkles" href="/resources/ai/skills">
-    The `mercur` skill that ships in every project, plus the official Medusa agent skills.
+    The `mercur` skill from mercurjs/skills, plus the official Medusa agent skills.
   </Card>
 </CardGroup>
 

@@ -143,7 +143,13 @@ This project is preconfigured to connect AI coding agents to the Mercur docs [MC
 
 Open the project in one of them, approve the `mercur` server when prompted, and the agent can search the docs while it works.
 
-It also ships a `mercur` agent skill in `.claude/skills/mercur/`: the marketplace rules that differ from plain Medusa, the common pitfalls, and reference files for routes, workflows, the typed client and panel extensions. Claude Code loads it automatically; `AGENTS.md` points other agents at it. The files are yours to edit as your project's conventions grow.
+Add the `mercur` agent skill from [mercurjs/skills](https://github.com/mercurjs/skills): the marketplace rules that differ from plain Medusa, the common pitfalls, and reference files for routes, workflows, the typed client and panel extensions.
+
+```bash
+bunx skills add mercurjs/skills
+```
+
+Claude Code loads it automatically; `AGENTS.md` points other agents at it. Re-run the command to pull updates.
 
 ## Questions
 

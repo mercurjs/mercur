@@ -4,7 +4,7 @@
 
 ## Load the Mercur skill first
 
-For any Mercur-related work, read `.claude/skills/mercur/SKILL.md` before writing code. It is an index: a task table, the rules that differ from plain Medusa, the common pitfalls, and links to topic files under `reference/` that you open only when the task needs them. Claude Code loads it automatically; other agents should open the file.
+For any Mercur-related work, read `.claude/skills/mercur/SKILL.md` before writing code. If it is missing, install it with `bunx skills add mercurjs/skills`. It is an index: a task table, the rules that differ from plain Medusa, the common pitfalls, and links to topic files under `reference/` that you open only when the task needs them. Claude Code loads it automatically; other agents should open the file.
 
 ## Then look things up in the docs
 
