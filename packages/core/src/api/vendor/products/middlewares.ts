@@ -14,7 +14,7 @@ import {
   validateAndTransformBody,
 } from "@medusajs/framework"
 import { applyOfferedProductsFilter } from "../../utils"
-import { isProductVisibleToSeller } from "./helpers"
+import { isProductVisibleToSeller, sellerOwnsProduct } from "./helpers"
 import {
   vendorProductQueryConfig,
   vendorProductVariantQueryConfig,
@@ -34,8 +34,10 @@ import {
 } from "./validators"
 import {
   ContainerRegistrationKeys,
+  FeatureFlag,
   MedusaError,
 } from "@medusajs/framework/utils"
+import { MercurFeatureFlags } from "@mercurjs/types"
 
 const ensureProductVisibleToSeller = async (
   req: AuthenticatedMedusaRequest,
@@ -50,6 +52,39 @@ const ensureProductVisibleToSeller = async (
   )
 
   if (!visible) {
+    return next(
+      new MedusaError(
+        MedusaError.Types.NOT_FOUND,
+        `Product with id ${productId} was not found`
+      )
+    )
+  }
+
+  return next()
+}
+
+// Sellers share one catalog, so a seller that neither created nor is assigned
+// to a product may only propose edits for operator review. Without the review
+// queue those edits would apply directly, and a delete is never theirs to ask.
+const ensureSellerCanChangeProduct = async (
+  req: AuthenticatedMedusaRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction
+) => {
+  const productId = req.params.id
+
+  const canPropose =
+    req.method !== "DELETE" &&
+    FeatureFlag.isFeatureEnabled(MercurFeatureFlags.PRODUCT_REQUEST)
+
+  if (
+    !canPropose &&
+    !(await sellerOwnsProduct(
+      req.scope,
+      req.seller_context!.seller_id,
+      productId
+    ))
+  ) {
     return next(
       new MedusaError(
         MedusaError.Types.NOT_FOUND,
@@ -140,6 +175,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "edit"),
       ensureProductVisibleToSeller,
+      ensureSellerCanChangeProduct,
       validateAndTransformBody(VendorUpdateProduct),
       validateAndTransformVendorQuery(
         VendorGetProductParams,
@@ -153,6 +189,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "manage"),
       ensureProductVisibleToSeller,
+      ensureSellerCanChangeProduct,
     ],
   },
 
@@ -184,6 +221,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "edit"),
       ensureProductVisibleToSeller,
+      ensureSellerCanChangeProduct,
       validateAndTransformBody(VendorAddProductVariant),
       validateAndTransformVendorQuery(
         VendorGetProductParams,
@@ -211,6 +249,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "edit"),
       ensureProductVisibleToSeller,
+      ensureSellerCanChangeProduct,
       ensureVariantBelongsToProduct,
       validateAndTransformBody(VendorUpdateProductVariant),
       validateAndTransformVendorQuery(
@@ -225,6 +264,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "manage"),
       ensureProductVisibleToSeller,
+      ensureSellerCanChangeProduct,
       ensureVariantBelongsToProduct],
   },
 
@@ -234,6 +274,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "edit"),
       ensureProductVisibleToSeller,
+      ensureSellerCanChangeProduct,
       ensureVariantBelongsToProduct,
       validateAndTransformBody(VendorBatchVariantAttributes),
     ],
@@ -245,6 +286,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     middlewares: [
       requirePermission("products", "edit"),
       ensureProductVisibleToSeller,
+      ensureSellerCanChangeProduct,
       validateAndTransformBody(VendorBatchProductAttributes),
       validateAndTransformVendorQuery(
         VendorGetProductParams,

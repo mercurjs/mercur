@@ -170,6 +170,42 @@ export const isProductVisibleToSeller = async (
   )
 }
 
+const getSellerManagedProductIds = async (
+  scope: MedusaContainer,
+  sellerId: string,
+  productIds: string[]
+): Promise<Set<string | null>> => {
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+
+  // A seller may manage a product it is assigned to (product_seller eligibility)
+  // OR a product it created (master-product authoring).
+  const [{ data }, createdIds] = await promiseAll([
+    query.graph({
+      entity: "product_seller",
+      fields: ["product_id"],
+      filters: {
+        seller_id: sellerId,
+        product_id: productIds,
+      },
+    }),
+    getSellerOwnedProductIds(scope, sellerId, productIds),
+  ])
+
+  return new Set<string | null>([
+    ...data.map(({ product_id }) => product_id),
+    ...createdIds,
+  ])
+}
+
+export const sellerOwnsProduct = async (
+  scope: MedusaContainer,
+  sellerId: string,
+  productId: string
+): Promise<boolean> =>
+  (await getSellerManagedProductIds(scope, sellerId, [productId])).has(
+    productId
+  )
+
 export const ensureSellerOwnsProduct = async (
   scope: MedusaContainer,
   sellerId: string,
@@ -179,25 +215,11 @@ export const ensureSellerOwnsProduct = async (
     return
   }
 
-  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
-
-  // A seller may manage a product it is assigned to (product_seller eligibility)
-  // OR a product it created (master-product authoring).
-  const { data } = await query.graph({
-    entity: "product_seller",
-    fields: ["product_id"],
-    filters: {
-      seller_id: sellerId,
-      product_id: productIds,
-    },
-  })
-
-  const ownedProductIds = new Set<string | null>(
-    data.map(({ product_id }) => product_id)
+  const ownedProductIds = await getSellerManagedProductIds(
+    scope,
+    sellerId,
+    productIds
   )
-  for (const id of await getSellerOwnedProductIds(scope, sellerId, productIds)) {
-    ownedProductIds.add(id)
-  }
   const missingProductId = productIds.find((id) => !ownedProductIds.has(id))
 
   if (missingProductId) {
