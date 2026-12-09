@@ -1,6 +1,6 @@
 import { Migration } from "@medusajs/framework/mikro-orm/migrations"
 
-export class Migration20261103120000 extends Migration {
+export class Migration20261103120000ProductEdit extends Migration {
   override async up(): Promise<void> {
     this.addSql(`
       CREATE INDEX IF NOT EXISTS "IDX_product_change_created_by"
