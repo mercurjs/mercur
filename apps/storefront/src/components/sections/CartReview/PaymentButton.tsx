@@ -1,6 +1,7 @@
 "use client"
 
 import ErrorMessage from "@/components/molecules/ErrorMessage/ErrorMessage"
+import { useLocale } from "@/components/providers/Locale/LocaleProvider"
 import { isManual, isStripe } from "../../../lib/constants"
 import { placeOrder } from "@/lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
@@ -59,13 +60,14 @@ const StripePaymentButton = ({
   notReady: boolean
   "data-testid"?: string
 }) => {
+  const locale = useLocale()
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [disabled, setDisabled] = useState(true)
 
   const onPaymentCompleted = async () => {
     try {
-      const res = await placeOrder()
+      const res = await placeOrder(locale)
       if (!res.ok) {
         setErrorMessage(res.error?.message)
       }
@@ -168,12 +170,13 @@ const StripePaymentButton = ({
 }
 
 const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
+  const locale = useLocale()
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const onPaymentCompleted = async () => {
     try {
-      const res = await placeOrder()
+      const res = await placeOrder(locale)
       if (!res.ok) {
         setErrorMessage(res.error?.message)
       }
