@@ -34,6 +34,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "test": "bun test",
     "dev": "tsup --watch",
     "build": "tsup"
   },

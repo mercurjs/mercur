@@ -44,6 +44,11 @@ export const beginCommand = (command: Command) => {
   };
 };
 
+const errorReason = (error: unknown): string | undefined => {
+  const reason = (error as { reason?: unknown } | null | undefined)?.reason;
+  return typeof reason === "string" && /^[a-z_]{1,40}$/.test(reason) ? reason : undefined;
+};
+
 export const finishCommand = async (exitCode: number, error?: unknown) => {
   if (!running) return;
   const current = running;
@@ -57,7 +62,9 @@ export const finishCommand = async (exitCode: number, error?: unknown) => {
         flags: current.flags,
         exit_code: exitCode,
         duration_ms: Date.now() - current.startedAt,
-        ...(exitCode !== 0 ? { error_category: categorizeError(error) } : {}),
+        ...(exitCode !== 0
+          ? { error_category: categorizeError(error), error_reason: errorReason(error) }
+          : {}),
       },
     },
     { cwd: current.cwd }

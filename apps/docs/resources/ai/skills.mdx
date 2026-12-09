@@ -1,25 +1,58 @@
 ---
 title: "Skills"
-description: "Agent skills for building on Mercur: the bundled-docs contract plus the official Medusa agent skills."
+description: "Agent skills for building on Mercur: the mercur skill that ships in every project, plus the official Medusa agent skills."
 ---
 
 Agent skills are packaged instructions that teach an AI coding agent how to perform
-a specific kind of task the right way for your stack, such as a migration, a form,
-or a module. On Mercur, skills build on two foundations: the **version-matched docs**
-bundled in your project, and the **official Medusa agent skills** for the
-framework Mercur runs on.
+a specific kind of task the right way for your stack. A Mercur project uses two:
+the **`mercur` skill** for the marketplace layer, and the **official Medusa agent
+skills** for the framework underneath.
 
-## Start with the bundled docs
+## The `mercur` skill
 
-Mercur's own mechanism is the documentation bundled at
-`node_modules/@mercurjs/docs/` plus an `AGENTS.md` that tells agents to read it
-before writing code. That's the contract every agent should read first. It's
-version-matched to your installed packages, so an agent looks up the real API
-instead of guessing.
+Projects created with `bun create mercur-app@latest` include the skill at
+`.claude/skills/mercur/`. Claude Code loads it on its own when a task touches
+Mercur code, and the project's `AGENTS.md` points every other agent at it.
 
-<Card title="Building with AI" icon="robot" href="/resources/ai/overview">
-  How the bundled docs work and how to point your agent at them.
-</Card>
+The skill covers what is different from plain Medusa, which is where agents go
+wrong: products are shared and sellers sell through offers, a vendor route's
+`actor_id` is a member and not a seller, the panels are extended with the
+dashboard SDK and not Medusa's admin SDK.
+
+`SKILL.md` is an index of about 350 lines: a task table, the project structure,
+the marketplace model, defaults, short examples, and the critical pitfalls. It
+links to reference files the agent opens only when the task needs them:
+
+| Reference | Covers |
+| --- | --- |
+| `MARKETPLACE-MODEL.md` | Sellers, members, master products, offers, product changes, order groups, commissions, payouts |
+| `VENDOR-API.md` | Custom `/vendor`, `/admin` and `/store` routes, the middleware chain, seller scoping, permissions |
+| `WORKFLOWS-AND-MODULES.md` | Reusing Mercur workflows, hooks, module services, events, links |
+| `TYPED-CLIENT.md` | Codegen, calling routes, types, errors, uploads |
+| `PANEL-EXTENSIONS.md` | Pages, route paths, sidebar, widgets, layout preferences, overriding built-in pages |
+| `PANEL-UI.md` | List, detail, create and edit pages, forms, tables, i18n |
+| `CUSTOM-FIELDS.md` | Storing extra data on entities and rendering it in the panels |
+| `CONFIGURATION.md` | `withMercur`, feature flags, environment variables, panel modules |
+
+The skill is source in your project, so you can edit it: add your own
+conventions, or a reference file for a module you built.
+
+### Add it to an existing project
+
+Copy the folder from the template into your project root:
+
+```bash
+bunx degit mercurjs/mercur/templates/basic/.claude/skills/mercur .claude/skills/mercur
+```
+
+Then add one line to your `AGENTS.md` so agents other than Claude Code find it:
+
+```md AGENTS.md
+For any Mercur-related work, read `.claude/skills/mercur/SKILL.md` before writing code.
+```
+
+The skill carries rules and patterns. For reference detail, such as a module's
+data models or an endpoint's shape, agents use the [docs MCP server](/resources/ai/mcp).
 
 ## Official Medusa agent skills
 
@@ -56,12 +89,11 @@ claude
   marketplace into any tool that supports custom skills.
 </Note>
 
-## Combine skills with the Mercur docs
+## How they fit together
 
-For the framework layer, such as a custom module, a workflow, or an admin widget,
+For the framework layer, such as a custom module, a workflow, or an API route,
 lean on the Medusa skills. For anything marketplace-specific, such as sellers,
-offers, commissions, payouts, or order groups, pair them with the bundled Mercur
-docs so the agent has both the framework skill and the version-matched marketplace
-contract. The [Platform](/platform/store/overview) reference is written to be
+offers, commissions, payouts, order groups, or the panels, the `mercur` skill
+supplies the rules and the Mercur docs supply the detail. The [Platform](/platform/store/overview) reference is written to be
 read by agents: each domain's data models, workflows, service, and events are
 documented exactly where an agent looks for them.

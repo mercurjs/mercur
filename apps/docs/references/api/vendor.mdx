@@ -142,7 +142,8 @@ Full RMA suites exist per domain, following the same action pattern Medusa uses 
 | `GET` | `/vendor/currencies[/:code]` | Read currencies |
 | `GET` | `/vendor/stores` | List stores (authenticated, no seller required) |
 | `GET` | `/vendor/feature-flags` | Feature flags (**public**) |
-| `POST` | `/vendor/uploads` | Upload files |
+| `POST` | `/vendor/uploads` | Upload images (PNG, JPEG, GIF, WebP, AVIF, HEIC) |
+| `POST` | `/vendor/uploads/documents` | Upload documents: PDF or images, up to 10 MB per file, content checked against the declared type |
 
 ## Next steps
 

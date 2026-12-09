@@ -420,6 +420,9 @@ function trimTrailingSlashes(value: string): string {
     return end === value.length ? value : value.slice(0, end);
 }
 
+const isTruthy = (value: string | undefined) =>
+    value !== undefined && ["1", "true", "yes"].includes(value.toLowerCase());
+
 async function loadMedusaConfig(
     medusaConfigPath: string,
     root: string,
@@ -433,6 +436,7 @@ async function loadMedusaConfig(
     pluginOptimizeDeps: string[];
     projectDir?: string;
     vendorAppUrl?: string;
+    telemetryEnabled: boolean;
 }> {
     const configDir = path.dirname(medusaConfigPath);
 
@@ -503,7 +507,17 @@ async function loadMedusaConfig(
                 ? projectCandidate
                 : undefined;
 
-        return { base, pluginExtensions, pluginOptimizeDeps, projectDir, vendorAppUrl };
+        const telemetryEnabled =
+            medusaConfig?.projectConfig?.mercur?.telemetry !== false;
+
+        return {
+            base,
+            pluginExtensions,
+            pluginOptimizeDeps,
+            projectDir,
+            vendorAppUrl,
+            telemetryEnabled,
+        };
     } catch (error) {
         // Don't fail the build — but never fail silently either: without the Medusa config
         // the panel is built with base "/" and no plugin extensions, and a panel served
@@ -514,7 +528,7 @@ async function loadMedusaConfig(
                 `Building with base "/" and no plugin extensions — if this panel is served ` +
                 `under a sub-path (e.g. /dashboard), its assets will not resolve.`,
         );
-        return { pluginExtensions: [], pluginOptimizeDeps: [] };
+        return { pluginExtensions: [], pluginOptimizeDeps: [], telemetryEnabled: true };
     }
 }
 
@@ -534,7 +548,14 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
                 root,
                 pluginConfig.medusaConfigPath,
             );
-            const { base, pluginExtensions, pluginOptimizeDeps, projectDir, vendorAppUrl } = await loadMedusaConfig(
+            const {
+                base,
+                pluginExtensions,
+                pluginOptimizeDeps,
+                projectDir,
+                vendorAppUrl,
+                telemetryEnabled,
+            } = await loadMedusaConfig(
                 medusaConfigPath,
                 root,
                 {
@@ -546,6 +567,15 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
             const srcDir = path.join(root, "src");
             const backendUrl = pluginConfig.backendUrl ?? "http://localhost:9000";
             const imageLimit = pluginConfig.imageLimit ?? 2 * 1024 * 1024;
+            const envTelemetryDisabled =
+                isTruthy(process.env.MERCUR_DISABLE_TELEMETRY) ||
+                isTruthy(process.env.DO_NOT_TRACK);
+            const topbar = {
+                feedback:
+                    pluginConfig.topbar?.feedback ??
+                    (telemetryEnabled && !envTelemetryDisabled),
+                version: pluginConfig.topbar?.version ?? true,
+            };
 
             config = {
                 ...pluginConfig,
@@ -557,6 +587,7 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
                 pluginExtensions,
                 imageLimit,
                 imageFormats: pluginConfig.imageFormats ?? DEFAULT_IMAGE_FORMATS,
+                topbar,
             };
 
             return {

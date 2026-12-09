@@ -111,7 +111,7 @@ Private workspace holding the canonical block catalogue (team management, review
 
 ## Templates (consumed by the CLI)
 
-- **`templates/basic`** — full marketplace starter (API + Admin + Vendor + workspace tooling). What `create-mercur-app` produces. Ships with `.claude/skills/` for `dashboard-page-ui`, `dashboard-form-ui`, `dashboard-tab-ui`, `mercur-cli`, `mercur-blocks`.
+- **`templates/basic`** — full marketplace starter (API + Admin + Vendor + workspace tooling). What `create-mercur-app` produces. Ships MCP config for the docs server and one `mercur` agent skill in `.claude/skills/mercur/` (a `SKILL.md` index plus `reference/` files for the marketplace model, API routes, workflows, the typed client, panel extensions, panel UI, custom fields and configuration).
 - **`templates/plugin`** — scaffold for building a reusable Medusa/Mercur plugin that can be installed as a block into projects.
 - **`templates/registry`** — scaffold for hosting a custom block registry (alternative to the default `@mercurjs/registry`).
 

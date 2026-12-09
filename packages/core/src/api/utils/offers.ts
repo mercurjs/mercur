@@ -8,6 +8,7 @@ import {
   calculateAmountsWithTax,
   ContainerRegistrationKeys,
   Modules,
+  useCache,
 } from "@medusajs/framework/utils"
 import type {
   ItemTaxLineDTO,
@@ -214,17 +215,97 @@ type StoreRequestWithContext = MedusaStoreRequest<unknown> & {
   }
 }
 
-type OfferPriceRow = {
+type OfferLocationLevel = {
+  location_id: string
+  stocked_quantity?: number | null
+  reserved_quantity?: number | null
+}
+
+export type OfferInventoryLink = {
+  required_quantity?: number | null
+  inventory_item?: {
+    location_levels?: OfferLocationLevel[] | null
+  } | null
+}
+
+type OfferStockRow = {
   id: string
   variant_id: string
-  product_variant?: { price_set?: { id?: string } | null } | null
-  prices?: { id?: string }[] | null
+  inventory_item_link?: OfferInventoryLink[] | null
+}
+
+export const getSalesChannelStockLocationIds = async (
+  scope: MedusaContainer,
+  salesChannelIds: string[]
+): Promise<Set<string>> => {
+  if (!salesChannelIds.length) {
+    return new Set()
+  }
+
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: channels } = await query.graph(
+    {
+      entity: "sales_channel",
+      fields: ["stock_locations.id"],
+      filters: { id: salesChannelIds },
+    },
+    {
+      cache: {
+        enable: true,
+        // Linking a location to the channel only clears this link tag.
+        tags: ["LinkSalesChannelStockLocation:list:*"],
+        computeAutomaticTags: true,
+      },
+    }
+  )
+
+  return new Set<string>(
+    channels
+      .flatMap(
+        (channel: { stock_locations?: ({ id?: string } | null)[] | null }) =>
+          channel.stock_locations ?? []
+      )
+      .map((location: { id?: string } | null) => location?.id)
+      .filter((id: string | undefined): id is string => Boolean(id))
+  )
+}
+
+export const getOfferInventoryQuantity = (
+  offer: { inventory_item_link?: OfferInventoryLink[] | null },
+  locationIds: Set<string>
+): number => {
+  const links = offer.inventory_item_link ?? []
+  if (!links.length) {
+    return 0
+  }
+
+  let offerAvailability = Number.POSITIVE_INFINITY
+  for (const link of links) {
+    const requiredQuantity = link.required_quantity ?? 1
+    const available = (link.inventory_item?.location_levels ?? [])
+      .filter((level) => locationIds.has(level.location_id))
+      .reduce(
+        (sum, level) =>
+          sum +
+          Math.max(
+            0,
+            (level.stocked_quantity ?? 0) - (level.reserved_quantity ?? 0)
+          ),
+        0
+      )
+    const itemAvailability =
+      requiredQuantity > 0 ? Math.floor(available / requiredQuantity) : 0
+    offerAvailability = Math.min(offerAvailability, itemAvailability)
+  }
+
+  return Number.isFinite(offerAvailability) ? offerAvailability : 0
 }
 
 type PriceableVariant = {
   id: string
   offer_id?: string | null
   calculated_price?: Record<string, unknown> | null
+  price_set?: { id?: string | null } | null
 }
 
 type PriceableProduct = {
@@ -232,14 +313,70 @@ type PriceableProduct = {
   variants?: PriceableVariant[] | null
 }
 
+type CalculatedPriceRow = {
+  id: string
+  calculated_price?: { id?: string | null } | null
+}
+
+type OfferPriceHit = { offerId: string | null; price: Record<string, unknown> }
+
+// Seconds; `0` disables. Price and tax writes clear the entries through their
+// tags, the TTL bounds anything that reaches the cache without an event.
+const readCacheTtl = (name: string, fallback: number): number => {
+  const raw = process.env[name]
+  if (raw === undefined || raw === "") {
+    return fallback
+  }
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback
+}
+
+const OFFER_PRICE_CACHE_TTL = readCacheTtl("MERCUR_STORE_PRICE_CACHE_TTL", 60)
+const TAX_LINES_CACHE_TTL = readCacheTtl("MERCUR_STORE_TAX_CACHE_TTL", 300)
+
+const OFFER_PRICE_CACHE_TAGS = [
+  "Price:list:*",
+  "PriceRule:list:*",
+  "PriceSet:list:*",
+  "PriceList:list:*",
+  "PriceListRule:list:*",
+  "Offer:list:*",
+  "LinkOfferPrice:list:*",
+  "InventoryLevel:list:*",
+  "LinkOfferInventoryItem:list:*",
+  "SalesChannel:list:*",
+  "LinkSalesChannelStockLocation:list:*",
+]
+
+const TAX_LINES_CACHE_TAGS = [
+  "TaxRate:list:*",
+  "TaxRateRule:list:*",
+  "TaxRegion:list:*",
+  "TaxProvider:list:*",
+]
+
+// The graph field that gives each variant its price set; requested only for
+// priced reads and stripped from the response again.
+export const VARIANT_PRICE_SET_FIELD = "variants.price_set.id"
+
+export const withVariantPriceSetField = (fields: string[]): string[] =>
+  fields.includes(VARIANT_PRICE_SET_FIELD)
+    ? fields
+    : [...fields, VARIANT_PRICE_SET_FIELD]
+
 /**
- * Sets each variant's cheapest offer as `variant.offer_id` + its
- * `variant.calculated_price`, in place. Offer prices share the variant price
- * set scoped by an `offer_id` rule, so passing the union of offer ids as the
- * pricing context lets one batched `calculatePrices` return the lowest matching
- * price per price set; `offer_id` is recovered from the winning price row via a
- * `price.id → offer.id` map. Variants without an offer get `null` for both.
+ * Sets each variant's cheapest priced in-stock offer (cheapest overall when
+ * none is) as `variant.offer_id` + its `variant.calculated_price`, in place.
+ * Offer prices share the variant price set scoped by an `offer_id` rule, so
+ * passing the union of offer ids as the pricing context lets one batched
+ * `calculatePrices` return the lowest matching price per price set; `offer_id`
+ * is recovered from the winning price row via its `offer_id` price rule.
+ * Variants without an offer get `null` for both.
  * No-ops without a pricing context (caller did not request calculated prices).
+ *
+ * The variant's price set id must already be on the row
+ * (`variants.price_set.id`, see `withVariantPriceSetField`): that keeps the
+ * offer read a single-table lookup instead of a hop through variant and prices.
  */
 export const wrapProductVariantsWithOfferPrice = async (
   req: StoreRequestWithContext,
@@ -249,84 +386,171 @@ export const wrapProductVariantsWithOfferPrice = async (
     return
   }
 
-  const variantIds = Array.from(
-    new Set(products.flatMap((p) => (p.variants ?? []).map((v) => v.id)))
-  )
+  const priceSetToVariant = new Map<string, string>()
+  const variantIds: string[] = []
+  for (const product of products) {
+    for (const variant of product.variants ?? []) {
+      variantIds.push(variant.id)
+      const priceSetId = variant.price_set?.id
+      if (priceSetId) {
+        priceSetToVariant.set(priceSetId, variant.id)
+      }
+      delete variant.price_set
+    }
+  }
   if (!variantIds.length) {
     return
   }
 
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const { data: offers } = await query.graph({
-    entity: "offer",
-    fields: ["id", "variant_id", "product_variant.price_set.id", "prices.id"],
-    filters: { variant_id: variantIds },
-  })
-  if (!offers.length) {
-    return
-  }
-
-  const priceSetToVariant = new Map<string, string>()
-  const priceIdToOffer = new Map<string, string>()
-  const offerIds: string[] = []
-  const priceSetIds = new Set<string>()
-  for (const offer of offers as OfferPriceRow[]) {
-    const priceSetId = offer.product_variant?.price_set?.id
-    if (!priceSetId) {
-      continue
-    }
-    priceSetIds.add(priceSetId)
-    priceSetToVariant.set(priceSetId, offer.variant_id)
-    offerIds.push(offer.id)
-    for (const price of offer.prices ?? []) {
-      if (price?.id) {
-        priceIdToOffer.set(price.id, offer.id)
-      }
-    }
-  }
-  if (!priceSetIds.size) {
-    return
-  }
-
-  const context: Record<string, unknown> = {
-    ...(req.pricingContext as Record<string, unknown>),
-    offer_id: offerIds,
-  }
-  const pricingModule = req.scope.resolve(Modules.PRICING)
-  const calculated = await pricingModule.calculatePrices(
-    { id: Array.from(priceSetIds) },
-    { context: context as Record<string, string | number> }
-  )
-
-  const byVariant = new Map<
-    string,
-    { offerId: string | null; price: Record<string, unknown> }
-  >()
-  for (const calc of calculated) {
-    const variantId = priceSetToVariant.get(calc.id)
-    if (!variantId) {
-      continue
-    }
-    const winningPriceId =
-      (calc as { calculated_price?: { id?: string | null } }).calculated_price
-        ?.id ?? null
-    byVariant.set(variantId, {
-      offerId: winningPriceId
-        ? priceIdToOffer.get(winningPriceId) ?? null
-        : null,
-      price: calc as unknown as Record<string, unknown>,
-    })
-  }
+  const byVariant: Record<string, OfferPriceHit> = priceSetToVariant.size
+    ? await useCache(
+        () => calculateOfferPrices(req, variantIds, priceSetToVariant),
+        {
+          enable: OFFER_PRICE_CACHE_TTL > 0,
+          key: [
+            "mercur:store-offer-prices",
+            Array.from(priceSetToVariant.entries()).sort(),
+            req.pricingContext,
+            [...(req.publishable_key_context?.sales_channel_ids ?? [])].sort(),
+          ],
+          tags: OFFER_PRICE_CACHE_TAGS,
+          ttl: OFFER_PRICE_CACHE_TTL,
+          container: req.scope,
+        }
+      )
+    : {}
 
   for (const product of products) {
     for (const variant of product.variants ?? []) {
-      const hit = byVariant.get(variant.id)
+      const hit = byVariant[variant.id]
       variant.offer_id = hit?.offerId ?? null
       variant.calculated_price = hit?.price ?? null
     }
   }
 
   await wrapVariantsWithTaxPrices(req, products)
+}
+
+// Returns a plain object: the result is cached, and a Map would not survive
+// the JSON round trip.
+const calculateOfferPrices = async (
+  req: StoreRequestWithContext,
+  variantIds: string[],
+  priceSetToVariant: Map<string, string>
+): Promise<Record<string, OfferPriceHit>> => {
+  const byVariant: Record<string, OfferPriceHit> = {}
+
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const [{ data: offers }, locationIds] = await Promise.all([
+    query.graph({
+      entity: "offer",
+      fields: [
+        "id",
+        "variant_id",
+        "inventory_item_link.required_quantity",
+        "inventory_item_link.inventory_item.location_levels.location_id",
+        "inventory_item_link.inventory_item.location_levels.stocked_quantity",
+        "inventory_item_link.inventory_item.location_levels.reserved_quantity",
+      ],
+      filters: { variant_id: Array.from(new Set(variantIds)) },
+    }),
+    getSalesChannelStockLocationIds(
+      req.scope,
+      req.publishable_key_context?.sales_channel_ids ?? []
+    ),
+  ])
+  if (!offers.length) {
+    return byVariant
+  }
+
+  const offersByVariant = new Map<string, { all: string[]; inStock: string[] }>()
+  for (const offer of offers as OfferStockRow[]) {
+    const variantOffers = offersByVariant.get(offer.variant_id) ?? {
+      all: [],
+      inStock: [],
+    }
+    variantOffers.all.push(offer.id)
+    if (getOfferInventoryQuantity(offer, locationIds) > 0) {
+      variantOffers.inStock.push(offer.id)
+    }
+    offersByVariant.set(offer.variant_id, variantOffers)
+  }
+
+  const pricingModule = req.scope.resolve(Modules.PRICING)
+  const calculatePricesForOffers = async (
+    priceSetIds: string[],
+    offerIds: string[]
+  ) => {
+    const context: Record<string, unknown> = {
+      ...(req.pricingContext as Record<string, unknown>),
+      offer_id: offerIds,
+    }
+    return (await pricingModule.calculatePrices(
+      { id: priceSetIds },
+      { context: context as Record<string, string | number> }
+    )) as unknown as CalculatedPriceRow[]
+  }
+
+  const calculated = await calculatePricesForOffers(
+    Array.from(priceSetToVariant.keys()),
+    Array.from(offersByVariant.values()).flatMap(({ all, inStock }) =>
+      inStock.length ? inStock : all
+    )
+  )
+
+  // In-stock offers may have no price in the request currency; those variants
+  // fall back to all of their offers.
+  const pricedPriceSetIds = new Set(calculated.map((calc) => calc.id))
+  const retryPriceSetIds: string[] = []
+  const retryOfferIds: string[] = []
+  for (const [priceSetId, variantId] of priceSetToVariant) {
+    const variantOffers = offersByVariant.get(variantId)
+    if (
+      !variantOffers ||
+      pricedPriceSetIds.has(priceSetId) ||
+      variantOffers.inStock.length === variantOffers.all.length
+    ) {
+      continue
+    }
+    retryPriceSetIds.push(priceSetId)
+    retryOfferIds.push(...variantOffers.all)
+  }
+  if (retryPriceSetIds.length) {
+    calculated.push(
+      ...(await calculatePricesForOffers(retryPriceSetIds, retryOfferIds))
+    )
+  }
+
+  const winningPriceIds = calculated
+    .map((calc) => calc.calculated_price?.id)
+    .filter((id): id is string => !!id)
+
+  const offerByPriceId = new Map<string, string>()
+  if (winningPriceIds.length) {
+    const rules = await pricingModule.listPriceRules(
+      { price_id: winningPriceIds, attribute: "offer_id" },
+      { select: ["price_id", "value"] }
+    )
+    for (const rule of rules) {
+      offerByPriceId.set(rule.price_id, rule.value)
+    }
+  }
+
+  for (const calc of calculated) {
+    const variantId = priceSetToVariant.get(calc.id)
+    if (!variantId) {
+      continue
+    }
+    const winningPriceId = calc.calculated_price?.id ?? null
+    byVariant[variantId] = {
+      offerId: winningPriceId
+        ? offerByPriceId.get(winningPriceId) ?? null
+        : null,
+      price: calc as unknown as Record<string, unknown>,
+    }
+  }
+
+  return byVariant
 }
 
 /**
@@ -368,11 +592,29 @@ const wrapVariantsWithTaxPrices = async (
     return
   }
 
-  const taxService = req.scope.resolve(Modules.TAX)
-  const taxLines = (await taxService.getTaxLines(
-    items,
-    req.taxContext.taxLineContext
-  )) as unknown as ItemTaxLineDTO[]
+  // Rates depend on the product and the address, not on the amount, so the
+  // key leaves `unit_price` out and one entry serves every price of a page.
+  const taxLineContext = req.taxContext.taxLineContext
+  const taxLines = await useCache(
+    async () => {
+      const taxService = req.scope.resolve(Modules.TAX)
+      return (await taxService.getTaxLines(
+        items,
+        taxLineContext
+      )) as unknown as ItemTaxLineDTO[]
+    },
+    {
+      enable: TAX_LINES_CACHE_TTL > 0,
+      key: [
+        "mercur:store-tax-lines",
+        taxLineContext.address,
+        items.map((item) => [item.id, item.product_id, item.currency_code]),
+      ],
+      tags: TAX_LINES_CACHE_TAGS,
+      ttl: TAX_LINES_CACHE_TTL,
+      container: req.scope,
+    }
+  )
 
   const taxRatesMap = new Map<string, ItemTaxLineDTO[]>()
   for (const taxLine of taxLines) {

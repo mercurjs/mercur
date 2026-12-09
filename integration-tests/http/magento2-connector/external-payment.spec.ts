@@ -14,7 +14,13 @@ import {
 } from "../../helpers/create-admin-user"
 import { createCustomerUser } from "../../helpers/create-customer-user"
 import { seedSellerOfferWithShipping } from "../../helpers/split-order-checkout"
-import { completeExternalCheckout, startWebhookReceiver, waitFor, WebhookReceiver } from "./helpers"
+import {
+  completeExternalCheckout,
+  startWebhookReceiver,
+  waitFor,
+  waitForOrderPayment,
+  WebhookReceiver,
+} from "./helpers"
 
 jest.setTimeout(120000)
 
@@ -154,13 +160,7 @@ medusaIntegrationTestRunner({
           const { orderGroup } = await checkout("MIR$000003")
           const order = orderGroup.orders[0]
 
-          await waitFor(async () => {
-            const { data } = await api.get(
-              `/admin/orders/${order.id}?fields=id,payment_status`,
-              adminHeaders
-            )
-            return data.order.payment_status === "captured"
-          })
+          await waitForOrderPayment(appContainer, order.id)
 
           const refund = await api.post(
             `/admin/magento/orders/${order.id}/refunds/external`,
@@ -194,13 +194,7 @@ medusaIntegrationTestRunner({
           const { orderGroup } = await checkout("MIR$000004")
           const order = orderGroup.orders[0]
 
-          await waitFor(async () => {
-            const { data } = await api.get(
-              `/admin/orders/${order.id}?fields=id,payment_status`,
-              adminHeaders
-            )
-            return data.order.payment_status === "captured"
-          })
+          await waitForOrderPayment(appContainer, order.id)
 
           await api.post(
             `/admin/magento/orders/${order.id}/refunds/external`,

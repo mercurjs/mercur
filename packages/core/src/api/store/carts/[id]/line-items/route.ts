@@ -3,8 +3,8 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils"
-import { addToCartWorkflow } from "@medusajs/medusa/core-flows"
-import { defaultStoreCartFields, refetchCart } from "../../helpers"
+import { addOfferToCartWorkflow } from "../../../../../workflows/cart"
+import { refetchCart } from "../../helpers"
 import { StoreAddCartLineItemType } from "./validators"
 
 export const POST = async (
@@ -29,7 +29,7 @@ export const POST = async (
     )
   }
 
-  await addToCartWorkflow(req.scope).run({
+  await addOfferToCartWorkflow(req.scope).run({
     input: {
       cart_id,
       items: [
@@ -45,6 +45,6 @@ export const POST = async (
     },
   })
 
-  const cart = await refetchCart(cart_id, req.scope, defaultStoreCartFields)
+  const cart = await refetchCart(cart_id, req.scope, req.queryConfig.fields)
   res.status(200).json({ cart })
 }

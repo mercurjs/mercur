@@ -38,7 +38,7 @@ The route is derived from the file path relative to `src/routes/`. Each route mu
 | `src/routes/blog/[id]/page.tsx` | `/blog/:id` (dynamic) |
 | `src/routes/blog/[[id]]/page.tsx` | `/blog/:id?` (optional dynamic) |
 | `src/routes/blog/[*]/page.tsx` | `/blog/*` (splat/catch-all) |
-| `src/routes/(group)/foo/page.tsx` | `/foo` (route grouping) |
+| `src/routes/(preview)/foo/page.tsx` | `/preview?/foo` (optional static segment) |
 | `src/routes/dashboard/@sidebar/page.tsx` | Parallel route (nested child) |
 
 ## 3. Add a Sidebar Menu Item
@@ -46,12 +46,12 @@ The route is derived from the file path relative to `src/routes/`. Each route mu
 To add your page to the sidebar navigation, export a `config` object from the page file:
 
 ```tsx
-import { Building } from "lucide-react"
+import { Tag } from "@medusajs/icons"
 import type { RouteConfig } from "@mercurjs/dashboard-sdk"
 
 export const config: RouteConfig = {
   label: "Blog",
-  icon: Building,
+  icon: Tag,
 }
 
 const BlogPage = () => {

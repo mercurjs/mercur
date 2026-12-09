@@ -8,7 +8,10 @@ adjustments).
 
 - **Payment provider** `pp_stripe-connector_<id>`: Medusa's Stripe provider
   with manual capture, so the platform account charges the whole cart once and
-  the captures job captures it when every seller order is decided.
+  the captures job captures it when every seller order is decided. Set
+  `capture: true` to capture at checkout instead (needed for BLIK, Przelewy24,
+  iDEAL and other bank redirects), and `manualCapturePaymentMethods` to keep
+  some types, such as `card`, on manual capture.
 - **Payout provider** `pop_stripe-connect_<id>`: Express accounts, onboarding
   and login links; a payout is a transfer to the connected account with
   `source_transaction`, a reversal is a transfer reversal.
