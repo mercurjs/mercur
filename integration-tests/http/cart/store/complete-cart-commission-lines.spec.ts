@@ -45,7 +45,7 @@ const listCommissionLines = async (
 ) => {
     const { data: orders } = await query.graph({
         entity: "order",
-        fields: ["id", "items.id", "items.subtotal"],
+        fields: ["id", "subtotal", "items.id", "items.subtotal"],
         filters: { id: orderId },
     })
     const items = (orders[0]?.items ?? []).flatMap((item) => (item ? [item] : []))
