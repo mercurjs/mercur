@@ -381,7 +381,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
   }
 }
 
-export async function placeOrder(cartId?: string) {
+export async function placeOrder(locale: string, cartId?: string) {
   const id = cartId || (await getCartId());
 
   if (!id) {
@@ -410,10 +410,10 @@ export async function placeOrder(cartId?: string) {
     const firstOrderId = res.data.order_group.orders?.[0]?.id;
 
     if (!('authorization' in headers) && firstOrderId) {
-      redirect(`/order/${firstOrderId}/confirmed`);
+      redirect(`/${locale}/order/${firstOrderId}/confirmed`);
     }
 
-    redirect(`/user/orders/${res.data.order_group.id}`);
+    redirect(`/${locale}/user/orders/${res.data.order_group.id}`);
   }
 
   return res;
