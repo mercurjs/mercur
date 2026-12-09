@@ -50,5 +50,7 @@ bun run dev
 This starts:
 
 - Backend API at `http://localhost:9000`
-- Admin Panel at `http://localhost:9000/dashboard`
-- Vendor Panel at `http://localhost:9000/seller`
+- Admin Panel at `http://localhost:7000`
+- Vendor Panel at `http://localhost:7001`
+
+A built project serves the panels from the backend instead: admin at `http://localhost:9000/dashboard`, vendor at `http://localhost:9000/seller`.

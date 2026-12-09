@@ -61,6 +61,18 @@ bunx @mercurjs/cli@latest telemetry             # show current status
 bunx @mercurjs/cli@latest telemetry --enable
 ```
 
+For the admin and vendor dashboards, `projectConfig.mercur.telemetry: false`, `MERCUR_DISABLE_TELEMETRY`, and `DO_NOT_TRACK` (when set at panel build time) also hide the topbar **Feedback** button by default. You can control the topbar buttons explicitly in `vite.config.ts`:
+
+```ts
+mercurDashboardPlugin({
+  medusaConfigPath: "../../packages/api/medusa-config.ts",
+  topbar: {
+    feedback: false,
+    version: false,
+  },
+})
+```
+
 ## Where data goes
 
 Events are sent to `https://telemetry.mercurjs.com`, a service operated by the

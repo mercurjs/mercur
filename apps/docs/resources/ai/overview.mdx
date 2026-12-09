@@ -7,7 +7,7 @@ description: "Mercur projects connect AI coding agents to the documentation over
 Mercur is built so AI coding agents work from **the actual documentation** instead of their training data. Training data is almost always out of date for a fast-moving platform. Every Mercur project connects agents to the docs [MCP server](/resources/ai/mcp) and tells them to look things up before writing any code.
 
 <Info>
-  **Why agents do well here.** Every extension surface an agent touches has a machine-checkable contract: routes generate a typed client (wrong calls fail to compile), pages follow [file conventions](/rc/resources/customization/extending-panels) the SDK validates at build time, and blocks are diffable source. An agent doesn't need to guess whether its change works. The toolchain tells it.
+  **Why agents do well here.** Every extension surface an agent touches has a machine-checkable contract: routes generate a typed client (wrong calls fail to compile), pages follow [file conventions](/resources/customization/extending-panels) the SDK validates at build time, and blocks are diffable source. An agent doesn't need to guess whether its change works. The toolchain tells it.
 </Info>
 
 ## How it works
@@ -21,7 +21,13 @@ The documentation is served by a hosted MCP server at `https://docs.mercurjs.com
 Projects created with `bun create mercur-app@latest` are ready out of the box. The template ships:
 
 - `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`, which register the docs server for Claude Code, Cursor and VS Code
-- an `AGENTS.md` and a `CLAUDE.md` at the project root that tell agents to search the docs first
+- an `AGENTS.md` and a `CLAUDE.md` at the project root that tell agents to load the [`mercur` skill](/resources/ai/skills), then look things up in the docs
+
+Install the skill, the marketplace rules and pitfalls an agent needs before writing code, from [mercurjs/skills](https://github.com/mercurjs/skills):
+
+```bash
+bunx skills add mercurjs/skills
+```
 
 Open the project in your agent and approve the `mercur` server when it asks.
 
@@ -50,7 +56,7 @@ Don't guess at an API, data model, or file convention the docs already describe.
 
 ## What the agent reads
 
-The workflow is deliberately simple: **search first, then the page.** An agent searches for the task at hand, then reads the one or two pages that match before implementing. The docs cover the full domain model (sellers, products, offers, attributes, commissions, payouts, order groups), the CLI, the typed API client, the dashboard SDK, module references, and how-to guides. The agent looks up the correct contract rather than inventing one.
+An agent searches for the task at hand, then reads the one or two pages that match before implementing. The docs cover the full domain model (sellers, products, offers, attributes, commissions, payouts, order groups), the CLI, the typed API client, the dashboard SDK, module references, and how-to guides. The agent looks up the correct contract rather than inventing one.
 
 ## Verify its work
 
@@ -72,7 +78,7 @@ Because these are objective, an agent can define what "done" looks like, run the
     Connect any agent or editor to the docs server.
   </Card>
   <Card title="Skills" icon="wand-magic-sparkles" href="/resources/ai/skills">
-    Add the official Medusa agent skills for the framework Mercur runs on.
+    The `mercur` skill from mercurjs/skills, plus the official Medusa agent skills.
   </Card>
 </CardGroup>
 

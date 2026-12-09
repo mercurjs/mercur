@@ -16,10 +16,13 @@ export const GET = async (
   const memberId = req.auth_context?.actor_id
 
   if (!memberId) {
-    throw new MedusaError(
-      MedusaError.Types.UNAUTHORIZED,
-      "You must be authenticated to access seller information."
-    )
+    res.json({
+      seller_members: [],
+      count: 0,
+      offset: req.queryConfig.pagination.skip,
+      limit: req.queryConfig.pagination.take ?? 0,
+    })
+    return
   }
 
   const { data: sellerMembers, metadata } = await query.graph({
