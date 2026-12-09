@@ -18,9 +18,7 @@ bunx skills add mercurjs/skills
 ```
 
 It lands in `.claude/skills/mercur/`. Claude Code loads it on its own when a
-task touches Mercur code, and the `AGENTS.md` of a project created with
-`bun create mercur-app@latest` points every other agent at it. Re-run the
-command to pull updates.
+task touches Mercur code. Re-run the command to pull updates.
 
 The skill covers what is different from plain Medusa, which is where agents go
 wrong: products are shared and sellers sell through offers, a vendor route's
@@ -49,8 +47,7 @@ Improvements that help every Mercur project are welcome as pull requests to
 
 ### Agents other than Claude Code
 
-Add one line to your `AGENTS.md` so other agents find it (projects created with
-`create-mercur-app` already have it):
+Add one line to your `AGENTS.md` so other agents find it:
 
 ```md AGENTS.md
 For any Mercur-related work, read `.claude/skills/mercur/SKILL.md` before writing code.

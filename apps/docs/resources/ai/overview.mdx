@@ -1,10 +1,10 @@
 ---
 title: "Building with AI"
 sidebarTitle: "Overview"
-description: "Mercur projects connect AI coding agents to the documentation over MCP, so they build from accurate APIs instead of stale training data."
+description: "Connect AI coding agents to the documentation over MCP, so they build from accurate APIs instead of stale training data."
 ---
 
-Mercur is built so AI coding agents work from **the actual documentation** instead of their training data. Training data is almost always out of date for a fast-moving platform. Every Mercur project connects agents to the docs [MCP server](/resources/ai/mcp) and tells them to look things up before writing any code.
+Mercur is built so AI coding agents work from **the actual documentation** instead of their training data. Training data is almost always out of date for a fast-moving platform. Connect your agent to the docs [MCP server](/resources/ai/mcp) and tell it to look things up before writing any code.
 
 <Info>
   **Why agents do well here.** Every extension surface an agent touches has a machine-checkable contract: routes generate a typed client (wrong calls fail to compile), pages follow [file conventions](/resources/customization/extending-panels) the SDK validates at build time, and blocks are diffable source. An agent doesn't need to guess whether its change works. The toolchain tells it.
@@ -15,23 +15,6 @@ Mercur is built so AI coding agents work from **the actual documentation** inste
 The documentation is served by a hosted MCP server at `https://docs.mercurjs.com/mcp`. An agent connected to it can search the docs and read the matching pages in the middle of a task. There is nothing to install, and the agent always reads the latest published docs.
 
 ## Set up your project
-
-### New projects
-
-Projects created with `bun create mercur-app@latest` are ready out of the box. The template ships:
-
-- `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`, which register the docs server for Claude Code, Cursor and VS Code
-- an `AGENTS.md` and a `CLAUDE.md` at the project root that tell agents to load the [`mercur` skill](/resources/ai/skills), then look things up in the docs
-
-Install the skill, the marketplace rules and pitfalls an agent needs before writing code, from [mercurjs/skills](https://github.com/mercurjs/skills):
-
-```bash
-bunx skills add mercurjs/skills
-```
-
-Open the project in your agent and approve the `mercur` server when it asks.
-
-### Existing projects
 
 Connect your agent by following [MCP Server](/resources/ai/mcp#connect-your-agent), then create an `AGENTS.md` at the project root with a single, focused instruction:
 
