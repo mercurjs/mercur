@@ -29,15 +29,6 @@ Admin pages are file-based:
 
 Use `src/README.md` as the starter routing reference.
 
-## Which skill to use
-
-Load the `mercur` skill (`.claude/skills/mercur/SKILL.md` at the project root) before editing panel code. The parts that apply here:
-
-- Pages, widgets, sidebar, overriding built-in pages -> `reference/PANEL-EXTENSIONS.md`
-- Page layout, forms, tables, drawers and modals -> `reference/PANEL-UI.md`
-- Fields, columns and actions on built-in forms and tables -> `reference/CUSTOM-FIELDS.md`
-- Calling the API -> `reference/TYPED-CLIENT.md`
-
 ## Preferred patterns
 
 - Keep routing explicit and aligned with file-based page structure.

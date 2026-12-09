@@ -25,10 +25,6 @@ If `src/` does not exist yet, create only the folders needed for the feature:
 - `src/jobs`
 - `src/scripts`
 
-## Skill
-
-Load the `mercur` skill (`.claude/skills/mercur/SKILL.md` at the project root) before backend work. The parts that apply here: `reference/VENDOR-API.md` for routes and seller scoping, `reference/WORKFLOWS-AND-MODULES.md` for workflows, hooks, events and links, `reference/MARKETPLACE-MODEL.md` for the domain, `reference/TYPED-CLIENT.md` for codegen, `reference/CUSTOM-FIELDS.md` for extra data on entities, `reference/CONFIGURATION.md` for `medusa-config.ts`.
-
 ## Choosing the right backend surface
 
 - Use a **route** when you need an HTTP endpoint.

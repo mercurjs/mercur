@@ -2,17 +2,9 @@
 
 **This is a Mercur marketplace project — an open-source AI-native multi-vendor marketplace built on MedusaJS v2.**
 
-## Load the Mercur skill first
+## Look things up in the docs
 
-For any Mercur-related work, read `.claude/skills/mercur/SKILL.md` before writing code. If it is missing, install it with `bunx skills add mercurjs/skills`. It is an index: a task table, the rules that differ from plain Medusa, the common pitfalls, and links to topic files under `reference/` that you open only when the task needs them. Claude Code loads it automatically; other agents should open the file.
-
-## Then look things up in the docs
-
-For reference detail the skill doesn't carry (a module's data models, a workflow's input, an endpoint's shape), look it up in the Mercur documentation instead of relying on training data.
-
-This project ships MCP config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`) that connects your agent to the Mercur docs server at `https://docs.mercurjs.com/mcp`. Use its search tool to find the relevant page, then read the page before implementing.
-
-If the MCP server is not connected, read the same content over HTTP:
+For any Mercur-related work, look things up in the Mercur documentation instead of relying on training data:
 
 1. Index: https://docs.mercurjs.com/llms.txt
 2. Any page as Markdown: append `.md` to its URL
@@ -30,7 +22,6 @@ The docs cover the domain model (sellers, products, offers, attributes, commissi
 
 ## Documentation
 
-- **MCP server (use first)**: https://docs.mercurjs.com/mcp
 - **Online docs**: https://docs.mercurjs.com
 - **llms.txt**: https://docs.mercurjs.com/llms.txt
 

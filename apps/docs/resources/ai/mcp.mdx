@@ -9,21 +9,7 @@ Mercur runs a hosted [Model Context Protocol](https://modelcontextprotocol.io) s
 | --- | --- | --- |
 | `mercur` | `https://docs.mercurjs.com/mcp` | None |
 
-## New projects are already connected
-
-Projects created with `bun create mercur-app@latest` ship the config for the most common agents, so there is nothing to install:
-
-| File | Agent |
-| --- | --- |
-| `.mcp.json` | Claude Code |
-| `.cursor/mcp.json` | Cursor |
-| `.vscode/mcp.json` | VS Code (GitHub Copilot) |
-
-Open the project, approve the `mercur` server when the agent asks, and you're done. The project's `AGENTS.md` tells the agent to load the `mercur` skill, then look details up in the docs.
-
 ## Connect your agent
-
-For an existing project, or an agent the template doesn't cover:
 
 <Tabs>
   <Tab title="Claude Code">
