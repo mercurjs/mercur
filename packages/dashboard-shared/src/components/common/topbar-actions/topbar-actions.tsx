@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next"
 export type FeedbackSubmitHandler = (message: string) => Promise<void> | void
 
 type TopbarActionsProps = {
-  version: string
-  onSubmitFeedback: FeedbackSubmitHandler
+  version?: string
+  onSubmitFeedback?: FeedbackSubmitHandler
   className?: string
 }
 
@@ -17,17 +17,23 @@ export const TopbarActions = ({
 }: TopbarActionsProps) => {
   const { t } = useTranslation()
 
+  if (!version && !onSubmitFeedback) {
+    return null
+  }
+
   return (
     <div className={clx("flex items-center gap-x-2", className)}>
-      <Text
-        size="xsmall"
-        leading="compact"
-        className="text-ui-fg-muted me-1"
-        data-testid="topbar-version"
-      >
-        {t("app.topbar.version", { version })}
-      </Text>
-      <FeedbackPopover onSubmit={onSubmitFeedback} />
+      {version && (
+        <Text
+          size="xsmall"
+          leading="compact"
+          className="text-ui-fg-muted me-1"
+          data-testid="topbar-version"
+        >
+          {t("app.topbar.version", { version })}
+        </Text>
+      )}
+      {onSubmitFeedback && <FeedbackPopover onSubmit={onSubmitFeedback} />}
     </div>
   )
 }
