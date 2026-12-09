@@ -75,11 +75,14 @@ test("deps of a plugin installed beside the Medusa config are aliased and pre-bu
   const alias = config.resolve.alias.find(
     (entry) => entry.find instanceof RegExp && entry.find.test("cronstrue"),
   )
-  expect(alias?.replacement).toContain(
+  if (!alias) throw new Error("expected an alias for cronstrue")
+
+  const find = alias.find as RegExp
+  expect(alias.replacement).toContain(
     path.join("packages/api/node_modules/stripe-like-plugin/node_modules/cronstrue"),
   )
-  expect((alias?.find as RegExp).test("cronstrue/i18n")).toBe(true)
-  expect((alias?.find as RegExp).test("cronstrue-extra")).toBe(false)
+  expect(find.test("cronstrue/i18n")).toBe(true)
+  expect(find.test("cronstrue-extra")).toBe(false)
 })
 
 test("the plugin's CommonJS dep is served from the optimized deps, not raw", async () => {
