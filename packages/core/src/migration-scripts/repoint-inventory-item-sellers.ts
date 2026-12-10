@@ -1,11 +1,35 @@
 import { ExecArgs } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import {
+  ContainerRegistrationKeys,
+  composeTableName,
+  compressName,
+} from "@medusajs/framework/utils"
+import InventoryModule from "@medusajs/medusa/inventory"
+
+import SellerModule from "../modules/seller"
 
 type PgConnection = {
   transaction: (
     work: (trx: { raw: (sql: string) => Promise<unknown> }) => Promise<void>
   ) => Promise<void>
 }
+
+// The link sets no `database.table`, so Medusa names its table from the two
+// sides' service names and foreign keys, the way link-modules' `generateEntity`
+// does. `inventory_item_seller` is only the link's query alias, not a table.
+// If the link ever sets `database.table`, use that name here instead.
+const { serviceName: inventoryServiceName, linkable: inventoryKey } =
+  InventoryModule.linkable.inventoryItem.id
+const { serviceName: sellerServiceName, linkable: sellerKey } =
+  SellerModule.linkable.seller.id
+const INVENTORY_ITEM_SELLER_TABLE = compressName(
+  composeTableName(
+    inventoryServiceName,
+    inventoryKey,
+    sellerServiceName,
+    sellerKey
+  ).toLowerCase()
+)
 
 // `createOffersWorkflow` used to link every inventory item of a multi-seller
 // batch to the first offer's seller, so items ended up shown under one store
@@ -28,7 +52,7 @@ export default async function repointInventoryItemSellers({
          GROUP BY oi.inventory_item_id
          HAVING count(DISTINCT o.seller_id) = 1
        )
-       UPDATE "inventory_item_seller" l
+       UPDATE "${INVENTORY_ITEM_SELLER_TABLE}" l
        SET seller_id = owner.seller_id, updated_at = now()
        FROM owner
        WHERE l.inventory_item_id = owner.inventory_item_id
@@ -45,12 +69,12 @@ export default async function repointInventoryItemSellers({
          GROUP BY oi.inventory_item_id
          HAVING count(DISTINCT o.seller_id) = 1
        )
-       INSERT INTO "inventory_item_seller" (id, inventory_item_id, seller_id, created_at, updated_at)
+       INSERT INTO "${INVENTORY_ITEM_SELLER_TABLE}" (id, inventory_item_id, seller_id, created_at, updated_at)
        SELECT 'link_' || replace(gen_random_uuid()::text, '-', ''),
               owner.inventory_item_id, owner.seller_id, now(), now()
        FROM owner
        WHERE NOT EXISTS (
-         SELECT 1 FROM "inventory_item_seller" l
+         SELECT 1 FROM "${INVENTORY_ITEM_SELLER_TABLE}" l
          WHERE l.inventory_item_id = owner.inventory_item_id
            AND l.deleted_at IS NULL
        )`
