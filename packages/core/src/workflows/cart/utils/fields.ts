@@ -201,3 +201,34 @@ export const cartFieldsForPricingContext = [
     "email",
     "customer.groups.id",
 ]
+
+// What a fulfillment provider reads to calculate a shipping price: the
+// cart, its shipping address, and each item's dimensions, product and offer.
+// Mirrors Medusa's cartFieldsForCalculateShippingOptionsPrices, with the
+// offer in place of the product's shipping profile, which a marketplace
+// shares between sellers.
+export const cartFieldsForCalculatedShippingPrices = [
+    "id",
+    "locale",
+    "currency_code",
+    "region_id",
+    "sales_channel_id",
+    "item_total",
+    "total",
+    "items.*",
+    "items.variant.id",
+    "items.variant.weight",
+    "items.variant.length",
+    "items.variant.height",
+    "items.variant.width",
+    "items.variant.material",
+    "items.product.id",
+    "items.product.collection_id",
+    "items.product.categories.id",
+    "items.product.tags.id",
+    "items.product.weight",
+    "items.offer.id",
+    "items.offer.seller_id",
+    "items.offer.shipping_profile_id",
+    "shipping_address.*",
+]
