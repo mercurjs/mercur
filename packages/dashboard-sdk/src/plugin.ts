@@ -88,6 +88,17 @@ function normalizeSep(file: string): string {
 
 const UI_MODULE_KEYS = ["admin_ui", "vendor_ui"];
 
+// Plugins Medusa's `defineConfig` loads by default whose admin extensions are
+// written for Medusa's own dashboard: they read its build-time globals
+// (`__AUTH_TYPE__`, `__JWT_TOKEN_STORAGE_KEY__`) and its `PermissionsProvider`
+// (`usePermissions` from `@medusajs/dashboard/hooks`), neither of which a Mercur
+// panel provides. `@medusajs/cloud` renders topbar and settings-sidebar widgets,
+// so including it breaks every page of the panel.
+const MEDUSA_DASHBOARD_ONLY_PLUGINS = new Set([
+    "@medusajs/draft-order",
+    "@medusajs/cloud",
+]);
+
 // `@medusajs/dashboard` declares `virtual:medusa/*` imports that are resolved
 // upstream by `@medusajs/admin-vite-plugin`. Mercur replaces those modules at
 // bundle time, so the runtime never actually loads them — but esbuild's
@@ -526,7 +537,7 @@ async function loadMedusaConfig(
         const plugins =
             medusaConfig?.plugins?.filter(
                 (plugin: { resolve: string }) =>
-                    plugin.resolve !== "@medusajs/draft-order",
+                    !MEDUSA_DASHBOARD_ONLY_PLUGINS.has(plugin.resolve),
             ) ?? [];
         const {
             extensions: pluginExtensions,
