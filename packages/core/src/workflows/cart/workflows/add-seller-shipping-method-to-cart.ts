@@ -73,6 +73,7 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
             listSellerShippingOptionsForCartWorkflow.runAsStep({
                 input: {
                     option_ids: optionIds,
+                    options: input.options,
                     cart_id: cart.id,
                     is_return: false,
                     additional_data: input.additional_data,
