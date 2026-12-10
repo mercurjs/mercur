@@ -2,17 +2,29 @@ import {
     createHook,
     createWorkflow,
     transform,
+    when,
     WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
 import { AdditionalData, ShippingOptionDTO } from "@medusajs/framework/types"
 import {
+    calculateShippingOptionsPricesStep,
     getTranslatedShippingOptionsStep,
     useQueryGraphStep,
     useRemoteQueryStep,
     validatePresenceOfStep,
 } from "@medusajs/medusa/core-flows"
-import { deduplicate, filterObjectByKeys, isDefined } from "@medusajs/framework/utils"
-import { cartFieldsForPricingContext, pricingContextResult, shippingOptionsContextResult } from "../utils"
+import {
+    deduplicate,
+    filterObjectByKeys,
+    isDefined,
+    ShippingOptionPriceType,
+} from "@medusajs/framework/utils"
+import {
+    cartFieldsForCalculatedShippingPrices,
+    cartFieldsForPricingContext,
+    pricingContextResult,
+    shippingOptionsContextResult,
+} from "../utils"
 import { SellerDTO } from "@mercurjs/types"
 
 export type ListSellerShippingOptionsForCartWorkflowInput = {
@@ -20,6 +32,11 @@ export type ListSellerShippingOptionsForCartWorkflowInput = {
     is_return?: boolean
     enabled_in_store?: boolean
     option_ids?: string[]
+    /**
+     * The options being added, with the data each one's fulfillment provider
+     * needs to calculate a price.
+     */
+    options?: { id: string; data?: Record<string, unknown> }[]
     fields?: string[]
 } & AdditionalData
 
@@ -242,11 +259,101 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
             variables: queryVariables,
         }).config({ name: "shipping-options-query" })
 
+        // The pricing module only holds prices for flat options. A calculated
+        // option is priced by its fulfillment provider, the way Medusa's
+        // listShippingOptionsForCartWithPricingWorkflow does.
+        const calculatedShippingOptions = transform(
+            { shippingOptions },
+            ({ shippingOptions }) =>
+                shippingOptions.filter(
+                    (shippingOption) =>
+                        shippingOption.price_type !== ShippingOptionPriceType.FLAT
+                )
+        )
+
+        const calculatedPrices = when(
+            "has-calculated-shipping-options",
+            { calculatedShippingOptions },
+            ({ calculatedShippingOptions }) => calculatedShippingOptions.length > 0
+        ).then(() => {
+            const cartForCalculationQuery = useQueryGraphStep({
+                entity: "cart",
+                filters: { id: input.cart_id },
+                fields: cartFieldsForCalculatedShippingPrices,
+                options: { throwIfKeyNotFound: true },
+            }).config({ name: "get-cart-for-calculated-shipping-prices" })
+
+            const calculatePricesInput = transform(
+                {
+                    input,
+                    cartForCalculationQuery,
+                    calculatedShippingOptions,
+                    validStockLocations,
+                },
+                ({
+                    input,
+                    cartForCalculationQuery,
+                    calculatedShippingOptions,
+                    validStockLocations,
+                }) => {
+                    const cart = cartForCalculationQuery.data[0]
+                    const optionData = new Map(
+                        (input.options ?? []).map(({ id, data }) => [id, data])
+                    )
+                    const locationByFulfillmentSet = new Map<string, unknown>()
+                    validStockLocations.forEach(({ stock_location }) => {
+                        stock_location.fulfillment_sets?.forEach((fulfillmentSet) => {
+                            locationByFulfillmentSet.set(fulfillmentSet.id, stock_location)
+                        })
+                    })
+
+                    return calculatedShippingOptions.map((shippingOption) => {
+                        const sellerId = shippingOption.seller?.id
+
+                        // Shipping profiles are shared between sellers, so the
+                        // provider is shown only this seller's items that ship
+                        // under the option's profile.
+                        const items = cart.items.filter(
+                            (item: any) =>
+                                item.offer?.seller_id === sellerId &&
+                                item.offer?.shipping_profile_id ===
+                                shippingOption.shipping_profile_id
+                        )
+
+                        return {
+                            id: shippingOption.id,
+                            optionData: shippingOption.data,
+                            context: {
+                                ...cart,
+                                items,
+                                from_location: locationByFulfillmentSet.get(
+                                    shippingOption.service_zone.fulfillment_set_id
+                                ),
+                            },
+                            data: optionData.get(shippingOption.id),
+                            provider_id: shippingOption.provider_id,
+                        }
+                    })
+                }
+            )
+
+            return calculateShippingOptionsPricesStep(calculatePricesInput)
+        })
+
         const shippingOptionsWithPrice = transform(
-            { shippingOptions, cart },
-            ({ shippingOptions, cart }) =>
-                shippingOptions.map((shippingOption) => {
-                    const price = shippingOption.calculated_price
+            { shippingOptions, calculatedShippingOptions, calculatedPrices, cart },
+            ({ shippingOptions, calculatedShippingOptions, calculatedPrices, cart }) => {
+                const calculatedPriceByOptionId = new Map(
+                    calculatedShippingOptions.map((shippingOption, index) => [
+                        shippingOption.id,
+                        calculatedPrices?.[index],
+                    ])
+                )
+
+                return shippingOptions.map((shippingOption) => {
+                    const price = calculatedPriceByOptionId.has(shippingOption.id)
+                        ? calculatedPriceByOptionId.get(shippingOption.id)
+                        : shippingOption.calculated_price
 
                     const locationId =
                         shippingOption.service_zone.fulfillment_set.location.id
@@ -278,12 +385,16 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
 
                     return {
                         ...shippingOption,
+                        ...(calculatedPriceByOptionId.has(shippingOption.id)
+                            ? { calculated_price: price }
+                            : {}),
                         amount: price?.calculated_amount,
                         is_tax_inclusive: !!price?.is_calculated_price_tax_inclusive,
                         insufficient_inventory:
                             itemsAtLocationWithoutAvailableQuantity.length > 0,
                     }
                 })
+            }
         )
 
         const translatedShippingOptions = getTranslatedShippingOptionsStep({
