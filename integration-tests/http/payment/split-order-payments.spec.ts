@@ -1,10 +1,15 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import {
+    IEventBusModuleService,
     IRegionModuleService,
     ISalesChannelModuleService,
     MedusaContainer,
 } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import {
+    ContainerRegistrationKeys,
+    Modules,
+    PaymentEvents,
+} from "@medusajs/framework/utils"
 import { createCustomerUser } from "../../helpers/create-customer-user"
 import { createSellerUser } from "../../helpers/create-seller-user"
 import {
@@ -731,6 +736,82 @@ medusaIntegrationTestRunner({
                             "canceled"
                         )
                     })
+                })
+            })
+
+            describe("payment.captured event", () => {
+                const listenToPaymentCaptured = () => {
+                    const eventBus = appContainer.resolve<IEventBusModuleService>(
+                        Modules.EVENT_BUS
+                    )
+                    const paymentIds: string[] = []
+                    const subscriber = async ({
+                        data,
+                    }: {
+                        data: { id: string }
+                    }) => {
+                        paymentIds.push(data.id)
+                    }
+                    const context = {
+                        subscriberId: `count-payment-captured-${Date.now()}`,
+                    }
+                    eventBus.subscribe(PaymentEvents.CAPTURED, subscriber, context)
+
+                    return {
+                        paymentIds,
+                        stop: () =>
+                            eventBus.unsubscribe(
+                                PaymentEvents.CAPTURED,
+                                subscriber,
+                                context
+                            ),
+                    }
+                }
+
+                it("is emitted once for every payment that gained a capture", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    const cartPaymentId = (await cartPayment(orderA)).id
+
+                    const listener = listenToPaymentCaptured()
+                    await captureEverything(orderA, orderB)
+                    await new Promise((r) => setTimeout(r, 1500))
+                    listener.stop()
+
+                    expect([...listener.paymentIds].sort()).toEqual(
+                        [
+                            cartPaymentId,
+                            (await orderPayment(orderA)).id,
+                            (await orderPayment(orderB)).id,
+                        ].sort()
+                    )
+                })
+
+                it("is not emitted again when an order total exceeds its payment", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+
+                    await api.post(
+                        `/admin/payments/${(await orderPayment(orderA)).id}/refund`,
+                        { amount: 1000 },
+                        adminHeaders
+                    )
+
+                    const listener = listenToPaymentCaptured()
+                    await capture((await cartPayment(orderA)).id).catch(
+                        (e) => e.response
+                    )
+                    await new Promise((r) => setTimeout(r, 3000))
+                    listener.stop()
+
+                    expect(listener.paymentIds.length).toBeLessThanOrEqual(1)
+
+                    const b = await getOrder(orderB)
+                    expect(transactionsOf(b, "capture")).toEqual([
+                        SELLER_B_TOTAL,
+                    ])
+                    expect(amounts((await orderPayment(orderB)).captures)).toEqual([
+                        SELLER_B_TOTAL,
+                    ])
                 })
             })
         })
