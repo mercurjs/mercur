@@ -10,6 +10,7 @@ import {
   StatusBadge,
   Text,
   Tooltip,
+  toast,
   usePrompt,
 } from "@medusajs/ui";
 import { createColumnHelper } from "@tanstack/react-table";
@@ -90,6 +91,7 @@ export const InviteUserForm = () => {
   const handleSubmit = form.handleSubmit(async (values) => {
     try {
       await mutateAsync({ email: values.email });
+      toast.success(t("users.inviteSentToast", { email: values.email }));
       form.reset();
     } catch (error) {
       if (isFetchError(error) && error.status === 400) {
@@ -99,6 +101,7 @@ export const InviteUserForm = () => {
         });
         return;
       }
+      toast.error((error as Error).message);
     }
   });
 
@@ -244,7 +247,12 @@ const InviteActions = ({ invite }: { invite: HttpTypes.AdminInvite }) => {
   };
 
   const handleResend = async () => {
-    await resendAsync();
+    try {
+      await resendAsync();
+      toast.success(t("users.inviteSentToast", { email: invite.email }));
+    } catch (error) {
+      toast.error((error as Error).message);
+    }
   };
 
   const handleCopyInviteLink = () => {

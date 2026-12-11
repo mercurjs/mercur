@@ -12306,6 +12306,9 @@
         "sendInvite": {
           "type": "string"
         },
+        "inviteSentToast": {
+          "type": "string"
+        },
         "pendingInvites": {
           "type": "string"
         },
@@ -12428,6 +12431,7 @@
         "inviteUser",
         "inviteUserHint",
         "sendInvite",
+        "inviteSentToast",
         "pendingInvites",
         "deleteInviteWarning",
         "resendInvite",

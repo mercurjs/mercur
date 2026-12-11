@@ -3256,6 +3256,7 @@
     "inviteUser": "Invite User",
     "inviteUserHint": "Invite a new user to your store.",
     "sendInvite": "Send invite",
+    "inviteSentToast": "Invitation sent to {{email}}",
     "selectRole": "Select a role",
     "pendingInvites": "Pending Invites",
     "deleteInviteWarning": "You are about to delete the invite for {{email}}. This action cannot be undone.",
