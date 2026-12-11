@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test --experimental-strip-types 'src/**/*.test.mts'"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.1",

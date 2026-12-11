@@ -21,7 +21,7 @@ export async function generateMetadata({
 
   const collection = await getCollectionByHandle(handle)
   if (!collection) {
-    return {}
+    notFound()
   }
 
   const baseUrl = getBaseUrl()

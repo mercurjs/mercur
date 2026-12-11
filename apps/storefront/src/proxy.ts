@@ -3,6 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { PROTECTED_ROUTES } from './lib/constants';
 import { isTokenExpired } from './lib/helpers/token';
+import {
+  isMissingResource,
+  notFoundPath,
+  parseResourcePath,
+  ResourceLookupError
+} from './lib/missing-resource/missing-resource';
 
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL;
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY;
@@ -108,6 +114,36 @@ async function getCountryCode(
   }
 }
 
+// Full page loads only. Client navigations and prefetches are RSC requests: they keep the streamed
+// not-found page, and checking them would add a store API call for every link on a page.
+const isDocumentRequest = (request: NextRequest) =>
+  (request.method === 'GET' || request.method === 'HEAD') && !request.headers.has('rsc');
+
+// The 404 answer for a product, collection, category or seller page whose handle does not exist.
+async function notFoundResponse(request: NextRequest) {
+  const resource = isDocumentRequest(request) ? parseResourcePath(request.nextUrl.pathname) : null;
+  if (!resource) {
+    return null;
+  }
+
+  try {
+    const missing = await isMissingResource(resource, {
+      backendUrl: BACKEND_URL!,
+      publishableKey: PUBLISHABLE_API_KEY!
+    });
+    return missing
+      ? NextResponse.rewrite(new URL(notFoundPath(resource.locale), request.url))
+      : null;
+  } catch (error) {
+    if (!(error instanceof ResourceLookupError)) {
+      throw error;
+    }
+    // The page makes the same lookup and shows its own error or not-found state.
+    console.error(`proxy.ts: could not check ${error.message}`);
+    return null;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.includes('.')) {
     return NextResponse.next();
@@ -137,6 +173,11 @@ export async function proxy(request: NextRequest) {
     if (token && isTokenExpired(token)) {
       return makeAuthRedirect(request, locale, 'sessionExpired');
     }
+  }
+
+  const missingResource = await notFoundResponse(request);
+  if (missingResource) {
+    return missingResource;
   }
 
   if (looksLikeLocale && cacheIdCookie) {
