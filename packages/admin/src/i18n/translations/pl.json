@@ -2851,6 +2851,7 @@
     "inviteUser": "Zaproś użytkownika",
     "inviteUserHint": "Zaproś nowego użytkownika do swojego sklepu.",
     "sendInvite": "Wyślij zaproszenie",
+    "inviteSentToast": "Wysłano zaproszenie na adres {{email}}",
     "pendingInvites": "Oczekujące zaproszenia",
     "deleteInviteWarning": "Zamierzasz usunąć zaproszenie dla użytkownika {{email}}. Tej akcji nie można cofnąć.",
     "resendInvite": "Wyślij zaproszenie ponownie",
