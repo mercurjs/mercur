@@ -1,6 +1,7 @@
 import { CustomCarousel as Carousel } from '@/components/cells/Carousel/Carousel';
 import { ProductCard } from "../ProductCard/ProductCard"
 import { listProducts } from "@/lib/data/products"
+import { toProductCardData } from "@/lib/helpers/product-card-data"
 import { Product } from "@/types/product"
 
 export const HomeProductsCarousel = async ({
@@ -25,20 +26,20 @@ export const HomeProductsCarousel = async ({
     },
   })
 
-  if (!products.length && !sellerProducts.length) return null
+  if (!products.length) return null
 
+  // With `sellerProducts`, `products` holds those same products, fetched by handle above with
+  // the region's prices.
   return (
     <div className="flex justify-center w-full">
       <Carousel
         align="start"
-        items={(sellerProducts.length ? sellerProducts : products).map(
-          (product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-            />
-          )
-        )}
+        items={products.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={toProductCardData(product)}
+          />
+        ))}
       />
     </div>
   )

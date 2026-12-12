@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { ProductCard } from '@/components/organisms/ProductCard/ProductCard';
+import { toProductCardData } from "@/lib/helpers/product-card-data"
 
 interface Props {
   products: HttpTypes.StoreProduct[]
@@ -13,7 +14,7 @@ const ProductListingProductsView = ({ products }: Props) => (
            (
             <li key={product.id} className="w-full lg:w-[calc(25%-1rem)] min-w-[250px]">
               <ProductCard
-                product={product}
+                product={toProductCardData(product)}
                 className="w-full h-full lg:w-full min-w-0"
               />
             </li>
