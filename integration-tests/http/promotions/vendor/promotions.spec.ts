@@ -1,5 +1,6 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createSellerUser } from "../../../helpers/create-seller-user"
 
 jest.setTimeout(50000)
@@ -1112,6 +1113,169 @@ medusaIntegrationTestRunner({
                         .catch((e) => e.response)
 
                     expect(response.status).toEqual(404)
+                })
+            })
+
+            describe("seller scope rule", () => {
+                const createPromotion = async (
+                    code: string,
+                    targetType: "items" | "order" | "shipping_methods" = "items"
+                ) => {
+                    const response = await api.post(
+                        `/vendor/promotions`,
+                        {
+                            code,
+                            type: "standard",
+                            application_method: {
+                                type: "percentage",
+                                target_type: targetType,
+                                allocation: targetType === "order" ? "across" : "each",
+                                value: 10,
+                                ...(targetType === "order" ? {} : { max_quantity: 1 }),
+                            },
+                        },
+                        seller1Headers
+                    )
+                    return response.data.promotion
+                }
+
+                const getScopeRules = async (promotionId: string) => {
+                    const query = appContainer.resolve(ContainerRegistrationKeys.QUERY)
+                    const {
+                        data: [promotion],
+                    } = await query.graph({
+                        entity: "promotion",
+                        filters: { id: promotionId },
+                        fields: [
+                            "application_method.target_rules.id",
+                            "application_method.target_rules.attribute",
+                            "application_method.target_rules.operator",
+                            "application_method.target_rules.values.value",
+                        ],
+                    })
+                    return (promotion.application_method.target_rules as any[]).filter(
+                        (rule) => rule.attribute.endsWith("seller_id")
+                    )
+                }
+
+                it("scopes item and order promotions to the seller's items", async () => {
+                    for (const [code, targetType] of [
+                        ["SCOPE-ITEMS", "items"],
+                        ["SCOPE-ORDER", "order"],
+                    ] as const) {
+                        const promotion = await createPromotion(code, targetType)
+                        const rules = await getScopeRules(promotion.id)
+
+                        expect(rules).toHaveLength(1)
+                        expect(rules[0]).toEqual(
+                            expect.objectContaining({
+                                attribute: "items.offer.seller_id",
+                                operator: "eq",
+                                values: [expect.objectContaining({ value: _seller1.id })],
+                            })
+                        )
+                    }
+                })
+
+                it("scopes shipping promotions to the seller's shipping methods", async () => {
+                    const promotion = await createPromotion("SCOPE-SHIP", "shipping_methods")
+                    const rules = await getScopeRules(promotion.id)
+
+                    expect(rules).toHaveLength(1)
+                    expect(rules[0].attribute).toEqual("shipping_methods.metadata.seller_id")
+                    expect(rules[0].values[0].value).toEqual(_seller1.id)
+                })
+
+                it("moves the rule when the target type changes", async () => {
+                    const promotion = await createPromotion("SCOPE-SWITCH", "items")
+
+                    await api.post(
+                        `/vendor/promotions/${promotion.id}`,
+                        { application_method: { target_type: "shipping_methods" } },
+                        seller1Headers
+                    )
+
+                    const rules = await getScopeRules(promotion.id)
+                    expect(rules).toHaveLength(1)
+                    expect(rules[0].attribute).toEqual("shipping_methods.metadata.seller_id")
+                })
+
+                it("does not let the seller change or remove the rule", async () => {
+                    const promotion = await createPromotion("SCOPE-LOCKED", "items")
+                    const [rule] = await getScopeRules(promotion.id)
+
+                    const deleteResponse = await api
+                        .post(
+                            `/vendor/promotions/${promotion.id}/target-rules/batch`,
+                            { delete: [rule.id] },
+                            seller1Headers
+                        )
+                        .catch((e) => e.response)
+                    expect(deleteResponse.status).toEqual(400)
+
+                    const updateResponse = await api
+                        .post(
+                            `/vendor/promotions/${promotion.id}/target-rules/batch`,
+                            {
+                                update: [
+                                    { id: rule.id, operator: "eq", values: [_seller2.id] },
+                                ],
+                            },
+                            seller1Headers
+                        )
+                        .catch((e) => e.response)
+                    expect(updateResponse.status).toEqual(400)
+
+                    const rules = await getScopeRules(promotion.id)
+                    expect(rules).toHaveLength(1)
+                    expect(rules[0].id).toEqual(rule.id)
+                    expect(rules[0].values[0].value).toEqual(_seller1.id)
+                })
+
+                it("rejects the reserved attribute in seller input", async () => {
+                    const createResponse = await api
+                        .post(
+                            `/vendor/promotions`,
+                            {
+                                code: "SCOPE-SPOOF",
+                                type: "standard",
+                                application_method: {
+                                    type: "percentage",
+                                    target_type: "items",
+                                    allocation: "each",
+                                    value: 10,
+                                    max_quantity: 1,
+                                    target_rules: [
+                                        {
+                                            attribute: "items.offer.seller_id",
+                                            operator: "eq",
+                                            values: [_seller2.id],
+                                        },
+                                    ],
+                                },
+                            },
+                            seller1Headers
+                        )
+                        .catch((e) => e.response)
+                    expect(createResponse.status).toEqual(400)
+
+                    const promotion = await createPromotion("SCOPE-BATCH", "items")
+                    const batchResponse = await api
+                        .post(
+                            `/vendor/promotions/${promotion.id}/target-rules/batch`,
+                            {
+                                create: [
+                                    {
+                                        attribute: "items.offer.seller_id",
+                                        operator: "eq",
+                                        values: [_seller2.id],
+                                    },
+                                ],
+                            },
+                            seller1Headers
+                        )
+                        .catch((e) => e.response)
+                    expect(batchResponse.status).toEqual(400)
                 })
             })
 

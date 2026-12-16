@@ -6,7 +6,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { HttpTypes } from "@mercurjs/types"
 
 import { createSellerPromotionsWorkflow } from "../../../workflows/promotion"
-import { refetchPromotion } from "./helpers"
+import { assertNoSellerScopeRules, refetchPromotion } from "./helpers"
 import { validateSellerCampaign } from "../campaigns/helpers"
 import {
   VendorCreatePromotionType,
@@ -39,6 +39,8 @@ export const POST = async (
   res: MedusaResponse<HttpTypes.VendorPromotionResponse>
 ) => {
   const sellerId = req.seller_context!.seller_id
+
+  assertNoSellerScopeRules(req.validatedBody.application_method.target_rules)
 
   if (req.validatedBody.campaign_id) {
     await validateSellerCampaign(

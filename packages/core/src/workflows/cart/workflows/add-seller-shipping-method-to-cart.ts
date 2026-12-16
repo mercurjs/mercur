@@ -123,9 +123,13 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
             {
                 input,
                 shippingOptions,
+                allShippingOptions,
                 validatedMethodData,
             },
             (data) => {
+                const sellerOfOption = new Map(
+                    data.allShippingOptions.data.map((so) => [so.id, so.seller?.id])
+                )
                 const options = (data.input.options ?? []).map((option) => {
                     const shippingOption = data.shippingOptions.find(
                         (so) => so.id === option.id
@@ -151,6 +155,7 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
                         data: methodData?.[option.id] ?? {},
                         name: shippingOption.name,
                         cart_id: data.input.cart_id,
+                        metadata: { seller_id: sellerOfOption.get(shippingOption.id) ?? null },
                     }
                 })
 

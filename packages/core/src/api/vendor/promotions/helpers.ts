@@ -10,6 +10,8 @@ import {
   RuleType,
 } from "@medusajs/framework/utils"
 
+import { isSellerScopeAttribute } from "../../../workflows/promotion/utils"
+
 export const refetchPromotion = async (
   promotionId: string,
   scope: MedusaContainer,
@@ -147,6 +149,59 @@ export const validatePromotionRules = async (
     throw new MedusaError(
       MedusaError.Types.NOT_FOUND,
       `Promotion rule with id: ${missing} was not found`
+    )
+  }
+}
+
+export const assertNoSellerScopeRules = (
+  rules: Array<{ attribute?: string | null }> | undefined
+) => {
+  const reserved = (rules ?? []).find((rule) =>
+    isSellerScopeAttribute(rule.attribute)
+  )
+
+  if (reserved) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      `Rule attribute ${reserved.attribute} is managed by the marketplace`
+    )
+  }
+}
+
+export const assertSellerScopeRulesUntouched = async (
+  scope: MedusaContainer,
+  promotionId: string,
+  ruleIds: string[]
+) => {
+  if (!ruleIds.length) {
+    return
+  }
+
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+
+  const {
+    data: [promotion],
+  } = await query.graph({
+    entity: "promotion",
+    filters: { id: promotionId },
+    fields: [
+      "application_method.target_rules.id",
+      "application_method.target_rules.attribute",
+    ],
+  })
+
+  const targeted = new Set(ruleIds)
+  const reserved = (
+    (promotion?.application_method?.target_rules ?? []) as Array<{
+      id: string
+      attribute: string
+    }>
+  ).find((rule) => targeted.has(rule.id) && isSellerScopeAttribute(rule.attribute))
+
+  if (reserved) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      `Promotion rule with id: ${reserved.id} is managed by the marketplace`
     )
   }
 }
