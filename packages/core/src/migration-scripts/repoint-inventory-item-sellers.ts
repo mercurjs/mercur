@@ -8,7 +8,9 @@ import {
 import InventoryItemSellerLink from "../links/inventory-item-seller-link"
 
 // The link sets no `database.table`, so @medusajs/link-modules generates the
-// table name; `inventory_item_seller` is only its query alias.
+// table name; `inventory_item_seller` is only its query alias. This mirrors
+// `generateEntity` in @medusajs/link-modules and must follow it if Medusa
+// changes how link tables are named.
 const resolveLinkTableName = () => {
   const config = MedusaModule.getJoinerConfig(
     InventoryItemSellerLink.serviceName
@@ -68,7 +70,6 @@ export default async function repointInventoryItemSellers({
 
     // (inventory_item_id, seller_id) is the primary key and soft-deleted rows
     // keep it, so a previously dismissed owner link is revived instead.
-
     await trx.raw(
       `WITH owner AS (
          SELECT oi.inventory_item_id, min(o.seller_id) AS seller_id
