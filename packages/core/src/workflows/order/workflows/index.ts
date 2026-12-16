@@ -1,5 +1,6 @@
 export * from "./create-order-fulfillment"
 export * from "./cancel-order-fulfillment"
+export * from "./create-order-shipment"
 export * from "./confirm-return-receive"
 export * from "./confirm-exchange-request"
 export * from "./confirm-claim-request"

@@ -2,10 +2,10 @@ import {
   AuthenticatedMedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework/http"
-import { createOrderShipmentWorkflow } from "@medusajs/medusa/core-flows"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { HttpTypes } from "@mercurjs/types"
 
+import { createOrderShipmentWorkflow } from "../../../../../../../workflows/order/workflows/create-order-shipment"
 import { validateSellerOrder } from "../../../../helpers"
 import { VendorCreateShipmentType } from "../../../../validators"
 
