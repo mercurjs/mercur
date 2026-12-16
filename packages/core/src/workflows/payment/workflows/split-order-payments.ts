@@ -213,10 +213,23 @@ export const splitCapturedCartPaymentWorkflow = createWorkflow(
 
     refundPaymentsStep(plan.refunds)
 
+    // A payment that gained no capture in this run must not re-trigger the
+    // subscriber, or an order total above its payment re-plans forever.
     const capturedEvents = transform(
-      { capturedPayments },
-      ({ capturedPayments }) =>
-        capturedPayments.map((payment) => ({ id: payment.id }))
+      { plan, capturedPayments },
+      ({ plan, capturedPayments }) => {
+        const recordedCaptureIds = new Set(
+          plan.recorded.map((capture) => capture.capture_id)
+        )
+
+        return capturedPayments
+          .filter((payment) =>
+            (payment.captures ?? []).some(
+              (capture) => !recordedCaptureIds.has(capture.id)
+            )
+          )
+          .map((payment) => ({ id: payment.id }))
+      }
     )
 
     emitEventStep({
