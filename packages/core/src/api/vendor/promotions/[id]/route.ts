@@ -12,6 +12,7 @@ import { HttpTypes } from "@mercurjs/types"
 import { refetchPromotion, validateSellerPromotion } from "../helpers"
 import { VendorUpdatePromotionType } from "../validators"
 import { validateSellerCampaign } from "../../campaigns/helpers"
+import { syncSellerPromotionScopeWorkflow } from "../../../../workflows/promotion"
 
 export const GET = async (
   req: AuthenticatedMedusaRequest,
@@ -58,6 +59,13 @@ export const POST = async (
       promotionsData: [{ id, ...req.validatedBody }],
     },
   })
+
+  // A new target type needs the seller rule for that target, not the old one.
+  if (req.validatedBody.application_method?.target_type) {
+    await syncSellerPromotionScopeWorkflow(req.scope).run({
+      input: { promotion_ids: [id] },
+    })
+  }
 
   const promotion = await refetchPromotion(
     id,

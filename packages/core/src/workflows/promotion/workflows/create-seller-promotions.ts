@@ -8,7 +8,7 @@ import {
 import { CreatePromotionDTO } from "@medusajs/framework/types"
 
 import { linkSellerCampaignStep } from "../../campaign/steps"
-import { linkSellerPromotionStep } from "../steps"
+import { linkSellerPromotionStep, syncSellerPromotionScopeStep } from "../steps"
 
 type CreateSellerPromotionsWorkflowInput = {
   promotions: CreatePromotionDTO[]
@@ -33,6 +33,8 @@ export const createSellerPromotionsWorkflow = createWorkflow(
       seller_id: input.seller_id,
       promotion_ids: promotionIds,
     })
+
+    syncSellerPromotionScopeStep({ promotion_ids: promotionIds })
 
     const campaignIds = transform(createdPromotions, (promotions) =>
       promotions.map((p) => p.campaign_id).filter((id): id is string => !!id)
