@@ -638,6 +638,10 @@ export function mercurDashboardPlugin(pluginConfig: MercurConfig): Vite.Plugin {
                     __BACKEND_URL__: JSON.stringify(config.backendUrl),
                     __BASE__: JSON.stringify(config.base || "/"),
                     __VENDOR_URL__: JSON.stringify(vendorAppUrl || ""),
+                    __AUTH_TYPE__: JSON.stringify(process.env.ADMIN_AUTH_TYPE || "session"),
+                    __JWT_TOKEN_STORAGE_KEY__: JSON.stringify(
+                        process.env.ADMIN_JWT_TOKEN_STORAGE_KEY || "",
+                    ),
                 },
                 resolve: {
                     dedupe: ["i18next", "react-i18next", "react", "react-dom"],
