@@ -8,6 +8,7 @@ import { SellerRole } from "@mercurjs/types"
 import { z } from "zod"
 
 import { httpUrl } from "../../utils/http-url"
+import { sanitizeNullableRichText } from "../../../utils/sanitize-rich-text"
 
 export type VendorGetSellersParamsType = z.infer<typeof VendorGetSellersParams>
 export const VendorGetSellersParams = createFindParams({
@@ -34,7 +35,7 @@ export const CreateSellerAccount = z.object({
   member_email: z.string().email().optional(),
   first_name: z.string().nullable().optional(),
   last_name: z.string().nullable().optional(),
-  description: z.string().nullable().optional(),
+  description: z.string().nullish().transform(sanitizeNullableRichText),
   currency_code: z.string(),
   address: z
     .object({
@@ -79,7 +80,7 @@ export const UpdateSeller = z.object({
   handle: z.string().optional(),
   email: z.string().email().optional(),
   phone: z.string().nullable().optional(),
-  description: z.string().nullable().optional(),
+  description: z.string().nullish().transform(sanitizeNullableRichText),
   logo: httpUrl.nullable().optional(),
   banner: httpUrl.nullable().optional(),
   website_url: httpUrl.nullable().optional(),

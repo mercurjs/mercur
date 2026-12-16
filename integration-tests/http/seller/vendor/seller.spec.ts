@@ -154,6 +154,25 @@ medusaIntegrationTestRunner({
           expect(sellers).toEqual([])
         })
 
+        it("should sanitize the description on create", async () => {
+          const { headers } = await createUnregisteredToken()
+
+          const response = await api.post(
+            `/vendor/sellers`,
+            {
+              name: "Rich Vendor",
+              email: "richvendor@test.com",
+              member_email: "richvendor-member@test.com",
+              currency_code: "usd",
+              description: '<p>Hello</p><img src=x onerror="alert(1)">',
+            },
+            headers
+          )
+
+          expect(response.status).toEqual(201)
+          expect(response.data.seller.description).toEqual('<p>Hello</p><img src="x" />')
+        })
+
         it("should auto-generate handle from name", async () => {
           const { headers } = await createUnregisteredToken()
 
@@ -593,6 +612,30 @@ medusaIntegrationTestRunner({
             .catch((e: any) => e.response)
 
           expect(response.status).toEqual(400)
+        })
+
+        it("strips scripts and event handlers from the description", async () => {
+          const response = await api.post(
+            `/vendor/sellers/${sellerA.id}`,
+            {
+              description:
+                '<p>Nice shop</p><img src=x onerror="alert(1)"><script>alert(2)</script>',
+            },
+            headersA
+          )
+
+          expect(response.status).toEqual(200)
+          expect(response.data.seller.description).toEqual('<p>Nice shop</p><img src="x" />')
+        })
+
+        it("keeps a plain-text description unchanged", async () => {
+          const response = await api.post(
+            `/vendor/sellers/${sellerA.id}`,
+            { description: "Tom & Jerry\n5 < 6" },
+            headersA
+          )
+
+          expect(response.data.seller.description).toEqual("Tom & Jerry\n5 < 6")
         })
 
         it("accepts http(s) website urls", async () => {

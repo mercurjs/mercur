@@ -14,6 +14,7 @@ import {
   getStorefrontLocales,
   toHreflang,
 } from "@/lib/helpers/hreflang"
+import { serializeJsonLd } from "@/lib/helpers/json-ld"
 
 export async function generateMetadata({
   params,
@@ -118,7 +119,7 @@ export default async function Home({
         id="ld-org"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "Organization",
             name: siteName,
@@ -131,7 +132,7 @@ export default async function Home({
         id="ld-website"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "WebSite",
             name: siteName,
