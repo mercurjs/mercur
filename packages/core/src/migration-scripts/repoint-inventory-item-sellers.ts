@@ -1,5 +1,34 @@
+import { MedusaModule } from "@medusajs/framework/modules-sdk"
 import { ExecArgs } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import {
+  ContainerRegistrationKeys,
+  composeTableName,
+  compressName,
+} from "@medusajs/framework/utils"
+import InventoryItemSellerLink from "../links/inventory-item-seller-link"
+
+// The link sets no `database.table`, so @medusajs/link-modules generates the
+// table name; `inventory_item_seller` is only its query alias.
+const resolveLinkTableName = () => {
+  const config = MedusaModule.getJoinerConfig(
+    InventoryItemSellerLink.serviceName
+  )
+  const [primary, foreign] = config?.relationships ?? []
+
+  if (!primary || !foreign) {
+    throw new Error(`Link ${InventoryItemSellerLink.serviceName} is not loaded`)
+  }
+
+  return compressName(
+    config.databaseConfig?.tableName ??
+      composeTableName(
+        primary.serviceName,
+        primary.foreignKey,
+        foreign.serviceName,
+        foreign.foreignKey
+      ).toLowerCase()
+  )
+}
 
 type PgConnection = {
   transaction: (
@@ -17,6 +46,7 @@ export default async function repointInventoryItemSellers({
   const knex = container.resolve<PgConnection>(
     ContainerRegistrationKeys.PG_CONNECTION
   )
+  const linkTable = resolveLinkTableName()
 
   await knex.transaction(async (trx) => {
     await trx.raw(
@@ -28,13 +58,16 @@ export default async function repointInventoryItemSellers({
          GROUP BY oi.inventory_item_id
          HAVING count(DISTINCT o.seller_id) = 1
        )
-       UPDATE "inventory_item_seller" l
-       SET seller_id = owner.seller_id, updated_at = now()
+       UPDATE "${linkTable}" l
+       SET deleted_at = now(), updated_at = now()
        FROM owner
        WHERE l.inventory_item_id = owner.inventory_item_id
          AND l.deleted_at IS NULL
          AND l.seller_id <> owner.seller_id`
     )
+
+    // (inventory_item_id, seller_id) is the primary key and soft-deleted rows
+    // keep it, so a previously dismissed owner link is revived instead.
 
     await trx.raw(
       `WITH owner AS (
@@ -45,15 +78,18 @@ export default async function repointInventoryItemSellers({
          GROUP BY oi.inventory_item_id
          HAVING count(DISTINCT o.seller_id) = 1
        )
-       INSERT INTO "inventory_item_seller" (id, inventory_item_id, seller_id, created_at, updated_at)
+       INSERT INTO "${linkTable}" (id, inventory_item_id, seller_id, created_at, updated_at)
        SELECT 'link_' || replace(gen_random_uuid()::text, '-', ''),
               owner.inventory_item_id, owner.seller_id, now(), now()
        FROM owner
        WHERE NOT EXISTS (
-         SELECT 1 FROM "inventory_item_seller" l
+         SELECT 1 FROM "${linkTable}" l
          WHERE l.inventory_item_id = owner.inventory_item_id
+           AND l.seller_id = owner.seller_id
            AND l.deleted_at IS NULL
-       )`
+       )
+       ON CONFLICT (inventory_item_id, seller_id)
+       DO UPDATE SET deleted_at = NULL, updated_at = now()`
     )
   })
 }
