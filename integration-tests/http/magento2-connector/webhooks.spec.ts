@@ -79,6 +79,109 @@ medusaIntegrationTestRunner({
         expect(res.status).toEqual(400)
       })
 
+      it.each([
+        "http://169.254.169.254/latest/meta-data/",
+        "http://10.0.0.5/webhook",
+        "http://192.168.1.10/webhook",
+        "http://localhost:9000/admin",
+        "http://[::1]/webhook",
+        "http://[::ffff:127.0.0.1]/webhook",
+        "ftp://example.com/webhook",
+      ])("rejects a webhook URL that is not a public http(s) address: %s", async (url) => {
+        const res = await api
+          .post(`/admin/magento/webhooks`, { url, events: ["offer.created"] }, adminHeaders)
+          .catch((e: any) => e.response)
+        expect(res.status).toEqual(400)
+      })
+
+      it("rejects updating a webhook to a non-public address", async () => {
+        const webhook = (
+          await api.post(
+            `/admin/magento/webhooks`,
+            { url: receiver.url, events: ["offer.created"] },
+            adminHeaders
+          )
+        ).data.webhook
+
+        const res = await api
+          .post(
+            `/admin/magento/webhooks/${webhook.id}`,
+            { url: "http://169.254.169.254/latest/meta-data/" },
+            adminHeaders
+          )
+          .catch((e: any) => e.response)
+        expect(res.status).toEqual(400)
+
+        const { data } = await api.get(`/admin/magento/webhooks/${webhook.id}`, adminHeaders)
+        expect(data.webhook.url).toEqual(receiver.url)
+      })
+
+      it("refuses to deliver to a stored endpoint with a non-public address", async () => {
+        const service = appContainer.resolve("magento_webhook")
+        const [endpoint] = await service.createMagentoWebhookEndpoints([
+          {
+            url: "http://169.254.169.254/latest/meta-data/",
+            secret: "a".repeat(32),
+            events: ["seller.updated"],
+          },
+        ])
+
+        const { headers } = await createSellerUser(appContainer, {
+          email: "metadata@test.com",
+          name: "Metadata",
+        })
+        await api.post(`/vendor/sellers/me`, { name: "Metadata Renamed" }, headers)
+
+        let delivery: any
+        await waitFor(async () => {
+          const { data } = await api.get(
+            `/admin/magento/webhooks/${endpoint.id}/deliveries`,
+            adminHeaders
+          )
+          delivery = data.deliveries.find((d: any) => d.status === "failed")
+          return !!delivery
+        })
+        expect(delivery.response_status).toBeNull()
+        expect(delivery.response_body).toContain("not a public address")
+      })
+
+      it("does not follow redirects from the webhook endpoint", async () => {
+        const target = await startWebhookReceiver()
+        receiver.respondWith.status = 302
+        receiver.respondWith.location = target.url
+
+        try {
+          const webhook = (
+            await api.post(
+              `/admin/magento/webhooks`,
+              { url: receiver.url, events: ["seller.updated"] },
+              adminHeaders
+            )
+          ).data.webhook
+
+          const { headers } = await createSellerUser(appContainer, {
+            email: "redirect@test.com",
+            name: "Redirect",
+          })
+          await api.post(`/vendor/sellers/me`, { name: "Redirect Renamed" }, headers)
+
+          let delivery: any
+          await waitFor(async () => {
+            const { data } = await api.get(
+              `/admin/magento/webhooks/${webhook.id}/deliveries`,
+              adminHeaders
+            )
+            delivery = data.deliveries.find((d: any) => d.status === "failed")
+            return !!delivery
+          })
+          expect(delivery.response_status).toEqual(302)
+          expect(receiver.received).toHaveLength(1)
+          expect(target.received).toHaveLength(0)
+        } finally {
+          await target.close()
+        }
+      })
+
       it("delivers a signed payload when a subscribed event fires", async () => {
         const webhook = (
           await api.post(

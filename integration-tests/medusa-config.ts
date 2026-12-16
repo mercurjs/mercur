@@ -19,7 +19,10 @@ module.exports = withMercur({
     seller_registration: true,
   },
   plugins: [
-    { resolve: '@mercurjs/magento2-connector-plugin', options: {} },
+    {
+      resolve: '@mercurjs/magento2-connector-plugin',
+      options: { allowed_webhook_hosts: ['127.0.0.1'] },
+    },
   ],
   modules: [
     {

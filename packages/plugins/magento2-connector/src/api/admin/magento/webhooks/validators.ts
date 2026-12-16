@@ -10,6 +10,12 @@ import { MAGENTO_WEBHOOK_EVENTS } from "../../../../types"
 
 const eventEnum = z.enum(MAGENTO_WEBHOOK_EVENTS)
 const statusEnum = z.enum(["pending", "delivered", "failed", "dead"])
+const webhookUrl = z
+  .string()
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value), {
+    message: "Webhook URL must use http or https",
+  })
 
 export type AdminGetMagentoWebhookParamsType = z.infer<typeof AdminGetMagentoWebhookParams>
 export const AdminGetMagentoWebhookParams = createSelectParams()
@@ -42,7 +48,7 @@ export const AdminGetMagentoWebhookDeliveriesParams = createFindParams({
 export type AdminCreateMagentoWebhookType = z.infer<typeof AdminCreateMagentoWebhook>
 export const AdminCreateMagentoWebhook = z
   .object({
-    url: z.string().url(),
+    url: webhookUrl,
     secret: z.string().min(16).optional(),
     events: z.array(eventEnum).min(1),
     is_active: z.boolean().optional(),
@@ -54,7 +60,7 @@ export const AdminCreateMagentoWebhook = z
 export type AdminUpdateMagentoWebhookType = z.infer<typeof AdminUpdateMagentoWebhook>
 export const AdminUpdateMagentoWebhook = z
   .object({
-    url: z.string().url().optional(),
+    url: webhookUrl.optional(),
     secret: z.string().min(16).optional(),
     events: z.array(eventEnum).min(1).optional(),
     is_active: z.boolean().optional(),

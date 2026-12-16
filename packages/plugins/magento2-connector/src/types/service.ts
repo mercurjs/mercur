@@ -15,7 +15,17 @@ import {
   UpdateMagentoWebhookEndpointDTO,
 } from "./common"
 
+export type MagentoWebhookModuleOptions = {
+  /**
+   * Hosts (hostname or IP literal) exempt from the public-address check on
+   * webhook URLs, e.g. a Magento instance on the same private network.
+   */
+  allowed_webhook_hosts?: string[]
+}
+
 export interface IMagentoWebhookModuleService extends IModuleService {
+  getAllowedWebhookHosts(): string[]
+
   retrieveMagentoWebhookEndpoint(
     id: string,
     config?: FindConfig<MagentoWebhookEndpointDTO>,
