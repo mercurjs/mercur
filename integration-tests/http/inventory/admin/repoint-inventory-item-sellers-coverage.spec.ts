@@ -14,7 +14,7 @@ type Seller = Awaited<ReturnType<typeof createSellerUser>>
 
 medusaIntegrationTestRunner({
   testSuite: ({ getContainer, api }) => {
-    describe("repoint-inventory-item-sellers migration script", () => {
+    describe("repoint-inventory-item-sellers migration script: missing and shared links", () => {
       let appContainer: MedusaContainer
 
       beforeAll(() => {
