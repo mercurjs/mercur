@@ -2,6 +2,8 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { SellerStatus } from "@mercurjs/types"
 
+import { sellerNotClosedFilter } from "../../../utils/seller-closure"
+
 /**
  * Sellers whose offers may be added to a cart and checked out. Unlike the
  * storefront listing, a seller awaiting approval is not blocked here: its
@@ -20,10 +22,7 @@ export const resolveOrderableSellerIds = async (
     filters: {
       ...(sellerIds ? { id: sellerIds } : {}),
       status: { $nin: [SellerStatus.SUSPENDED, SellerStatus.TERMINATED] },
-      $and: [
-        { $or: [{ closed_from: null }, { closed_from: { $gt: now } }] },
-        { $or: [{ closed_to: null }, { closed_to: { $lt: now } }] },
-      ],
+      $and: [sellerNotClosedFilter(now)],
     },
   }, {
     cache: {
