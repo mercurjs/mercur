@@ -437,6 +437,85 @@ medusaIntegrationTestRunner({
                 expect(completeResp.status).toEqual(200)
             })
 
+            it("applies a seller's shipping promotion only to that seller's shipping method", async () => {
+                const sellerA = await seedSeller({
+                    email: "ship-promo-a@test.com",
+                    name: "ShipPromoA",
+                    offerPrice: 3000,
+                })
+                const sellerB = await seedSeller({
+                    email: "ship-promo-b@test.com",
+                    name: "ShipPromoB",
+                    offerPrice: 1000,
+                })
+
+                await api.post(
+                    `/vendor/promotions`,
+                    {
+                        code: "SHIPA",
+                        type: "standard",
+                        status: "active",
+                        application_method: {
+                            type: "percentage",
+                            target_type: "shipping_methods",
+                            allocation: "each",
+                            value: 100,
+                            max_quantity: 1,
+                        },
+                    },
+                    sellerA.headers
+                )
+
+                const cart = await createAddressedCart()
+                await api.post(
+                    `/store/carts/${cart.id}/line-items`,
+                    { offer_id: sellerA.offer.id, quantity: 1 },
+                    storeHeaders
+                )
+                await api.post(
+                    `/store/carts/${cart.id}/line-items`,
+                    { offer_id: sellerB.offer.id, quantity: 1 },
+                    storeHeaders
+                )
+                await addShippingMethod(cart.id, sellerA.shippingOptionId)
+                await addShippingMethod(cart.id, sellerB.shippingOptionId)
+
+                const expectOnlyAShippingDiscounted = (current: any) => {
+                    const methodA = current.shipping_methods.find(
+                        (m: any) => m.shipping_option_id === sellerA.shippingOptionId
+                    )
+                    const methodB = current.shipping_methods.find(
+                        (m: any) => m.shipping_option_id === sellerB.shippingOptionId
+                    )
+                    expect(methodA.adjustments).toHaveLength(1)
+                    expect(methodA.adjustments[0].amount).toEqual(500)
+                    expect(methodB.adjustments ?? []).toHaveLength(0)
+                    expect(current.shipping_discount_total).toEqual(500)
+                }
+
+                const applied = await api.post(
+                    `/store/carts/${cart.id}/promotions`,
+                    { promo_codes: ["SHIPA"] },
+                    storeHeaders
+                )
+                expect(applied.status).toEqual(200)
+                expectOnlyAShippingDiscounted(applied.data.cart)
+
+                await api.post(
+                    `/store/carts/${cart.id}`,
+                    { email: "ship-promo-buyer@test.com" },
+                    storeHeaders
+                )
+                expectOnlyAShippingDiscounted(
+                    (
+                        await api.get(
+                            `/store/carts/${cart.id}?fields=*shipping_methods,*shipping_methods.adjustments,+shipping_discount_total`,
+                            storeHeaders
+                        )
+                    ).data.cart
+                )
+            })
+
             it("rejects checkout when a shipping method belongs to a seller with no items in the cart", async () => {
                 const sellerA = await seedSeller({
                     email: "orphan-a@test.com",

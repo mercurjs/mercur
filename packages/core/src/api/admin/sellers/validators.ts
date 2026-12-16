@@ -9,6 +9,7 @@ import { booleanString } from "@medusajs/medusa/api/utils/common-validators/comm
 import { AdditionalData } from "@medusajs/framework/types"
 
 import { httpUrl } from "../../utils/http-url"
+import { sanitizeNullableRichText } from "../../../utils/sanitize-rich-text"
 
 export type AdminGetSellerParamsType = z.infer<typeof AdminGetSellerParams>
 export const AdminGetSellerParams = createSelectParams()
@@ -59,7 +60,7 @@ export const CreateSeller = z.object({
   handle: z.string().optional(),
   email: z.string().email(),
   phone: z.string().nullable().optional(),
-  description: z.string().nullable().optional(),
+  description: z.string().nullish().transform(sanitizeNullableRichText),
   logo: httpUrl.nullable().optional(),
   banner: httpUrl.nullable().optional(),
   website_url: httpUrl.nullable().optional(),
@@ -86,7 +87,7 @@ export const UpdateSeller = z.object({
   handle: z.string().optional(),
   email: z.string().email().optional(),
   phone: z.string().nullable().optional(),
-  description: z.string().nullable().optional(),
+  description: z.string().nullish().transform(sanitizeNullableRichText),
   logo: httpUrl.nullable().optional(),
   banner: httpUrl.nullable().optional(),
   website_url: httpUrl.nullable().optional(),

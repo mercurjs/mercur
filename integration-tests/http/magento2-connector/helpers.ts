@@ -12,13 +12,13 @@ export type ReceivedWebhook = {
 export type WebhookReceiver = {
   url: string
   received: ReceivedWebhook[]
-  respondWith: { status: number }
+  respondWith: { status: number; location?: string }
   close: () => Promise<void>
 }
 
 export const startWebhookReceiver = async (): Promise<WebhookReceiver> => {
   const received: ReceivedWebhook[] = []
-  const respondWith = { status: 200 }
+  const respondWith: WebhookReceiver["respondWith"] = { status: 200 }
 
   const server: Server = createServer((req, res) => {
     let body = ""
@@ -28,6 +28,9 @@ export const startWebhookReceiver = async (): Promise<WebhookReceiver> => {
     req.on("end", () => {
       received.push({ headers: req.headers, body })
       res.statusCode = respondWith.status
+      if (respondWith.location) {
+        res.setHeader("location", respondWith.location)
+      }
       res.end("ok")
     })
   })

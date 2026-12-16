@@ -40,6 +40,26 @@ module.exports = withMercur({
 
 Run `medusa db:migrate` afterwards.
 
+### Webhook URLs
+
+Webhook URLs must be `http` or `https` and resolve to a public address.
+Loopback, private (RFC 1918), link-local (including the `169.254.169.254`
+cloud metadata address) and other reserved ranges are rejected when an
+endpoint is created or updated, and checked again on every delivery against
+the address the connection actually uses. Redirects are never followed.
+
+If Magento runs on a private network that Mercur must reach, list its host
+in the plugin options:
+
+```ts
+plugins: [
+  {
+    resolve: "@mercurjs/magento2-connector-plugin",
+    options: { allowed_webhook_hosts: ["magento.internal"] },
+  },
+],
+```
+
 ## Checkout from an external storefront
 
 1. `POST /store/carts` with `region_id` and `sales_channel_id`.

@@ -9,6 +9,7 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import { acquireLockStep, createLineItemAdjustmentsStep, createShippingMethodAdjustmentsStep, getActionsToComputeFromPromotionsStep, getPromotionCodesToApply, prepareAdjustmentsFromPromotionActionsStep, refreshPaymentCollectionForCartWorkflow, releaseLockStep, removeLineItemAdjustmentsStep, removeShippingMethodAdjustmentsStep, updateCartPromotionsStep, UpdateCartPromotionsWorkflowInput, useQueryGraphStep, validateCartStep } from "@medusajs/medusa/core-flows"
 import { cartFieldsForRefreshSteps } from "../utils"
+import { getSellerPromotionContextStep } from "../steps/get-seller-promotion-context"
 
 
 export const updateCartSellerPromotionsWorkflow = createWorkflow(
@@ -61,9 +62,12 @@ export const updateCartSellerPromotionsWorkflow = createWorkflow(
             action: action as PromotionActions,
         })
 
+        const sellerPromotionContext = getSellerPromotionContextStep({ cart })
+
         const actions = getActionsToComputeFromPromotionsStep({
             computeActionContext: cart,
             promotionCodesToApply,
+            additional_promotion_context: sellerPromotionContext,
         })
 
         const {

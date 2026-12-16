@@ -1,6 +1,10 @@
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 
-import { nextWebhookAttemptAt, signWebhookBody } from "../../../modules/magento-webhook/utils"
+import {
+  nextWebhookAttemptAt,
+  postWebhook,
+  signWebhookBody,
+} from "../../../modules/magento-webhook/utils"
 import {
   IMagentoWebhookModuleService,
   MAGENTO_WEBHOOK_MODULE,
@@ -38,8 +42,8 @@ export const sendMagentoWebhookDeliveryStep = createStep(
     let responseBody: string | null = null
 
     try {
-      const response = await fetch(endpoint.url, {
-        method: "POST",
+      const response = await postWebhook({
+        url: endpoint.url,
         headers: {
           "content-type": "application/json",
           "user-agent": "mercur-magento2-connector",
@@ -48,10 +52,12 @@ export const sendMagentoWebhookDeliveryStep = createStep(
           "x-mercur-signature": signWebhookBody(body, endpoint.secret),
         },
         body,
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        maxResponseLength: MAX_RESPONSE_BODY,
+        allowedHosts: service.getAllowedWebhookHosts(),
       })
       responseStatus = response.status
-      responseBody = (await response.text()).slice(0, MAX_RESPONSE_BODY)
+      responseBody = response.body
     } catch (error) {
       responseBody = String(error instanceof Error ? error.message : error).slice(
         0,

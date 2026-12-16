@@ -709,6 +709,20 @@ medusaIntegrationTestRunner({
           )
         })
 
+        it("should sanitize the seller description", async () => {
+          const response = await api.post(
+            `/admin/sellers/${sellerA.id}`,
+            {
+              description:
+                '<p>About</p><img src=x onerror="alert(1)"><script>alert(2)</script>',
+            },
+            adminHeaders
+          )
+
+          expect(response.status).toEqual(200)
+          expect(response.data.seller.description).toEqual('<p>About</p><img src="x" />')
+        })
+
         it("should not change status through the generic update", async () => {
           const response = await api
             .post(

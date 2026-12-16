@@ -3,6 +3,7 @@ import { SellerDTO } from "@mercurjs/types"
 import { Chat } from "../Chat/Chat"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@medusajs/ui"
+import { isRichText, sanitizeRichText } from "@/lib/helpers/sanitize-rich-text"
 
 export const SellerHeading = ({
   seller,
@@ -32,12 +33,16 @@ export const SellerHeading = ({
         )}
       </div>
       <div className="px-5 pb-5">
-        <p
-          dangerouslySetInnerHTML={{
-            __html: seller.description ?? "",
-          }}
-          className="label-md"
-        />
+        {seller.description && isRichText(seller.description) ? (
+          <div
+            dangerouslySetInnerHTML={{
+              __html: sanitizeRichText(seller.description),
+            }}
+            className="label-md"
+          />
+        ) : (
+          <p className="label-md whitespace-pre-line">{seller.description}</p>
+        )}
       </div>
     </div>
   )

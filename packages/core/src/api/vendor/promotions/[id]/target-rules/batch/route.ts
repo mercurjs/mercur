@@ -8,6 +8,8 @@ import { RuleType } from "@medusajs/framework/utils"
 import { HttpTypes } from "@mercurjs/types"
 
 import {
+  assertNoSellerScopeRules,
+  assertSellerScopeRulesUntouched,
   refetchBatchRules,
   validatePromotionRules,
   validateSellerPromotion,
@@ -27,6 +29,14 @@ export const POST = async (
 
   await validateSellerPromotion(req.scope, req.seller_context!.seller_id, id)
   await validatePromotionRules(req.scope, id, RuleType.TARGET_RULES, [
+    ...(req.validatedBody.update ?? []).map((rule) => rule.id),
+    ...(req.validatedBody.delete ?? []),
+  ])
+  assertNoSellerScopeRules([
+    ...(req.validatedBody.create ?? []),
+    ...(req.validatedBody.update ?? []),
+  ])
+  await assertSellerScopeRulesUntouched(req.scope, id, [
     ...(req.validatedBody.update ?? []).map((rule) => rule.id),
     ...(req.validatedBody.delete ?? []),
   ])
