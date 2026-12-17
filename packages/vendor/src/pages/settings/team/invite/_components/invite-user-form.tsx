@@ -10,6 +10,7 @@ import {
   StatusBadge,
   Text,
   Tooltip,
+  toast,
 } from "@medusajs/ui";
 import { createColumnHelper } from "@tanstack/react-table";
 import { format } from "date-fns";
@@ -108,6 +109,7 @@ export const InviteUserForm = () => {
         role_id: values.role_id as SellerRole,
       });
       form.reset();
+      toast.success(t("users.inviteSentToast", { email: values.email }));
     } catch (error) {
       if (isFetchError(error) && error.status === 400) {
         form.setError("root", {
@@ -116,6 +118,8 @@ export const InviteUserForm = () => {
         });
         return;
       }
+
+      toast.error((error as Error).message);
     }
   });
 
