@@ -50,6 +50,7 @@ export type CommissionRateDTO = {
   currency_code: string | null
   include_tax: boolean
   include_shipping: boolean
+  apply_after_discounts: boolean
   is_enabled: boolean
   is_default: boolean
   rules?: CommissionRuleDTO[]
@@ -76,7 +77,8 @@ export interface CommissionCalculationItemLine {
   tax_total?: BigNumberInput
 
   /**
-   * Line total after discounts — the ceiling a provider must not exceed.
+   * Line total after discounts — the ceiling a provider must not exceed, and
+   * the base when the matched rate has apply_after_discounts.
    */
   total?: BigNumberInput
 
@@ -109,6 +111,12 @@ export interface CommissionCalculationShippingLine {
    * The tax total of the shipping method (used when include_tax is true).
    */
   tax_total?: BigNumberInput
+
+  /**
+   * Shipping total after discounts (the base when the global rate has
+   * apply_after_discounts).
+   */
+  total?: BigNumberInput
 }
 
 export interface CommissionCalculationContext {

@@ -84,6 +84,14 @@ export const GlobalCommissionSection = () => {
                   : t("commissions.global.notIncluded")
               }
             />
+            <SectionRow
+              title={t("commissions.global.base")}
+              value={
+                rate.apply_after_discounts
+                  ? t("commissions.global.afterDiscounts")
+                  : t("commissions.global.beforeDiscounts")
+              }
+            />
           </>
         )}
     </Container>

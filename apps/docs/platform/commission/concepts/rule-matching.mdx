@@ -63,7 +63,7 @@ The global rate has no rules, so its specificity is 0 and any matching scoped ra
 
 Shipping methods aren’t matched against rules. If the global rate has `include_shipping` set, every shipping method on the order gets a line from it, with the description `Shipping Commission`. Otherwise shipping isn’t commissioned.
 
-The global rate’s `include_tax` flag applies to shipping too, adding the method’s `tax_total` to its `subtotal`. For a fixed global rate, each shipping method gets the fixed amount.
+The global rate’s `include_tax` flag applies to shipping too, adding the method’s `tax_total` to its `subtotal`. So does `apply_after_discounts`, which takes the method’s amount after discounts as the base. For a fixed global rate, each shipping method gets the fixed amount.
 
 ## Rates load once per batch
 

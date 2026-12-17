@@ -42,6 +42,7 @@ export const CreateCommissionRuleForm = () => {
       fixed_values: {},
       include_tax: false,
       include_shipping: false,
+      apply_after_discounts: false,
     },
   });
 
@@ -67,6 +68,7 @@ export const CreateCommissionRuleForm = () => {
           : {}),
         include_tax: values.include_tax,
         include_shipping: values.include_shipping,
+        apply_after_discounts: values.apply_after_discounts,
         is_enabled: true,
         ...(rules.length > 0 ? { rules } : {}),
         additional_data: values.additional_data,

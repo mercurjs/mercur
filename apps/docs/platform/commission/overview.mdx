@@ -19,7 +19,7 @@ Commission is the marketplace’s cut of a seller order. You define rates as a p
 
 The Commission module covers configuration, resolution, and the per-order record:
 
-- **Percentage or fixed rates**: a percent of the line subtotal, or a flat amount per line
+- **Percentage or fixed rates**: a percent of the line subtotal (or of the amount after discounts, with `apply_after_discounts`), or a flat amount per line
 - **Per-currency amounts**: a fixed rate holds one amount per currency and falls back to its `value`
 - **Five scoping dimensions**: rules match on `product`, `product_type`, `product_collection`, `product_category`, and `seller`
 - **Most specific wins**: the matching rate scoped on the most dimensions wins, and ties go to the oldest rate

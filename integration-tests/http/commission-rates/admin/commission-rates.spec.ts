@@ -278,7 +278,7 @@ medusaIntegrationTestRunner({
             adminHeaders
           )
 
-          expect(response.status).toEqual(201)
+          expect(response.status).toEqual(200)
           expect(response.data.commission_rate).toEqual(
             expect.objectContaining({
               name: "Standard Commission",
@@ -307,7 +307,7 @@ medusaIntegrationTestRunner({
             adminHeaders
           )
 
-          expect(response.status).toEqual(201)
+          expect(response.status).toEqual(200)
           expect(response.data.commission_rate).toEqual(
             expect.objectContaining({
               name: "Fixed Commission",
@@ -338,7 +338,7 @@ medusaIntegrationTestRunner({
             adminHeaders
           )
 
-          expect(response.status).toEqual(201)
+          expect(response.status).toEqual(200)
           expect(response.data.commission_rate).toEqual(
             expect.objectContaining({
               code: "TAX_SHIP_INCL",
@@ -367,7 +367,7 @@ medusaIntegrationTestRunner({
             adminHeaders
           )
 
-          expect(response.status).toEqual(201)
+          expect(response.status).toEqual(200)
           expect(response.data.commission_rate).toEqual(
             expect.objectContaining({
               name: "Seller Specific Rate",
@@ -699,7 +699,7 @@ medusaIntegrationTestRunner({
             adminHeaders
           )
 
-          expect(createResponse.status).toEqual(201)
+          expect(createResponse.status).toEqual(200)
           expect(createResponse.data.commission_rate).toEqual(
             expect.objectContaining({
               id: expect.any(String),

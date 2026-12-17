@@ -15,6 +15,7 @@ const CommissionRate = model.define("commission_rate", {
   value: model.bigNumber(),
   include_tax: model.boolean().default(false),
   include_shipping: model.boolean().default(false),
+  apply_after_discounts: model.boolean().default(false),
   rules: model.hasMany(() => CommissionRule, {
     mappedBy: "commission_rate",
   }),

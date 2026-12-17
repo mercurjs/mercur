@@ -9,6 +9,7 @@ export const COMMISSION_RATE_FIELDS = [
   "currency_code",
   "include_tax",
   "include_shipping",
+  "apply_after_discounts",
   "is_enabled",
   "is_default",
   "created_at",

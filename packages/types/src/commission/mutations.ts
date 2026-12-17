@@ -31,6 +31,7 @@ export interface CreateCommissionRateDTO {
   currency_code?: string | null
   include_tax?: boolean
   include_shipping?: boolean
+  apply_after_discounts?: boolean
   is_enabled?: boolean
   is_default?: boolean
 }
@@ -44,6 +45,7 @@ export interface UpdateCommissionRateDTO {
   currency_code?: string | null
   include_tax?: boolean
   include_shipping?: boolean
+  apply_after_discounts?: boolean
   is_enabled?: boolean
   is_default?: boolean
 }

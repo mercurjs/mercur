@@ -103,3 +103,78 @@ describe("SystemCommissionProvider.getCommissionLinesBatch", () => {
     expect(list).not.toHaveBeenCalled()
   })
 })
+
+describe("SystemCommissionProvider apply_after_discounts", () => {
+  const globalRate = (overrides: Record<string, unknown>) => ({
+    id: "rate_global",
+    code: "global",
+    type: "percentage",
+    value: 10,
+    is_enabled: true,
+    is_default: true,
+    include_tax: false,
+    include_shipping: true,
+    apply_after_discounts: false,
+    currency_code: null,
+    created_at: new Date("2026-01-01T00:00:00Z"),
+    rules: [],
+    values: [],
+    ...overrides,
+  })
+
+  const linesFor = async (rate: ReturnType<typeof globalRate>) => {
+    const provider = new SystemCommissionProvider({
+      commissionRateService: { list: jest.fn(async () => [rate]) } as never,
+    })
+    return provider.getCommissionLines({
+      currency_code: "usd",
+      items: [
+        {
+          id: "item",
+          subtotal: 100,
+          tax_total: 9,
+          total: 99,
+          product: { id: "prod" },
+        },
+      ],
+      shipping_methods: [{ id: "sm", subtotal: 20, tax_total: 0, total: 10 }],
+    })
+  }
+
+  it("uses the pre-discount subtotal when the flag is off", async () => {
+    const lines = await linesFor(globalRate({}))
+
+    expect(lines).toEqual([
+      expect.objectContaining({ item_id: "item", amount: 10 }),
+      expect.objectContaining({ shipping_method_id: "sm", amount: 2 }),
+    ])
+  })
+
+  it("uses the amount after discounts, excluding tax, when the flag is on", async () => {
+    const lines = await linesFor(globalRate({ apply_after_discounts: true }))
+
+    expect(lines).toEqual([
+      expect.objectContaining({ item_id: "item", amount: 9 }),
+      expect.objectContaining({ shipping_method_id: "sm", amount: 1 }),
+    ])
+  })
+
+  it("uses the total after discounts including tax when include_tax is on", async () => {
+    const lines = await linesFor(
+      globalRate({ apply_after_discounts: true, include_tax: true })
+    )
+
+    expect(lines[0]).toEqual(expect.objectContaining({ amount: 9.9 }))
+  })
+
+  it("leaves fixed rates unaffected", async () => {
+    const lines = await linesFor(
+      globalRate({ type: "fixed", value: 5, apply_after_discounts: true })
+    )
+
+    expect(lines).toEqual([
+      expect.objectContaining({ item_id: "item", amount: 5 }),
+      expect.objectContaining({ shipping_method_id: "sm", amount: 5 }),
+    ])
+  })
+})

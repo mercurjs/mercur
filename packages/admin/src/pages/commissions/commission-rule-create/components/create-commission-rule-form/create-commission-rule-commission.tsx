@@ -69,6 +69,12 @@ export const CreateCommissionRuleCommission = () => {
             label={t("commissions.fields.shippingIncluded")}
             description={t("commissions.fields.shippingIncludedHint")}
           />
+          <SwitchBox
+            control={form.control}
+            name="apply_after_discounts"
+            label={t("commissions.fields.afterDiscounts")}
+            description={t("commissions.fields.afterDiscountsHint")}
+          />
         </div>
         <FormExtensionZone
           model="commission_rate"

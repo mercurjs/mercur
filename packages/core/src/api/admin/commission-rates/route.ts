@@ -53,5 +53,5 @@ export const POST = async (
     filters: { id: result[0].id },
   })
 
-  res.status(201).json({ commission_rate })
+  res.status(200).json({ commission_rate })
 }

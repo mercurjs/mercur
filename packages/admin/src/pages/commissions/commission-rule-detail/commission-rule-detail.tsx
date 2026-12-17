@@ -152,6 +152,14 @@ const CommissionSection = ({ rule }: { rule: CommissionRate }) => {
             : t("commissions.global.notIncluded")
         }
       />
+      <SectionRow
+        title={t("commissions.global.base")}
+        value={
+          rule.apply_after_discounts
+            ? t("commissions.global.afterDiscounts")
+            : t("commissions.global.beforeDiscounts")
+        }
+      />
     </Container>
   );
 };
