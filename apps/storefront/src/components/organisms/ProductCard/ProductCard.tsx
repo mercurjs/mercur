@@ -2,26 +2,18 @@
 
 import Image from "next/image"
 import { Button } from '@/components/atoms/Button/Button';
-import { HttpTypes } from "@medusajs/types"
 import { cn } from "@/lib/utils"
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
-import { getProductPrice } from "@/lib/helpers/get-product-price"
-import { Product } from "@/types/product"
+import type { ProductCardData } from "@/lib/helpers/product-card-data"
 
 export const ProductCard = ({
   product,
   className,
 }: {
-  product: HttpTypes.StoreProduct | Product,
+  product: ProductCardData,
   className?: string
 }) => {
-  if (!product) {
-    return null
-  }
-
-  const { cheapestPrice } = getProductPrice({ product: product as HttpTypes.StoreProduct })
-
-  const productName = String(product.title || "Product")
+  const productName = product.title || "Product"
 
   return (
     <div
@@ -85,11 +77,10 @@ export const ProductCard = ({
           <div className="w-full">
             <h3 className="heading-sm truncate" data-testid="product-card-title">{product.title}</h3>
             <div className="flex items-center gap-2 mt-2" data-testid="product-card-price">
-              <p className="font-medium" data-testid="product-card-current-price">{cheapestPrice?.calculated_price}</p>
-              {cheapestPrice?.calculated_price !==
-                cheapestPrice?.original_price && (
+              <p className="font-medium" data-testid="product-card-current-price">{product.price?.calculated}</p>
+              {product.price?.calculated !== product.price?.original && (
                 <p className="text-sm text-gray-500 line-through" data-testid="product-card-original-price">
-                  {cheapestPrice?.original_price}
+                  {product.price?.original}
                 </p>
               )}
             </div>
