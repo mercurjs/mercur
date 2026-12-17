@@ -244,6 +244,86 @@ medusaIntegrationTestRunner({
                 expect(productRows).toHaveLength(1)
             })
 
+            it("scopes the grouped list to the requested variants via variant_id", async () => {
+                const scopedProduct = await createVendorProduct(
+                    api,
+                    seller1Headers,
+                    {
+                        title: `Variant Scoped ${Date.now()}`,
+                        variants: [{ title: "Default" }],
+                    }
+                )
+                const otherProduct = await createVendorProduct(
+                    api,
+                    seller1Headers,
+                    {
+                        title: `Variant Other ${Date.now()}`,
+                        variants: [{ title: "Default" }],
+                    }
+                )
+                const variantId = scopedProduct.variants[0].id
+
+                const sp1 = await createProfile("v1")
+                const sp2 = await createProfile("v2")
+
+                await api.post(
+                    `/vendor/offers`,
+                    {
+                        sku: "VARIANT-S1",
+                        variant_id: variantId,
+                        shipping_profile_id: sp1,
+                        inventory_items: [{}],
+                        prices: [{ amount: 1000, currency_code: "usd" }],
+                    },
+                    seller1Headers
+                )
+                await api.post(
+                    `/vendor/offers`,
+                    {
+                        sku: "VARIANT-S2",
+                        variant_id: variantId,
+                        shipping_profile_id: sp2,
+                        inventory_items: [{}],
+                        prices: [{ amount: 1500, currency_code: "usd" }],
+                    },
+                    seller2Headers
+                )
+                await api.post(
+                    `/vendor/offers`,
+                    {
+                        sku: "VARIANT-OTHER",
+                        variant_id: otherProduct.variants[0].id,
+                        shipping_profile_id: sp1,
+                        inventory_items: [{}],
+                        prices: [{ amount: 900, currency_code: "usd" }],
+                    },
+                    seller1Headers
+                )
+
+                const res = await api.get(
+                    `/admin/offers?group_by_seller=true&variant_id[]=${variantId}&fields=${LIST_FIELDS}`,
+                    adminHeaders
+                )
+
+                expect(res.status).toEqual(200)
+                expect(res.data.count).toEqual(2)
+                expect(res.data.offers).toHaveLength(2)
+                expect(res.data.offers).toEqual(
+                    expect.arrayContaining([
+                        expect.objectContaining({
+                            product_id: scopedProduct.id,
+                            seller_id: seller1.id,
+                            variant_id: variantId,
+                        }),
+                        expect.objectContaining({
+                            product_id: scopedProduct.id,
+                            seller_id: seller2.id,
+                            variant_id: variantId,
+                        }),
+                    ])
+                )
+            })
+
             it("scopes the flat offer list to a single store via seller_id with category and collection", async () => {
                 const product = await createVendorProduct(api, seller1Headers, {
                     title: `Picker Product ${Date.now()}`,
