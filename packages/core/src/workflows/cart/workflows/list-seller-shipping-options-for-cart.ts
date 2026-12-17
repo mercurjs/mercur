@@ -2,16 +2,28 @@ import {
     createHook,
     createWorkflow,
     transform,
+    when,
     WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
-import { AdditionalData, ShippingOptionDTO } from "@medusajs/framework/types"
 import {
+    AdditionalData,
+    CalculatedShippingOptionPrice,
+    CalculateShippingOptionPriceDTO,
+    ShippingOptionDTO,
+} from "@medusajs/framework/types"
+import {
+    calculateShippingOptionsPricesStep,
     getTranslatedShippingOptionsStep,
     useQueryGraphStep,
     useRemoteQueryStep,
     validatePresenceOfStep,
 } from "@medusajs/medusa/core-flows"
-import { deduplicate, filterObjectByKeys, isDefined } from "@medusajs/framework/utils"
+import {
+    deduplicate,
+    filterObjectByKeys,
+    isDefined,
+    ShippingOptionPriceType,
+} from "@medusajs/framework/utils"
 import { cartFieldsForPricingContext, pricingContextResult, shippingOptionsContextResult } from "../utils"
 import { SellerDTO } from "@mercurjs/types"
 
@@ -23,6 +35,13 @@ export type ListSellerShippingOptionsForCartWorkflowInput = {
     fields?: string[]
 } & AdditionalData
 
+type ItemWithShippingProfile = {
+    offer?: { shipping_profile_id?: string | null } | null
+    variant?: {
+        product?: { shipping_profile?: { id?: string } | null } | null
+    } | null
+}
+
 
 export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
     "list-seller-shipping-options-for-cart",
@@ -32,10 +51,19 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
             filters: { id: input.cart_id },
             fields: [
                 ...cartFieldsForPricingContext,
+                "shipping_address.*",
                 "items.*",
                 "items.variant.id",
+                "items.variant.weight",
+                "items.variant.length",
+                "items.variant.height",
+                "items.variant.width",
+                "items.variant.material",
+                "items.variant.product.id",
+                "items.variant.product.shipping_profile.id",
                 "items.offer.id",
                 "items.offer.seller_id",
+                "items.offer.shipping_profile_id",
                 "items.offer.inventory_items.id",
                 "items.offer.inventory_items.requires_shipping",
                 "items.offer.inventory_items.location_levels.*",
@@ -242,11 +270,63 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
             variables: queryVariables,
         }).config({ name: "shipping-options-query" })
 
-        const shippingOptionsWithPrice = transform(
+        const calculatedPricesInput = transform(
             { shippingOptions, cart },
-            ({ shippingOptions, cart }) =>
-                shippingOptions.map((shippingOption) => {
-                    const price = shippingOption.calculated_price
+            ({ shippingOptions, cart }): CalculateShippingOptionPriceDTO[] =>
+                shippingOptions
+                    .filter(
+                        (option) =>
+                            option.price_type === ShippingOptionPriceType.CALCULATED
+                    )
+                    .map((option) => ({
+                        id: option.id,
+                        provider_id: option.provider_id,
+                        optionData: option.data ?? {},
+                        data: {},
+                        context: {
+                            ...cart,
+                            items: (cart.items ?? []).filter(
+                                (item: ItemWithShippingProfile) =>
+                                    !!option.shipping_profile_id &&
+                                    (item.offer?.shipping_profile_id ??
+                                        item.variant?.product?.shipping_profile?.id) ===
+                                        option.shipping_profile_id
+                            ),
+                            from_location:
+                                option.service_zone?.fulfillment_set?.location ?? {},
+                        },
+                    }))
+        )
+
+        const calculatedPrices = when(
+            "has-calculated-shipping-options",
+            { calculatedPricesInput },
+            ({ calculatedPricesInput }) => calculatedPricesInput.length > 0
+        ).then(() => calculateShippingOptionsPricesStep(calculatedPricesInput))
+
+        const shippingOptionsWithPrice = transform(
+            { shippingOptions, cart, calculatedPricesInput, calculatedPrices },
+            ({ shippingOptions, cart, calculatedPricesInput, calculatedPrices }) => {
+                const providerPriceByOptionId = new Map<
+                    string,
+                    CalculatedShippingOptionPrice
+                >()
+                calculatedPricesInput.forEach((priceInput, index) => {
+                    const providerPrice = calculatedPrices?.[index]
+                    if (providerPrice) {
+                        providerPriceByOptionId.set(priceInput.id, providerPrice)
+                    }
+                })
+
+                return shippingOptions.map((shippingOption) => {
+                    const providerPrice = providerPriceByOptionId.get(shippingOption.id)
+                    const price = providerPrice
+                        ? {
+                              calculated_amount: providerPrice.calculated_amount,
+                              is_calculated_price_tax_inclusive:
+                                  providerPrice.is_calculated_price_tax_inclusive,
+                          }
+                        : shippingOption.calculated_price
 
                     const locationId =
                         shippingOption.service_zone.fulfillment_set.location.id
@@ -278,12 +358,14 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
 
                     return {
                         ...shippingOption,
+                        calculated_price: price,
                         amount: price?.calculated_amount,
                         is_tax_inclusive: !!price?.is_calculated_price_tax_inclusive,
                         insufficient_inventory:
                             itemsAtLocationWithoutAvailableQuantity.length > 0,
                     }
                 })
+            }
         )
 
         const translatedShippingOptions = getTranslatedShippingOptionsStep({
