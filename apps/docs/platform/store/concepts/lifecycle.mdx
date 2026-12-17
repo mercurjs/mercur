@@ -48,12 +48,9 @@ Termination isn’t final: `unterminateSellerWorkflow` brings a store back as `s
 
 A scheduled closure takes a store offline for a window without changing its status. Set `closed_from` and `closed_to`, and optionally a `closure_note` for the reason. Both the operator and the store’s own members can set these fields.
 
-The Store API filter shows a store only when both bounds allow it:
+The Store API hides a store while now falls inside the window: at least one bound is set, `closed_from` is `null` or not later than now, and `closed_to` is `null` or later than now. A missing bound leaves that side of the window open.
 
-- **`closed_from`**: `null`, or later than now
-- **`closed_to`**: `null`, or earlier than now
-
-The store comes back once `closed_to` passes, with no job or workflow involved. Set the fields as the closure starts, for example from a scheduled job, because a future `closed_to` hides the store right away even when `closed_from` is also in the future.
+You can schedule a closure ahead of time: the store stays visible until `closed_from`, and comes back once `closed_to` passes, with no job or workflow involved.
 
 ```ts
 import { updateSellersWorkflow } from "@mercurjs/core/workflows"
