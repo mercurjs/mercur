@@ -129,6 +129,42 @@ describe("SystemCommissionProvider.getCommissionLinesBatch", () => {
     ])
   })
 
+  it("credits the marketplace-funded discount when no rate matches the item", async () => {
+    const provider = new SystemCommissionProvider({
+      commissionRateService: { list: jest.fn(async () => []) } as never,
+    })
+
+    const [lines] = await provider.getCommissionLinesBatch([
+      {
+        order_id: "order_d",
+        currency_code: "usd",
+        items: [
+          {
+            id: "item_d",
+            subtotal: 100,
+            marketplace_discount_total: 5,
+            marketplace_percentage_by_promotion: { promo_a: 100 },
+            product: { id: "prod_d", seller: { id: "seller_d" } },
+          },
+        ],
+        shipping_methods: [],
+      },
+    ])
+
+    expect(lines).toEqual([
+      expect.objectContaining({
+        item_id: "item_d",
+        code: "marketplace_discount",
+        amount: -5,
+        commission_rate_id: null,
+        data: {
+          marketplace_discount_total: 5,
+          marketplace_percentage_by_promotion: { promo_a: 100 },
+        },
+      }),
+    ])
+  })
+
   it("skips the rate query for an empty batch", async () => {
     const { provider, list } = buildProvider()
 

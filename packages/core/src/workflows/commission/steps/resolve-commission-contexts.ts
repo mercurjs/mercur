@@ -25,6 +25,8 @@ type ItemAdjustment = {
   promotion_id?: string | null
 }
 
+type PromotionAdjustment = ItemAdjustment & { promotion_id: string }
+
 type OrderWithAdjustments = {
   id: string
   items?: { id: string; adjustments?: ItemAdjustment[] | null }[] | null
@@ -60,11 +62,12 @@ const withMarketplaceDiscounts = async (
   orders: OrderWithAdjustments[],
   isRefresh: boolean
 ): Promise<CommissionCalculationContext[]> => {
-  const adjustmentsByItem = new Map<string, ItemAdjustment[]>()
+  const adjustmentsByItem = new Map<string, PromotionAdjustment[]>()
   for (const order of orders) {
     for (const item of order.items ?? []) {
       const adjustments = (item.adjustments ?? []).filter(
-        (adjustment) => !!adjustment.promotion_id
+        (adjustment): adjustment is PromotionAdjustment =>
+          !!adjustment.promotion_id
       )
       if (adjustments.length) {
         adjustmentsByItem.set(item.id, adjustments)
@@ -80,7 +83,7 @@ const withMarketplaceDiscounts = async (
     ...new Set(
       [...adjustmentsByItem.values()]
         .flat()
-        .map((adjustment) => adjustment.promotion_id as string)
+        .map((adjustment) => adjustment.promotion_id)
     ),
   ]
 
@@ -126,10 +129,10 @@ const withMarketplaceDiscounts = async (
       let discount: BigNumberInput = 0
 
       for (const adjustment of adjustments) {
-        const promotionId = adjustment.promotion_id as string
+        const { promotion_id } = adjustment
         const percentage =
-          saved?.[promotionId] ?? currentPercentages.get(promotionId) ?? 0
-        percentages[promotionId] = percentage
+          saved?.[promotion_id] ?? currentPercentages.get(promotion_id) ?? 0
+        percentages[promotion_id] = percentage
         discount = MathBN.add(
           discount,
           MathBN.div(
@@ -161,6 +164,10 @@ export const resolveCommissionContextsStep = createStep(
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
 
     if (input.contexts) {
+      if (!input.order_ids.length) {
+        return new StepResponse(input.contexts)
+      }
+
       const { data: placed } = await query.graph({
         entity: "order",
         fields: ADJUSTMENT_FIELDS,

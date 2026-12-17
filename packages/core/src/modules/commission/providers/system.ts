@@ -243,7 +243,7 @@ export class SystemCommissionProvider implements ICommissionProvider {
         amount: MathBN.convert(MathBN.sub(amount, marketplaceDiscount)).toNumber(),
         commission_rate_id: matchedRate.id,
         provider_id: SystemCommissionProvider.identifier,
-        ...(promotionCostData ? { data: promotionCostData } : {}),
+        data: promotionCostData,
       })
     }
 
