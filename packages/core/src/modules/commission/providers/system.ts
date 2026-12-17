@@ -106,10 +106,8 @@ export class SystemCommissionProvider implements ICommissionProvider {
   }
 
   /**
-   * The line amount a percentage rate applies to: the pre-discount subtotal,
-   * or the total after discounts when the rate has `apply_after_discounts`
-   * (lines without a `total` fall back to the subtotal). Tax is added or
-   * kept only when the rate has `include_tax`.
+   * The amount a percentage rate applies to. Under `apply_after_discounts`,
+   * a line without a `total` falls back to its subtotal.
    */
   private baseAmount(
     rate: CommissionRateEntity,
