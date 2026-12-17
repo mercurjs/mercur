@@ -24,7 +24,12 @@ import {
     isDefined,
     ShippingOptionPriceType,
 } from "@medusajs/framework/utils"
-import { cartFieldsForPricingContext, pricingContextResult, shippingOptionsContextResult } from "../utils"
+import {
+    cartFieldsForPricingContext,
+    filterCartItemsByShippingOption,
+    pricingContextResult,
+    shippingOptionsContextResult,
+} from "../utils"
 import { SellerDTO } from "@mercurjs/types"
 
 export type ListSellerShippingOptionsForCartWorkflowInput = {
@@ -34,14 +39,6 @@ export type ListSellerShippingOptionsForCartWorkflowInput = {
     option_ids?: string[]
     fields?: string[]
 } & AdditionalData
-
-type ItemWithShippingProfile = {
-    offer?: { shipping_profile_id?: string | null } | null
-    variant?: {
-        product?: { shipping_profile?: { id?: string } | null } | null
-    } | null
-}
-
 
 export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
     "list-seller-shipping-options-for-cart",
@@ -61,6 +58,11 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
                 "items.variant.material",
                 "items.variant.product.id",
                 "items.variant.product.shipping_profile.id",
+                "items.product.id",
+                "items.product.collection_id",
+                "items.product.categories.id",
+                "items.product.tags.id",
+                "items.product.weight",
                 "items.offer.id",
                 "items.offer.seller_id",
                 "items.offer.shipping_profile_id",
@@ -271,9 +273,17 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
         }).config({ name: "shipping-options-query" })
 
         const calculatedPricesInput = transform(
-            { shippingOptions, cart },
-            ({ shippingOptions, cart }): CalculateShippingOptionPriceDTO[] =>
-                shippingOptions
+            { shippingOptions, cart, validStockLocations },
+            ({ shippingOptions, cart, validStockLocations }): CalculateShippingOptionPriceDTO[] => {
+                const fulfillmentSetLocationMap = new Map(
+                    validStockLocations.flatMap(({ stock_location }) =>
+                        (stock_location.fulfillment_sets ?? []).map(
+                            (fulfillmentSet) => [fulfillmentSet.id, stock_location] as const
+                        )
+                    )
+                )
+
+                return shippingOptions
                     .filter(
                         (option) =>
                             option.price_type === ShippingOptionPriceType.CALCULATED
@@ -285,17 +295,14 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
                         data: {},
                         context: {
                             ...cart,
-                            items: (cart.items ?? []).filter(
-                                (item: ItemWithShippingProfile) =>
-                                    !!option.shipping_profile_id &&
-                                    (item.offer?.shipping_profile_id ??
-                                        item.variant?.product?.shipping_profile?.id) ===
-                                        option.shipping_profile_id
-                            ),
+                            items: filterCartItemsByShippingOption(cart.items, option),
                             from_location:
-                                option.service_zone?.fulfillment_set?.location ?? {},
+                                fulfillmentSetLocationMap.get(
+                                    option.service_zone.fulfillment_set_id
+                                ) ?? {},
                         },
                     }))
+            }
         )
 
         const calculatedPrices = when(
