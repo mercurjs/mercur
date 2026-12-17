@@ -24,6 +24,18 @@ type OfferFilters = Record<string, unknown> & { group_by_seller?: boolean }
 const toArray = (value: unknown): string[] =>
   (Array.isArray(value) ? value : [value]).map(String)
 
+const GROUPED_FILTER_COLUMNS = [
+  "id",
+  "product_id",
+  "seller_id",
+  "variant_id",
+  "shipping_profile_id",
+  "sku",
+  "ean",
+  "upc",
+  "condition_id",
+] as const
+
 class OfferModuleService
   extends MedusaService({
     Offer,
@@ -114,11 +126,10 @@ class OfferModuleService
 
     const scoped = () => {
       const qb = knex("offer").whereNull("deleted_at")
-      if (rest.product_id !== undefined) {
-        qb.whereIn("product_id", toArray(rest.product_id))
-      }
-      if (rest.seller_id !== undefined) {
-        qb.whereIn("seller_id", toArray(rest.seller_id))
+      for (const column of GROUPED_FILTER_COLUMNS) {
+        if (rest[column] !== undefined && rest[column] !== null) {
+          qb.whereIn(column, toArray(rest[column]))
+        }
       }
       return qb
     }
