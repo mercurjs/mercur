@@ -27,7 +27,7 @@ export async function generateMetadata({
 
   const cat = await getCategoryByHandle(categoryHandle)
   if (!cat) {
-    return {}
+    notFound()
   }
 
   let locales: string[] = []

@@ -4,9 +4,11 @@ import {
   ProductDetailsPage,
   ProductDetailsPageSkeleton,
 } from "@/components/sections/ProductDetailsPage/ProductDetailsPage"
+import { listOffers } from "@/lib/data/offers"
 import { listProducts } from "@/lib/data/products"
 import { generateProductMetadata } from "@/lib/helpers/seo"
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 export async function generateMetadata({
   params,
@@ -19,6 +21,16 @@ export async function generateMetadata({
     countryCode: locale,
     queryParams: { handle: [handle], limit: 1 },
   }).then(({ response }) => response.products[0])
+
+  if (!prod) {
+    notFound()
+  }
+
+  const { offers } = await listOffers({ productId: prod.id, countryCode: locale })
+
+  if (!offers.length) {
+    notFound()
+  }
 
   return generateProductMetadata(prod, locale)
 }

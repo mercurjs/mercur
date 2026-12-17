@@ -108,6 +108,108 @@ async function getCountryCode(
   }
 }
 
+const HANDLE_ROUTES = [
+  { segment: 'products', endpoint: '/store/products', key: 'products', needsRegion: true },
+  { segment: 'collections', endpoint: '/store/collections', key: 'collections', needsRegion: false },
+  {
+    segment: 'categories',
+    endpoint: '/store/product-categories',
+    key: 'product_categories',
+    needsRegion: false
+  },
+  { segment: 'sellers', endpoint: '/store/sellers', key: 'sellers', needsRegion: false }
+];
+
+const HANDLE_CHECK_TIMEOUT_MS = 3000;
+
+const isDocumentRequest = (request: NextRequest) =>
+  (request.method === 'GET' || request.method === 'HEAD') &&
+  !request.headers.has('rsc') &&
+  !request.headers.has('next-router-prefetch');
+
+type StoreListItem = { id?: string; handle?: string };
+
+async function listStore(
+  endpoint: string,
+  key: string,
+  params: Record<string, string>
+): Promise<StoreListItem[] | null> {
+  const response = await fetch(`${BACKEND_URL}${endpoint}?${new URLSearchParams(params)}`, {
+    headers: { 'x-publishable-api-key': PUBLISHABLE_API_KEY! },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(HANDLE_CHECK_TIMEOUT_MS)
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const json: Record<string, StoreListItem[] | undefined> = await response.json();
+  const items = json[key];
+
+  return Array.isArray(items) ? items : null;
+}
+
+// With cacheComponents the page streams a 200 shell before its handle lookup
+// resolves, so notFound() there can't change the status. Checking here lets
+// a missing handle get a real 404.
+async function handleExists(
+  request: NextRequest,
+  locale: string,
+  pathnameWithoutLocale: string,
+  cacheId: string
+): Promise<boolean> {
+  const [, segment, rawHandle, ...rest] = pathnameWithoutLocale.split('/');
+  const route = HANDLE_ROUTES.find(r => r.segment === segment);
+
+  if (!route || !rawHandle || rest.some(Boolean) || !BACKEND_URL || !isDocumentRequest(request)) {
+    return true;
+  }
+
+  try {
+    const handle = decodeURIComponent(rawHandle);
+    const params: Record<string, string> = { handle, fields: 'id,handle', limit: '1' };
+
+    if (route.needsRegion) {
+      const region = (await getRegionMap(cacheId)).get(locale.toLowerCase());
+
+      if (!region) {
+        return true;
+      }
+
+      params.region_id = region.id;
+    }
+
+    const items = await listStore(route.endpoint, route.key, params);
+
+    if (!items) {
+      return true;
+    }
+
+    const match = items.find(item => item.handle === handle);
+
+    if (!match) {
+      return false;
+    }
+
+    // Products are a shared catalog: only the store offers API hides suspended
+    // or closed sellers, so a product no visible seller offers counts as missing.
+    if (route.segment !== 'products' || !match.id) {
+      return true;
+    }
+
+    const offers = await listStore('/store/offers', 'offers', {
+      product_id: match.id,
+      fields: 'id',
+      limit: '1'
+    });
+
+    return !offers || offers.length > 0;
+  } catch {
+    return true;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.includes('.')) {
     return NextResponse.next();
@@ -137,6 +239,13 @@ export async function proxy(request: NextRequest) {
     if (token && isTokenExpired(token)) {
       return makeAuthRedirect(request, locale, 'sessionExpired');
     }
+  }
+
+  if (
+    looksLikeLocale &&
+    !(await handleExists(request, urlSegment, pathnameWithoutLocale, cacheId))
+  ) {
+    return NextResponse.rewrite(new URL(`/${urlSegment}/not-found`, request.url));
   }
 
   if (looksLikeLocale && cacheIdCookie) {
