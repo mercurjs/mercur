@@ -28,6 +28,7 @@ import {
 } from "@medusajs/framework/workflows-sdk";
 import {
   createApiKeysWorkflow,
+  createCollectionsWorkflow,
   createLocationFulfillmentSetWorkflow,
   createProductCategoriesWorkflow,
   createRegionsWorkflow,
@@ -299,6 +300,36 @@ export default async function seedDemoData({ container }: ExecArgs) {
     result.forEach((c) => catByName.set(c.name, c));
   }
   logger.info("Finished seeding product categories.");
+
+  logger.info("Seeding product collections...");
+  const COLLECTIONS = [
+    { title: "Luxury", handle: "luxury" },
+    { title: "Vintage", handle: "vintage" },
+    { title: "Casual", handle: "casual" },
+    { title: "Streetwear", handle: "streetwear" },
+    { title: "Y2K", handle: "y2k" },
+    { title: "Boho", handle: "boho" },
+  ];
+
+  const existingCollections = await productModule.listProductCollections({
+    handle: COLLECTIONS.map((c) => c.handle),
+  });
+  const collectionIdByHandle = new Map(
+    existingCollections.map((c) => [c.handle, c.id])
+  );
+  const missingCollections = COLLECTIONS.filter(
+    (c) => !collectionIdByHandle.has(c.handle)
+  );
+  if (missingCollections.length) {
+    const { result } = await createCollectionsWorkflow(container).run({
+      input: { collections: missingCollections },
+    });
+    result.forEach((c) => collectionIdByHandle.set(c.handle, c.id));
+  }
+  const collectionIds = COLLECTIONS.map(
+    (c) => collectionIdByHandle.get(c.handle)!
+  );
+  logger.info("Finished seeding product collections.");
 
   // Global product attributes (Mercur product-attribute module). Each is a
   // multi_select variant axis so it maps to a native Medusa product option and
@@ -773,6 +804,7 @@ export default async function seedDemoData({ container }: ExecArgs) {
     return {
       title: item.title,
       category_ids: [nextChildId(item.category)],
+      collection_id: collectionIds[index % collectionIds.length],
       description: buildProductDescription(item),
       handle,
       weight: item.footwear ? 1200 : 400,
