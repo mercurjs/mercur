@@ -4,6 +4,7 @@ import {
   ProductDetailsPage,
   ProductDetailsPageSkeleton,
 } from "@/components/sections/ProductDetailsPage/ProductDetailsPage"
+import { listOffers } from "@/lib/data/offers"
 import { listProducts } from "@/lib/data/products"
 import { generateProductMetadata } from "@/lib/helpers/seo"
 import type { Metadata } from "next"
@@ -22,6 +23,12 @@ export async function generateMetadata({
   }).then(({ response }) => response.products[0])
 
   if (!prod) {
+    notFound()
+  }
+
+  const { offers } = await listOffers({ productId: prod.id, countryCode: locale })
+
+  if (!offers.length) {
     notFound()
   }
 

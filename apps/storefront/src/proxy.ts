@@ -127,6 +127,29 @@ const isDocumentRequest = (request: NextRequest) =>
   !request.headers.has('rsc') &&
   !request.headers.has('next-router-prefetch');
 
+type StoreListItem = { id?: string; handle?: string };
+
+async function listStore(
+  endpoint: string,
+  key: string,
+  params: Record<string, string>
+): Promise<StoreListItem[] | null> {
+  const response = await fetch(`${BACKEND_URL}${endpoint}?${new URLSearchParams(params)}`, {
+    headers: { 'x-publishable-api-key': PUBLISHABLE_API_KEY! },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(HANDLE_CHECK_TIMEOUT_MS)
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const json: Record<string, StoreListItem[] | undefined> = await response.json();
+  const items = json[key];
+
+  return Array.isArray(items) ? items : null;
+}
+
 // With cacheComponents the page streams a 200 shell before its handle lookup
 // resolves, so notFound() there can't change the status. Checking here lets
 // a missing handle get a real 404.
@@ -145,7 +168,7 @@ async function handleExists(
 
   try {
     const handle = decodeURIComponent(rawHandle);
-    const params = new URLSearchParams({ handle, fields: 'handle', limit: '1' });
+    const params: Record<string, string> = { handle, fields: 'id,handle', limit: '1' };
 
     if (route.needsRegion) {
       const region = (await getRegionMap(cacheId)).get(locale.toLowerCase());
@@ -154,23 +177,34 @@ async function handleExists(
         return true;
       }
 
-      params.set('region_id', region.id);
+      params.region_id = region.id;
     }
 
-    const response = await fetch(`${BACKEND_URL}${route.endpoint}?${params}`, {
-      headers: { 'x-publishable-api-key': PUBLISHABLE_API_KEY! },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(HANDLE_CHECK_TIMEOUT_MS)
-    });
+    const items = await listStore(route.endpoint, route.key, params);
 
-    if (!response.ok) {
+    if (!items) {
       return true;
     }
 
-    const json: Record<string, { handle?: string }[] | undefined> = await response.json();
-    const items = json[route.key];
+    const match = items.find(item => item.handle === handle);
 
-    return !Array.isArray(items) || items.some(item => item.handle === handle);
+    if (!match) {
+      return false;
+    }
+
+    // Products are a shared catalog: only the store offers API hides suspended
+    // or closed sellers, so a product no visible seller offers counts as missing.
+    if (route.segment !== 'products' || !match.id) {
+      return true;
+    }
+
+    const offers = await listStore('/store/offers', 'offers', {
+      product_id: match.id,
+      fields: 'id',
+      limit: '1'
+    });
+
+    return !offers || offers.length > 0;
   } catch {
     return true;
   }

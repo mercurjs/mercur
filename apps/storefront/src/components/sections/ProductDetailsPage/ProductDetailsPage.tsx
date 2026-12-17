@@ -30,6 +30,10 @@ export const ProductDetailsPage = async ({
     userPromise,
   ])
 
+  if (!offers.length) {
+    notFound()
+  }
+
   return (
     <>
       <div className="flex flex-col md:flex-row lg:gap-12" data-testid="product-details-page">
