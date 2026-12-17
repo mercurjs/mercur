@@ -21,7 +21,7 @@ export async function generateMetadata({
     queryParams: { handle: [handle], limit: 1 },
   }).then(({ response }) => response.products[0])
 
-  if (!prod || prod.seller?.store_status === "SUSPENDED") {
+  if (!prod) {
     notFound()
   }
 
