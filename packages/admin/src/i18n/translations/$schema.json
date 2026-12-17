@@ -12306,6 +12306,9 @@
         "sendInvite": {
           "type": "string"
         },
+        "inviteSentToast": {
+          "type": "string"
+        },
         "pendingInvites": {
           "type": "string"
         },
@@ -12313,6 +12316,9 @@
           "type": "string"
         },
         "resendInvite": {
+          "type": "string"
+        },
+        "inviteResentToast": {
           "type": "string"
         },
         "copyInviteLink": {
@@ -12428,9 +12434,11 @@
         "inviteUser",
         "inviteUserHint",
         "sendInvite",
+        "inviteSentToast",
         "pendingInvites",
         "deleteInviteWarning",
         "resendInvite",
+        "inviteResentToast",
         "copyInviteLink",
         "expiredOnDate",
         "validFromUntil",

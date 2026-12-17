@@ -12836,6 +12836,9 @@
         "sendInvite": {
           "type": "string"
         },
+        "inviteSentToast": {
+          "type": "string"
+        },
         "selectRole": {
           "type": "string"
         },
@@ -13003,6 +13006,7 @@
         "inviteUser",
         "inviteUserHint",
         "sendInvite",
+        "inviteSentToast",
         "selectRole",
         "pendingInvites",
         "deleteInviteWarning",
