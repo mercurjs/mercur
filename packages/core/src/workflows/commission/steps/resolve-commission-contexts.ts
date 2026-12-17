@@ -1,17 +1,15 @@
-import { BigNumberInput, MedusaContainer } from "@medusajs/framework/types"
-import {
-  ContainerRegistrationKeys,
-  MathBN,
-  MedusaError,
-} from "@medusajs/framework/utils"
+import { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
-import {
-  CommissionCalculationContext,
-  MercurModules,
-  PromotionCostDTO,
-} from "@mercurjs/types"
+import { CommissionCalculationContext, MercurModules } from "@mercurjs/types"
 
 import type PromotionCostModuleService from "../../../modules/promotion-cost/service"
+import { getMarketplacePercentage } from "../../promotion-cost/utils/get-marketplace-percentage"
+import {
+  OrderWithAdjustments,
+  applyMarketplaceDiscounts,
+  getPromotionAdjustmentsByItem,
+} from "../utils/apply-marketplace-discounts"
 
 export type ResolveCommissionContextsStepInput = {
   order_ids: string[]
@@ -19,17 +17,11 @@ export type ResolveCommissionContextsStepInput = {
   fields: string[]
 }
 
-type ItemAdjustment = {
-  amount: BigNumberInput
-  raw_amount?: BigNumberInput | null
-  promotion_id?: string | null
-}
-
-type PromotionAdjustment = ItemAdjustment & { promotion_id: string }
-
-type OrderWithAdjustments = {
-  id: string
-  items?: { id: string; adjustments?: ItemAdjustment[] | null }[] | null
+type CommissionLineSnapshot = {
+  item_id: string | null
+  data: {
+    marketplace_percentage_by_promotion?: Record<string, number>
+  } | null
 }
 
 const ADJUSTMENT_FIELDS = [
@@ -40,117 +32,60 @@ const ADJUSTMENT_FIELDS = [
   "items.adjustments.promotion_id",
 ]
 
-const marketplacePercentageOf = (cost: PromotionCostDTO): number => {
-  if (cost.cost_bearer === "marketplace") {
-    return 100
-  }
-  if (cost.cost_bearer === "shared") {
-    return cost.shared_marketplace_percentage ?? 0
-  }
-  return 0
+const listMarketplacePercentages = async (
+  container: MedusaContainer,
+  promotionIds: string[]
+): Promise<Map<string, number>> => {
+  const costs = await container
+    .resolve<PromotionCostModuleService>(MercurModules.PROMOTION_COST)
+    .listPromotionCosts({ promotion_id: promotionIds })
+
+  return new Map(
+    costs.map((cost) => [cost.promotion_id, getMarketplacePercentage(cost)])
+  )
 }
 
-/**
- * Splits each item's promotion discounts between the seller and the
- * marketplace. A promotion without a cost record is funded by the seller. On a
- * refresh only the percentage saved on the item's commission line counts, and an
- * item without one stays seller-funded, so editing a promotion never moves money
- * on orders already placed.
- */
-const withMarketplaceDiscounts = async (
+// A refresh keeps the split saved on the order's commission lines at placement,
+// so changing a promotion's cost bearer never moves money on orders already
+// placed. The split is read per order so items added by an order edit get it too.
+const listSavedMarketplacePercentages = async (
   container: MedusaContainer,
-  contexts: CommissionCalculationContext[],
-  orders: OrderWithAdjustments[],
-  isRefresh: boolean
-): Promise<CommissionCalculationContext[]> => {
-  const adjustmentsByItem = new Map<string, PromotionAdjustment[]>()
+  orders: OrderWithAdjustments[]
+): Promise<Map<string, Record<string, number>>> => {
+  const orderIdByItem = new Map<string, string>()
   for (const order of orders) {
     for (const item of order.items ?? []) {
-      const adjustments = (item.adjustments ?? []).filter(
-        (adjustment): adjustment is PromotionAdjustment =>
-          !!adjustment.promotion_id
-      )
-      if (adjustments.length) {
-        adjustmentsByItem.set(item.id, adjustments)
-      }
+      orderIdByItem.set(item.id, order.id)
     }
   }
 
-  if (!adjustmentsByItem.size) {
-    return contexts
-  }
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: lines } = await query.graph({
+    entity: "commission_line",
+    fields: ["item_id", "data"],
+    filters: { item_id: [...orderIdByItem.keys()] },
+  })
 
-  const currentPercentages = new Map<string, number>()
-  const savedPercentages = new Map<string, Record<string, number>>()
-  if (!isRefresh) {
-    const promotionIds = [
-      ...new Set(
-        [...adjustmentsByItem.values()]
-          .flat()
-          .map((adjustment) => adjustment.promotion_id)
-      ),
-    ]
-    const costs = await container
-      .resolve<PromotionCostModuleService>(MercurModules.PROMOTION_COST)
-      .listPromotionCosts({ promotion_id: promotionIds })
-    for (const cost of costs) {
-      currentPercentages.set(
-        cost.promotion_id,
-        marketplacePercentageOf(cost as PromotionCostDTO)
-      )
-    }
-  } else {
-    const query = container.resolve(ContainerRegistrationKeys.QUERY)
-    const { data: lines } = await query.graph({
-      entity: "commission_line",
-      fields: ["item_id", "data"],
-      filters: { item_id: [...adjustmentsByItem.keys()] },
-    })
-    for (const line of lines as {
-      item_id: string | null
-      data: Record<string, unknown> | null
-    }[]) {
-      const saved = line.data?.marketplace_percentage_by_promotion
-      if (line.item_id && saved && typeof saved === "object") {
-        savedPercentages.set(line.item_id, saved as Record<string, number>)
-      }
+  const savedByOrder = new Map<string, Record<string, number>>()
+  for (const line of lines as CommissionLineSnapshot[]) {
+    const percentages = line.data?.marketplace_percentage_by_promotion
+    const orderId = line.item_id && orderIdByItem.get(line.item_id)
+    if (orderId && percentages) {
+      savedByOrder.set(orderId, {
+        ...savedByOrder.get(orderId),
+        ...percentages,
+      })
     }
   }
 
-  return contexts.map((context) => ({
-    ...context,
-    items: context.items?.map((item) => {
-      const adjustments = adjustmentsByItem.get(item.id)
-      if (!adjustments) {
-        return item
-      }
-
-      const saved = savedPercentages.get(item.id)
-      const percentages: Record<string, number> = {}
-      let discount: BigNumberInput = 0
-
-      for (const adjustment of adjustments) {
-        const { promotion_id } = adjustment
-        const percentage = isRefresh
-          ? saved?.[promotion_id] ?? 0
-          : currentPercentages.get(promotion_id) ?? 0
-        percentages[promotion_id] = percentage
-        discount = MathBN.add(
-          discount,
-          MathBN.div(
-            MathBN.mult(adjustment.raw_amount ?? adjustment.amount, percentage),
-            100
-          )
-        )
-      }
-
-      return {
-        ...item,
-        marketplace_discount_total: MathBN.convert(discount).toNumber(),
-        marketplace_percentage_by_promotion: percentages,
-      }
-    }),
-  }))
+  const savedByItem = new Map<string, Record<string, number>>()
+  for (const [itemId, orderId] of orderIdByItem) {
+    const percentages = savedByOrder.get(orderId)
+    if (percentages) {
+      savedByItem.set(itemId, percentages)
+    }
+  }
+  return savedByItem
 }
 
 export const resolveCommissionContextsStepId = "resolve-commission-contexts"
@@ -176,15 +111,31 @@ export const resolveCommissionContextsStep = createStep(
         filters: { id: input.order_ids },
       })
 
+      const adjustmentsByItem = getPromotionAdjustmentsByItem(
+        placed as OrderWithAdjustments[]
+      )
+      if (!adjustmentsByItem.size) {
+        return new StepResponse(input.contexts)
+      }
+
+      const promotionIds = new Set(
+        [...adjustmentsByItem.values()]
+          .flat()
+          .map((adjustment) => adjustment.promotion_id)
+      )
+      const percentages = await listMarketplacePercentages(container, [
+        ...promotionIds,
+      ])
+
       return new StepResponse(
-        await withMarketplaceDiscounts(
-          container,
+        applyMarketplaceDiscounts(
           input.contexts,
-          placed as OrderWithAdjustments[],
-          false
+          adjustmentsByItem,
+          (_itemId, promotionId) => percentages.get(promotionId) ?? 0
         )
       )
     }
+
     const { data: orders } = await query.graph({
       entity: "order",
       fields: input.fields,
@@ -232,12 +183,23 @@ export const resolveCommissionContextsStep = createStep(
       })),
     }))
 
+    const adjustmentsByItem = getPromotionAdjustmentsByItem(
+      orders as OrderWithAdjustments[]
+    )
+    if (!adjustmentsByItem.size) {
+      return new StepResponse(contexts)
+    }
+
+    const saved = await listSavedMarketplacePercentages(
+      container,
+      orders as OrderWithAdjustments[]
+    )
+
     return new StepResponse(
-      await withMarketplaceDiscounts(
-        container,
+      applyMarketplaceDiscounts(
         contexts,
-        orders as OrderWithAdjustments[],
-        true
+        adjustmentsByItem,
+        (itemId, promotionId) => saved.get(itemId)?.[promotionId] ?? 0
       )
     )
   }

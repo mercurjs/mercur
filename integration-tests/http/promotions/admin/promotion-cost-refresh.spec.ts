@@ -19,6 +19,7 @@ import {
   generatePublishableKey,
   generateStoreHeaders,
 } from "../../../helpers/create-admin-user"
+import { createVendorProduct } from "../../../helpers/create-product"
 import { seedSellerOfferWithShipping } from "../../../helpers/split-order-checkout"
 
 jest.setTimeout(180000)
@@ -35,7 +36,14 @@ type CommissionService = {
   }) => Promise<unknown>
   listCommissionLines: (filters: {
     item_id: string[]
-  }) => Promise<{ id: string; amount: number; data: Record<string, unknown> | null }[]>
+  }) => Promise<
+    {
+      id: string
+      item_id: string
+      amount: number
+      data: Record<string, unknown> | null
+    }[]
+  >
   updateCommissionLines: (
     data: { id: string; data: Record<string, unknown> | null }[]
   ) => Promise<unknown>
@@ -60,6 +68,7 @@ medusaIntegrationTestRunner({
       let regionId: string
       let salesChannelId: string
       let offerId: string
+      let secondOfferId: string
       let defaultRateId: string
 
       beforeAll(() => {
@@ -99,6 +108,37 @@ medusaIntegrationTestRunner({
           offerPrice: 10000,
         })
         offerId = seeded.offer.id
+
+        const secondProduct = await createVendorProduct(api, seeded.headers, {
+          title: "Promotion Refresh Second Product",
+          sku: "PROMO-REFRESH-SECOND",
+        })
+        await api.post(
+          `/vendor/sales-channels/${salesChannelId}/products`,
+          { add: [secondProduct.id] },
+          seeded.headers
+        )
+        secondOfferId = (
+          await api.post(
+            `/vendor/offers`,
+            {
+              sku: "PROMO-REFRESH-SECOND-OFFER",
+              variant_id: secondProduct.variants[0].id,
+              shipping_profile_id: seeded.offer.shipping_profile_id,
+              inventory_items: [
+                {
+                  title: "Promotion Refresh Second Inventory",
+                  required_quantity: 1,
+                  stock_levels: [
+                    { location_id: seeded.stockLocationId, stocked_quantity: 100 },
+                  ],
+                },
+              ],
+              prices: [{ amount: 10000, currency_code: "usd" }],
+            },
+            seeded.headers
+          )
+        ).data.offer.id
 
         await createPayoutAccountWorkflow(container).run({
           input: { seller_id: seeded.sellerId, data: {}, context: {} },
@@ -161,7 +201,10 @@ medusaIntegrationTestRunner({
           adminHeaders
         )
 
-      const placeOrderWithPromotion = async (code: string): Promise<PlacedOrder> => {
+      const placeOrderWithPromotion = async (
+        code: string,
+        offerIds: string[] = [offerId]
+      ): Promise<PlacedOrder> => {
         const cart = (
           await api.post(
             `/store/carts`,
@@ -170,7 +213,9 @@ medusaIntegrationTestRunner({
           )
         ).data.cart
 
-        await api.post(`/store/carts/${cart.id}/line-items`, { offer_id: offerId, quantity: 1 }, storeHeaders)
+        for (const id of offerIds) {
+          await api.post(`/store/carts/${cart.id}/line-items`, { offer_id: id, quantity: 1 }, storeHeaders)
+        }
         await api.post(`/store/carts/${cart.id}/promotions`, { promo_codes: [code] }, storeHeaders)
 
         const address = {
@@ -260,6 +305,38 @@ medusaIntegrationTestRunner({
 
         const payout = await payOut(order.id)
         expect(Number(payout.amount)).toEqual(9000)
+      })
+
+      it("applies the order's saved split to an item whose own line carries no snapshot", async () => {
+        const promotion = await createPromotion("ORDERSPLIT5")
+        await setCost(promotion.id, "marketplace")
+
+        const order = await placeOrderWithPromotion("ORDERSPLIT5", [offerId, secondOfferId])
+        expect(order.items).toHaveLength(2)
+
+        const placedLines = await commissionService.listCommissionLines({
+          item_id: order.items.map((item) => item.id),
+        })
+        expect(placedLines).toHaveLength(2)
+        await commissionService.updateCommissionLines([
+          { id: placedLines[1].id, data: null },
+        ])
+
+        await setCost(promotion.id, "store")
+        await refresh(order.id)
+
+        const lines = await commissionService.listCommissionLines({
+          item_id: order.items.map((item) => item.id),
+        })
+        expect(lines).toHaveLength(2)
+        for (const line of lines) {
+          expect(Number(line.amount)).toEqual(500)
+          expect(line.data).toEqual(
+            expect.objectContaining({
+              marketplace_percentage_by_promotion: { [promotion.id]: 100 },
+            })
+          )
+        }
       })
 
       it("keeps a placed order seller-funded when no commission line was written for it", async () => {
