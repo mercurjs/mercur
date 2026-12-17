@@ -81,6 +81,20 @@ export interface CommissionCalculationItemLine {
   total?: BigNumberInput
 
   /**
+   * The part of the line's promotion discounts the marketplace funds, per the
+   * promotions' cost bearer. The system provider deducts it from the line's
+   * commission so the seller is not charged for it.
+   */
+  marketplace_discount_total?: BigNumberInput
+
+  /**
+   * The marketplace-funded percentage (0-100) of each promotion applied to the
+   * line, keyed by promotion ID. Kept on the commission line so a refresh of
+   * an order already placed keeps the split it was placed with.
+   */
+  marketplace_percentage_by_promotion?: Record<string, number>
+
+  /**
    * The product of the line item.
    */
   product?: {

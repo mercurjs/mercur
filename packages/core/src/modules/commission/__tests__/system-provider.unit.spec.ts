@@ -96,6 +96,39 @@ describe("SystemCommissionProvider.getCommissionLinesBatch", () => {
     expect(batches).toEqual(single)
   })
 
+  it("deducts the marketplace-funded discount from the item's commission", async () => {
+    const { provider } = buildProvider()
+
+    const [lines] = await provider.getCommissionLinesBatch([
+      {
+        order_id: "order_c",
+        currency_code: "usd",
+        items: [
+          {
+            id: "item_c",
+            subtotal: 100,
+            marketplace_discount_total: 4,
+            marketplace_percentage_by_promotion: { promo_a: 50 },
+            product: { id: "prod_c", seller: { id: "seller_c" } },
+          },
+        ],
+        shipping_methods: [],
+      },
+    ])
+
+    expect(lines).toEqual([
+      expect.objectContaining({
+        item_id: "item_c",
+        code: "default",
+        amount: 6,
+        data: {
+          marketplace_discount_total: 4,
+          marketplace_percentage_by_promotion: { promo_a: 50 },
+        },
+      }),
+    ])
+  })
+
   it("skips the rate query for an empty batch", async () => {
     const { provider, list } = buildProvider()
 
