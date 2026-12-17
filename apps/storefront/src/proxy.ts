@@ -122,10 +122,18 @@ const HANDLE_ROUTES = [
 
 const HANDLE_CHECK_TIMEOUT_MS = 3000;
 
-const isDocumentRequest = (request: NextRequest) =>
-  (request.method === 'GET' || request.method === 'HEAD') &&
-  !request.headers.has('rsc') &&
-  !request.headers.has('next-router-prefetch');
+// Next strips the rsc and next-router-* headers before Proxy runs, so they cannot tell a page load
+// from a client navigation or prefetch. Browsers send Sec-Fetch-Dest: "document" for a page load,
+// "empty" for the router's fetch. A client without it (a crawler, curl) loads pages.
+const isDocumentRequest = (request: NextRequest) => {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return false;
+  }
+
+  const destination = request.headers.get('sec-fetch-dest');
+
+  return destination === null || destination === 'document';
+};
 
 type StoreListItem = { id?: string; handle?: string };
 
