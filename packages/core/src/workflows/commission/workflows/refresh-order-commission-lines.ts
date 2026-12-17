@@ -47,8 +47,8 @@ export type RefreshOrderCommissionLinesWorkflowInput = {
   order_ids: string[]
   /**
    * Calculation contexts the caller already holds (checkout builds them from
-   * the cart it just split). When given, the orders are not read again and the
-   * lines are created rather than upserted.
+   * the cart it just split). When given, only the orders' item adjustments are
+   * read and the lines are created rather than upserted.
    */
   contexts?: CommissionCalculationContext[]
 }

@@ -187,7 +187,32 @@ export class SystemCommissionProvider implements ICommissionProvider {
         this.rateMatchesItem(rate, item)
       )
 
+      const marketplaceDiscount = item.marketplace_discount_total ?? 0
+      const promotionCostData = item.marketplace_percentage_by_promotion
+        ? {
+            marketplace_discount_total:
+              MathBN.convert(marketplaceDiscount).toNumber(),
+            marketplace_percentage_by_promotion:
+              item.marketplace_percentage_by_promotion,
+          }
+        : null
+
       if (!candidates.length) {
+        if (MathBN.gt(marketplaceDiscount, 0)) {
+          commissionLines.push({
+            item_id: item.id,
+            shipping_method_id: null,
+            code: "marketplace_discount",
+            rate: 0,
+            amount: MathBN.convert(
+              MathBN.mult(marketplaceDiscount, -1)
+            ).toNumber(),
+            commission_rate_id: null,
+            provider_id: SystemCommissionProvider.identifier,
+            description: "Marketplace-funded discount",
+            data: promotionCostData,
+          })
+        }
         continue
       }
 
@@ -219,9 +244,12 @@ export class SystemCommissionProvider implements ICommissionProvider {
         shipping_method_id: null,
         code: matchedRate.code,
         rate,
-        amount,
+        amount: MathBN.convert(
+          MathBN.sub(amount, marketplaceDiscount)
+        ).toNumber(),
         commission_rate_id: matchedRate.id,
         provider_id: SystemCommissionProvider.identifier,
+        data: promotionCostData,
       })
     }
 
