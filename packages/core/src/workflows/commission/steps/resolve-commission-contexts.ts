@@ -53,8 +53,9 @@ const marketplacePercentageOf = (cost: PromotionCostDTO): number => {
 /**
  * Splits each item's promotion discounts between the seller and the
  * marketplace. A promotion without a cost record is funded by the seller. On a
- * refresh, the percentage saved on the item's commission line wins over the
- * promotion's current one, so editing a promotion leaves placed orders alone.
+ * refresh only the percentage saved on the item's commission line counts, and an
+ * item without one stays seller-funded, so editing a promotion never moves money
+ * on orders already placed.
  */
 const withMarketplaceDiscounts = async (
   container: MedusaContainer,
@@ -79,26 +80,26 @@ const withMarketplaceDiscounts = async (
     return contexts
   }
 
-  const promotionIds = [
-    ...new Set(
-      [...adjustmentsByItem.values()]
-        .flat()
-        .map((adjustment) => adjustment.promotion_id)
-    ),
-  ]
-
-  const costs = await container
-    .resolve<PromotionCostModuleService>(MercurModules.PROMOTION_COST)
-    .listPromotionCosts({ promotion_id: promotionIds })
-  const currentPercentages = new Map(
-    costs.map((cost) => [
-      cost.promotion_id,
-      marketplacePercentageOf(cost as PromotionCostDTO),
-    ])
-  )
-
+  const currentPercentages = new Map<string, number>()
   const savedPercentages = new Map<string, Record<string, number>>()
-  if (isRefresh) {
+  if (!isRefresh) {
+    const promotionIds = [
+      ...new Set(
+        [...adjustmentsByItem.values()]
+          .flat()
+          .map((adjustment) => adjustment.promotion_id)
+      ),
+    ]
+    const costs = await container
+      .resolve<PromotionCostModuleService>(MercurModules.PROMOTION_COST)
+      .listPromotionCosts({ promotion_id: promotionIds })
+    for (const cost of costs) {
+      currentPercentages.set(
+        cost.promotion_id,
+        marketplacePercentageOf(cost as PromotionCostDTO)
+      )
+    }
+  } else {
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
     const { data: lines } = await query.graph({
       entity: "commission_line",
@@ -130,8 +131,9 @@ const withMarketplaceDiscounts = async (
 
       for (const adjustment of adjustments) {
         const { promotion_id } = adjustment
-        const percentage =
-          saved?.[promotion_id] ?? currentPercentages.get(promotion_id) ?? 0
+        const percentage = isRefresh
+          ? saved?.[promotion_id] ?? 0
+          : currentPercentages.get(promotion_id) ?? 0
         percentages[promotion_id] = percentage
         discount = MathBN.add(
           discount,
