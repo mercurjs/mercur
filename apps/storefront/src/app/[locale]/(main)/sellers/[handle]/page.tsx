@@ -23,7 +23,7 @@ export async function generateMetadata({
 
   const seller = await getSellerByHandle(handle)
   if (!seller) {
-    return {}
+    notFound()
   }
 
   const baseUrl = getBaseUrl()

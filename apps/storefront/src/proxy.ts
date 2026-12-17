@@ -108,6 +108,74 @@ async function getCountryCode(
   }
 }
 
+const HANDLE_ROUTES = [
+  { segment: 'products', endpoint: '/store/products', key: 'products', needsRegion: true },
+  { segment: 'collections', endpoint: '/store/collections', key: 'collections', needsRegion: false },
+  {
+    segment: 'categories',
+    endpoint: '/store/product-categories',
+    key: 'product_categories',
+    needsRegion: false
+  },
+  { segment: 'sellers', endpoint: '/store/sellers', key: 'sellers', needsRegion: false }
+];
+
+const HANDLE_CHECK_TIMEOUT_MS = 3000;
+
+const isDocumentRequest = (request: NextRequest) =>
+  (request.method === 'GET' || request.method === 'HEAD') &&
+  !request.headers.has('rsc') &&
+  !request.headers.has('next-router-prefetch');
+
+// With cacheComponents the page streams a 200 shell before its handle lookup
+// resolves, so notFound() there can't change the status. Checking here lets
+// a missing handle get a real 404.
+async function handleExists(
+  request: NextRequest,
+  locale: string,
+  pathnameWithoutLocale: string,
+  cacheId: string
+): Promise<boolean> {
+  const [, segment, rawHandle, ...rest] = pathnameWithoutLocale.split('/');
+  const route = HANDLE_ROUTES.find(r => r.segment === segment);
+
+  if (!route || !rawHandle || rest.some(Boolean) || !BACKEND_URL || !isDocumentRequest(request)) {
+    return true;
+  }
+
+  try {
+    const handle = decodeURIComponent(rawHandle);
+    const params = new URLSearchParams({ handle, fields: 'handle', limit: '1' });
+
+    if (route.needsRegion) {
+      const region = (await getRegionMap(cacheId)).get(locale.toLowerCase());
+
+      if (!region) {
+        return true;
+      }
+
+      params.set('region_id', region.id);
+    }
+
+    const response = await fetch(`${BACKEND_URL}${route.endpoint}?${params}`, {
+      headers: { 'x-publishable-api-key': PUBLISHABLE_API_KEY! },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(HANDLE_CHECK_TIMEOUT_MS)
+    });
+
+    if (!response.ok) {
+      return true;
+    }
+
+    const json: Record<string, { handle?: string }[] | undefined> = await response.json();
+    const items = json[route.key];
+
+    return !Array.isArray(items) || items.some(item => item.handle === handle);
+  } catch {
+    return true;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.includes('.')) {
     return NextResponse.next();
@@ -137,6 +205,13 @@ export async function proxy(request: NextRequest) {
     if (token && isTokenExpired(token)) {
       return makeAuthRedirect(request, locale, 'sessionExpired');
     }
+  }
+
+  if (
+    looksLikeLocale &&
+    !(await handleExists(request, urlSegment, pathnameWithoutLocale, cacheId))
+  ) {
+    return NextResponse.rewrite(new URL(`/${urlSegment}/not-found`, request.url));
   }
 
   if (looksLikeLocale && cacheIdCookie) {
