@@ -102,14 +102,24 @@ describe('proxy handle check', () => {
     assert.equal(params.get('limit'), '1');
   });
 
-  for (const header of ['rsc', 'next-router-prefetch']) {
-    it(`skips the lookup for requests with the ${header} header`, async () => {
-      const response = await proxy(request('/de/products/does-not-exist', { [header]: '1' }));
+  // Proxy never sees the rsc or next-router-prefetch headers: Next strips them. A client
+  // navigation or prefetch is told apart by the Sec-Fetch-Dest the browser sends.
+  it('skips the lookup for a client navigation or prefetch', async () => {
+    const response = await proxy(
+      request('/de/products/does-not-exist', { 'sec-fetch-dest': 'empty' })
+    );
 
-      assert.equal(rewrittenTo(response), null);
-      assert.deepEqual(handleCalls(), []);
-    });
-  }
+    assert.equal(rewrittenTo(response), null);
+    assert.deepEqual(handleCalls(), []);
+  });
+
+  it('checks a browser page load', async () => {
+    const response = await proxy(
+      request('/de/products/does-not-exist', { 'sec-fetch-dest': 'document' })
+    );
+
+    assert.equal(rewrittenTo(response), 'http://localhost:3000/de/not-found');
+  });
 
   it('passes through when the store API answers with an error status', async () => {
     respond = url => (url.pathname === '/store/regions' ? storeApi(url) : json({}, 500));
