@@ -25,6 +25,7 @@ import {
   validateProductAttributesCategoryStep,
   validateProductAttributesNotInternalStep,
   validateProductAttributeValuesStep,
+  validateScalarAttributesTakeNoValueIdsStep,
 } from "../../product-attribute/steps"
 import { validateNoPendingProductChangeStep } from "../steps"
 import { stageProductChangeWorkflow } from "./stage-product-change"
@@ -124,6 +125,38 @@ export const productEditUpdateAttributesWorkflow: ReturnWorkflow<
           name: a.name,
           is_internal: a.is_internal,
         })),
+      ),
+    )
+
+    validateScalarAttributesTakeNoValueIdsStep(
+      transform(
+        { input, touchedAttributes },
+        ({ input, touchedAttributes }) => {
+          const attrsById = new Map(
+            (touchedAttributes as ProductAttributeDTO[]).map((a) => [a.id, a]),
+          )
+          return [
+            ...(input.add ?? []).flatMap((ref) =>
+              "id" in ref
+                ? [{ id: ref.id, value_ids: ref.value_ids ?? [] }]
+                : [],
+            ),
+            ...(input.update ?? []).map((ref) => ({
+              id: ref.id,
+              value_ids: [
+                ...(ref.value_ids ?? []),
+                ...(ref.add ?? []).filter(
+                  (entry): entry is string => typeof entry === "string",
+                ),
+              ],
+            })),
+          ].flatMap(({ id, value_ids }) => {
+            const attr = attrsById.get(id)
+            return attr
+              ? [{ name: attr.name, type: attr.type, value_ids }]
+              : []
+          })
+        },
       ),
     )
 
