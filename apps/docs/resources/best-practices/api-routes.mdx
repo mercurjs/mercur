@@ -240,7 +240,17 @@ export const POST = async (
 }
 ```
 
-`req.seller_context` gives you `seller_id`, `currency_code`, and the `seller_member`, all verified, so you never re-check membership in a handler.
+`req.seller_context` gives you `seller_id`, `currency_code`, and the `seller_member`, all verified, so you never re-check membership in a handler. `ensureSellerMiddleware` sets it, with this shape:
+
+```ts
+import type { SellerMemberDTO } from "@mercurjs/types"
+
+interface SellerContext {
+  seller_id: string
+  currency_code: string
+  seller_member: SellerMemberDTO // includes `seller`, the full store record
+}
+```
 
 <Warning>
   Never take a `seller_id` from the request body or query to decide ownership. That's caller-supplied. The only authoritative seller is `req.seller_context.seller_id`. To scope a vendor list route to the caller's data, add the `filterBySellerId()` middleware and every query is constrained automatically, with no per-handler `where`:
@@ -258,6 +268,67 @@ export const POST = async (
   }
   ```
 </Warning>
+
+## Require an approved store
+
+`ensureSellerMiddleware` refuses only `suspended` and `terminated` stores. A store waiting for approval (`pending_approval`) passes, so its team can prepare the catalog before launch. That also means anyone who registers can call your route. When a route must only serve approved stores, such as a payout or a storefront preview, add a middleware that requires `open`. The store record is already on `req.seller_context.seller_member.seller`, so the check needs no extra query.
+
+`req.seller_context` is typed inside `@mercurjs/core` only. In your project or plugin, declare it once:
+
+```ts src/types/seller-context.ts
+import type { SellerMemberDTO } from "@mercurjs/types"
+
+declare module "express" {
+  interface Request {
+    seller_context?: {
+      seller_id: string
+      currency_code: string
+      seller_member: SellerMemberDTO
+    }
+  }
+}
+```
+
+Then guard the route:
+
+```ts src/api/vendor/storefront-preview/middlewares.ts
+import {
+  AuthenticatedMedusaRequest,
+  MedusaNextFunction,
+  MedusaResponse,
+} from "@medusajs/framework/http"
+import { MedusaError } from "@medusajs/framework/utils"
+import { SellerStatus } from "@mercurjs/types"
+
+const requireOpenSeller = (
+  req: AuthenticatedMedusaRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction
+) => {
+  if (req.seller_context?.seller_member.seller.status !== SellerStatus.OPEN) {
+    return next(
+      new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "This store must be approved before it can use this route"
+      )
+    )
+  }
+
+  next()
+}
+
+export const vendorStorefrontPreviewMiddlewares = [
+  {
+    method: ["POST"],
+    matcher: "/vendor/storefront-preview",
+    middlewares: [requireOpenSeller],
+  },
+]
+```
+
+<Note>
+  Route middlewares run after the `/vendor/*` middlewares, so `req.seller_context` is set when `requireOpenSeller` runs. The status is read fresh on every request, so a store that gets suspended loses access on its next call.
+</Note>
 
 ## `queryConfig` and field selection
 
@@ -302,7 +373,7 @@ export type AdminBrandListResponse = PaginatedResponse<{
 - Only `GET` / `POST` / `DELETE` exported. Updates are `POST`.
 - Query params built with `createFindParams` / `createSelectParams`, bodies with Zod, and inferred types exported.
 - Filterable fields declared in the validator. Scoping injected via a `filterableFields` middleware, not inlined.
-- Identity read from `req.auth_context`, never the body. On vendor routes, the authoritative seller is `req.seller_context.seller_id` (set by `ensureSellerMiddleware`). Scope reads with `filterBySellerId()`.
+- Identity read from `req.auth_context`, never the body. On vendor routes, the authoritative seller is `req.seller_context.seller_id` (set by `ensureSellerMiddleware`). Scope reads with `filterBySellerId()`. Routes only approved stores may use check for `open` in a middleware.
 - `fields` prefixed with `+`/`-` to merge. Defaults declared in `queryConfig`.
 - No mutations outside a workflow.
 
