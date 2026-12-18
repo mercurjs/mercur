@@ -28,6 +28,11 @@ import { assetUrl } from "@/utils/asset-url";
 import { useSelectSeller } from "@hooks/api";
 import { isFetchError } from "@lib/is-fetch-error";
 import { sdk, setAuthToken } from "@lib/client";
+import {
+  InviteAuthStep,
+  shouldStartInSignInMode,
+  shouldSwitchToSignInOnError,
+} from "./utils";
 
 const CreateAccountBaseSchema = z.object({
   email: z.string().email(),
@@ -74,6 +79,7 @@ type DecodedInvite = {
   email: string;
   seller_name: string;
   existing_member: boolean;
+  existing_identity?: boolean;
 };
 
 export const Invite = () => {
@@ -225,7 +231,8 @@ const CreateView = ({
   const { t } = useTranslation();
   const [invalid, setInvalid] = useState(false);
 
-  const isExistingMember = invite.existing_member;
+  const hasExistingAccount = shouldStartInSignInMode(invite);
+  const [isSignInMode, setIsSignInMode] = useState(hasExistingAccount);
 
   const form = useExtendableForm({
     // Refined schemas are merged by intersection inside useExtendableForm.
@@ -238,9 +245,21 @@ const CreateView = ({
       last_name: "",
       password: "",
       repeat_password: "",
-      existing_member: isExistingMember,
+      existing_member: hasExistingAccount,
     },
   });
+
+  const switchToSignInMode = () => {
+    setIsSignInMode(true);
+    form.setValue("existing_member", true);
+    form.clearErrors(["first_name", "last_name", "repeat_password", "root"]);
+  };
+
+  const switchToRegisterMode = () => {
+    setIsSignInMode(false);
+    form.setValue("existing_member", false);
+    form.clearErrors(["root"]);
+  };
 
   const { mutateAsync: signUp, isPending: isCreatingAuthUser } =
     useSignUpForInvite();
@@ -252,8 +271,9 @@ const CreateView = ({
     useAcceptInvite();
 
   const handleSubmit = form.handleSubmit(async (data) => {
+    let step: InviteAuthStep = "auth";
     try {
-      const { token: authToken } = isExistingMember
+      const { token: authToken } = isSignInMode
         ? await signIn({
             email: data.email,
             password: data.password,
@@ -263,14 +283,16 @@ const CreateView = ({
             password: data.password,
           });
 
+      step = "accept";
       await acceptInvite({
         invite_token: token,
         auth_token: authToken,
-        first_name: isExistingMember ? undefined : data.first_name,
-        last_name: isExistingMember ? undefined : data.last_name,
+        first_name: isSignInMode ? undefined : data.first_name,
+        last_name: isSignInMode ? undefined : data.last_name,
         additional_data: data.additional_data,
       });
 
+      step = "relogin";
       // Re-login to get a fresh token with updated actor_id
       const { token: freshToken } = await signIn({
         email: data.email,
@@ -284,6 +306,15 @@ const CreateView = ({
     } catch (error) {
       if (isFetchError(error)) {
         if (error.status === 401) {
+          if (
+            shouldSwitchToSignInOnError({
+              status: error.status,
+              step,
+              isSignInMode,
+            })
+          ) {
+            switchToSignInMode();
+          }
           form.setError("root", {
             type: "manual",
             message: t("errors.invalidCredentials"),
@@ -322,14 +353,14 @@ const CreateView = ({
         })}
       </Heading>
       <Text size="small" className="text-ui-fg-subtle mt-1 mb-6">
-        {isExistingMember
+        {isSignInMode
           ? t("invite.existingMemberHint")
           : t("invite.hint")}
       </Text>
       <Form {...form}>
         <form onSubmit={handleSubmit} className="flex w-full flex-col gap-y-6">
           <div className="flex flex-col gap-y-4">
-            {!isExistingMember && (
+            {!isSignInMode && (
               <>
                 <Form.Field
                   control={form.control}
@@ -367,7 +398,9 @@ const CreateView = ({
                   <Form.Label>{t("fields.password")}</Form.Label>
                   <Form.Control>
                     <Input
-                      autoComplete="new-password"
+                      autoComplete={
+                        isSignInMode ? "current-password" : "new-password"
+                      }
                       type="password"
                       {...field}
                     />
@@ -375,7 +408,7 @@ const CreateView = ({
                 </Form.Item>
               )}
             />
-            {!isExistingMember && (
+            {!isSignInMode && (
               <Form.Field
                 control={form.control}
                 name="repeat_password"
@@ -423,7 +456,32 @@ const CreateView = ({
           </Button>
         </form>
       </Form>
-      <LoginLink />
+      {!isSignInMode ? (
+        <div className="mt-8">
+          <span className="text-ui-fg-muted txt-small">
+            {t("invite.alreadyHaveAccount", "Already have an account?")}{" "}
+            <button
+              type="button"
+              onClick={switchToSignInMode}
+              className="txt-small text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-hidden"
+            >
+              {t("invite.signIn", "Sign in")}
+            </button>
+          </span>
+        </div>
+      ) : (
+        !hasExistingAccount && (
+          <div className="mt-8">
+            <button
+              type="button"
+              onClick={switchToRegisterMode}
+              className="txt-small text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-hidden"
+            >
+              {t("invite.createAccount", "Create account")}
+            </button>
+          </div>
+        )
+      )}
     </div>
   );
 };
