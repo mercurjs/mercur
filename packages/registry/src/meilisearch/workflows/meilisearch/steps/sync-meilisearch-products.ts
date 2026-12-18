@@ -18,6 +18,10 @@ export const syncMeilisearchProductsStep = createStep(
 
     await meilisearch.ensureSettings()
 
+    // Read the index before the database: a product indexed in between would
+    // otherwise look like an orphan and be removed.
+    const indexedIds = await meilisearch.listAllIds()
+
     const { data: allProducts } = await query.graph({
       entity: 'product',
       fields: ['id', 'status'],
@@ -31,6 +35,13 @@ export const syncMeilisearchProductsStep = createStep(
         toIndex.push(product.id)
       } else {
         toDelete.push(product.id)
+      }
+    }
+
+    const existingIds = new Set(allProducts.map((product) => product.id))
+    for (const id of indexedIds) {
+      if (!existingIds.has(id)) {
+        toDelete.push(id)
       }
     }
 

@@ -14,8 +14,9 @@ Unit tests run in isolation with mocked dependencies. No Meilisearch instance or
 
 | File | Coverage |
 |------|----------|
-| `service.unit.spec.ts` | `MeilisearchModuleService` — constructor validation, `batchUpsert`, `batchDelete`, `search`, `getStatus`, `ensureSettings` |
+| `service.unit.spec.ts` | `MeilisearchModuleService` — constructor validation, `batchUpsert`, `batchDelete`, `search`, `listAllIds`, `getStatus`, `ensureSettings` |
 | `meilisearch-product.unit.spec.ts` | `filterProductsByStatus` — published/draft/deleted splitting; `findAndTransformMeilisearchProducts` — N+1 prevention (single `query.graph` call), seller field inclusion, Zod validation, options flattening |
+| `sync-workflow.unit.spec.ts` | `syncMeilisearchWorkflow` — unpublished and orphaned document removal, re-index events |
 | `store-route.unit.spec.ts` | `POST /store/meilisearch/products/search` route handler — **FR-003** seller status filter enforcement, all filter types, response shape, pagination, relevance ordering |
 | `subscribers.unit.spec.ts` | All 5 subscribers — event routing, error handling (FR-012), seller suspension/unsuspension product re-indexing, chunking for >100 products |
 
@@ -138,6 +139,7 @@ packages/registry/
       meilisearch-product.unit.spec.ts      # Transformer utility tests
       store-route.unit.spec.ts              # Store route handler tests
       subscribers.unit.spec.ts              # All subscriber tests
+      sync-workflow.unit.spec.ts            # Full re-index workflow tests
     modules/meilisearch/
       service.ts                            # MeilisearchModuleService (under test)
       types.ts                              # Types, Zod validators, events enum

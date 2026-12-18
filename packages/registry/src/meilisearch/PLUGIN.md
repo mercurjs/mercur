@@ -237,7 +237,8 @@ Returns index health and document count.
 
 #### `POST /admin/meilisearch`
 
-Triggers a full re-index of all published products.
+Triggers a full re-index of all published products. Documents whose product is
+unpublished or no longer exists in the database are removed from the index.
 
 ```json
 {

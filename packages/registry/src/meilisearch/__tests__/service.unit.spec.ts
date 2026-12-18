@@ -5,12 +5,14 @@ import { IndexType } from '../modules/meilisearch/types'
 
 const mockAddDocuments = jest.fn().mockResolvedValue({ taskUid: 1 })
 const mockDeleteDocuments = jest.fn().mockResolvedValue({ taskUid: 2 })
+const mockGetDocuments = jest.fn()
 const mockSearch = jest.fn()
 const mockGetStats = jest.fn()
 const mockUpdateSettings = jest.fn().mockResolvedValue({ taskUid: 3 })
 const mockIndex = jest.fn().mockReturnValue({
   addDocuments: mockAddDocuments,
   deleteDocuments: mockDeleteDocuments,
+  getDocuments: mockGetDocuments,
   search: mockSearch,
   getStats: mockGetStats,
   updateSettings: mockUpdateSettings,
@@ -119,6 +121,68 @@ describe('MeilisearchModuleService', () => {
       await service.batchDelete([])
 
       expect(mockDeleteDocuments).not.toHaveBeenCalled()
+    })
+  })
+
+  // ─── listAllIds ───────────────────────────────────────────────────────────
+
+  describe('listAllIds', () => {
+    const serveDocuments = (ids: string[]) =>
+      mockGetDocuments.mockImplementation(
+        async ({ offset, limit }: { offset: number; limit: number }) => ({
+          results: ids.slice(offset, offset + limit).map((id) => ({ id })),
+          offset,
+          limit,
+          total: ids.length,
+        })
+      )
+
+    it('reads every page and only asks for the id field', async () => {
+      const ids = Array.from({ length: 2500 }, (_, i) => `prod_${i}`)
+      serveDocuments(ids)
+
+      await expect(makeService().listAllIds()).resolves.toEqual(ids)
+      expect(mockGetDocuments.mock.calls.map(([params]) => params)).toEqual([
+        { fields: ['id'], limit: 1000, offset: 0 },
+        { fields: ['id'], limit: 1000, offset: 1000 },
+        { fields: ['id'], limit: 1000, offset: 2000 },
+      ])
+    })
+
+    it('returns an empty list for an empty index', async () => {
+      serveDocuments([])
+
+      await expect(makeService().listAllIds()).resolves.toEqual([])
+      expect(mockGetDocuments).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops when documents are removed while it is paging', async () => {
+      mockGetDocuments
+        .mockReset()
+        .mockResolvedValueOnce({ results: [{ id: 'prod_1' }], total: 2 })
+        .mockResolvedValueOnce({ results: [], total: 1 })
+
+      await expect(makeService().listAllIds()).resolves.toEqual(['prod_1'])
+    })
+
+    it('treats an index that does not exist yet as empty', async () => {
+      mockGetDocuments.mockReset().mockRejectedValueOnce(
+        Object.assign(new Error('Index `products` not found.'), {
+          cause: { code: 'index_not_found' },
+        })
+      )
+
+      await expect(makeService().listAllIds()).resolves.toEqual([])
+    })
+
+    it('rethrows any other error', async () => {
+      mockGetDocuments
+        .mockReset()
+        .mockRejectedValueOnce(new Error('Connection refused'))
+
+      await expect(makeService().listAllIds()).rejects.toThrow(
+        'Connection refused'
+      )
     })
   })
 
