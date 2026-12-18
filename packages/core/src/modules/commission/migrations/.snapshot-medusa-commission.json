@@ -289,6 +289,16 @@
           "default": "false",
           "mappedType": "boolean"
         },
+        "apply_after_discounts": {
+          "name": "apply_after_discounts",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        },
         "raw_value": {
           "name": "raw_value",
           "type": "jsonb",

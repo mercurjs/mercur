@@ -16435,6 +16435,12 @@
             "shippingIncludedHint": {
               "type": "string"
             },
+            "afterDiscounts": {
+              "type": "string"
+            },
+            "afterDiscountsHint": {
+              "type": "string"
+            },
             "type": {
               "type": "object",
               "properties": {
@@ -16529,6 +16535,8 @@
             "taxIncludedHint",
             "shippingIncluded",
             "shippingIncludedHint",
+            "afterDiscounts",
+            "afterDiscountsHint",
             "type",
             "scopeType"
           ],
@@ -16561,6 +16569,15 @@
             "notIncluded": {
               "type": "string"
             },
+            "base": {
+              "type": "string"
+            },
+            "afterDiscounts": {
+              "type": "string"
+            },
+            "beforeDiscounts": {
+              "type": "string"
+            },
             "edit": {
               "type": "object",
               "properties": {
@@ -16587,6 +16604,9 @@
             "shipping",
             "included",
             "notIncluded",
+            "base",
+            "afterDiscounts",
+            "beforeDiscounts",
             "edit"
           ],
           "additionalProperties": false

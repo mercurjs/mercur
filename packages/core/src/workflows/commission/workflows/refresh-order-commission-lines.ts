@@ -40,6 +40,7 @@ const orderFields = [
   "shipping_methods.*",
   "shipping_methods.subtotal",
   "shipping_methods.tax_total",
+  "shipping_methods.total",
   "shipping_methods.adjustments.*",
 ]
 

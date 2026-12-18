@@ -41,6 +41,7 @@ export type CommissionRate = {
   currency_code: string | null;
   include_tax: boolean;
   include_shipping: boolean;
+  apply_after_discounts: boolean;
   is_enabled: boolean;
   is_default: boolean;
   rules?: CommissionRuleDTO[];

@@ -32,6 +32,7 @@ const EditGlobalCommissionSchema = zod.object({
   fixed_values: zod.record(zod.string(), optionalAmount).optional(),
   include_tax: zod.boolean(),
   include_shipping: zod.boolean(),
+  apply_after_discounts: zod.boolean(),
 });
 
 const createEditGlobalCommissionSchema = (currencies: string[]) =>
@@ -72,6 +73,7 @@ const EditGlobalCommissionForm = ({ rate }: { rate: CommissionRate }) => {
       fixed_values: fixedValuesFromRate(rate),
       include_tax: rate.include_tax,
       include_shipping: rate.include_shipping,
+      apply_after_discounts: rate.apply_after_discounts,
     },
   });
 
@@ -88,6 +90,7 @@ const EditGlobalCommissionForm = ({ rate }: { rate: CommissionRate }) => {
         : {}),
       include_tax: values.include_tax,
       include_shipping: values.include_shipping,
+      apply_after_discounts: values.apply_after_discounts,
       additional_data: values.additional_data,
     };
 
@@ -162,6 +165,12 @@ const EditGlobalCommissionForm = ({ rate }: { rate: CommissionRate }) => {
               name="include_shipping"
               label={t("commissions.fields.shippingIncluded")}
               description={t("commissions.fields.shippingIncludedHint")}
+            />
+            <SwitchBox
+              control={form.control}
+              name="apply_after_discounts"
+              label={t("commissions.fields.afterDiscounts")}
+              description={t("commissions.fields.afterDiscountsHint")}
             />
             <FormExtensionZone
               model="commission_rate"

@@ -15,6 +15,7 @@ Creates a commission rate, optionally with scoping rules and per-currency values
 <ParamField body="currency_code" type="string">Currency of a fixed rate's value.</ParamField>
 <ParamField body="include_tax" type="boolean">Whether commission is calculated on tax-inclusive amounts.</ParamField>
 <ParamField body="include_shipping" type="boolean">Whether shipping is included in the commission base.</ParamField>
+<ParamField body="apply_after_discounts" type="boolean">Whether commission is calculated on amounts after discounts. Defaults to `false`.</ParamField>
 <ParamField body="is_enabled" type="boolean">Whether the rate is active.</ParamField>
 <ParamField body="is_default" type="boolean">Whether this is the marketplace default rate.</ParamField>
 <ParamField body="rules" type="object[]">
@@ -68,7 +69,7 @@ const { commission_rate } = await client.admin.commissionRates.mutate({
 </RequestExample>
 
 <ResponseExample>
-```json 201
+```json 200
 {
   "commission_rate": {
     "id": "comrate_01HXYZ8Q2M4N6P8R0T2V4W6X8Y",
@@ -79,6 +80,7 @@ const { commission_rate } = await client.admin.commissionRates.mutate({
     "currency_code": null,
     "include_tax": false,
     "include_shipping": false,
+    "apply_after_discounts": false,
     "is_enabled": true,
     "is_default": false,
     "rules": [

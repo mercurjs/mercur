@@ -29,6 +29,7 @@ export type CommissionCartShippingMethod = {
     shipping_option_id?: string | null
     subtotal: BigNumberInput
     tax_total?: BigNumberInput
+    total?: BigNumberInput
 }
 
 export type CommissionCreatedOrder = {
@@ -115,6 +116,7 @@ export const buildOrderCommissionContexts = ({
                         id: method.id,
                         subtotal: cartMethod.subtotal,
                         tax_total: cartMethod.tax_total,
+                        total: cartMethod.total,
                     },
                 ]
             }

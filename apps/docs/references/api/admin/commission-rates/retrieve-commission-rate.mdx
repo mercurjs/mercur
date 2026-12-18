@@ -26,6 +26,7 @@ Returns a single commission rate with its rules and per-currency values.
     <ResponseField name="currency_code" type="string | null">Currency of a fixed rate's value.</ResponseField>
     <ResponseField name="include_tax" type="boolean">Whether commission is calculated on tax-inclusive amounts.</ResponseField>
     <ResponseField name="include_shipping" type="boolean">Whether shipping is included in the commission base.</ResponseField>
+    <ResponseField name="apply_after_discounts" type="boolean">Whether commission is calculated on amounts after discounts.</ResponseField>
     <ResponseField name="is_enabled" type="boolean">Whether the rate is active.</ResponseField>
     <ResponseField name="is_default" type="boolean">Whether this is the marketplace default rate.</ResponseField>
     <ResponseField name="rules" type="object[]">Rules scoping the rate, each with `id`, `reference`, and `reference_id`.</ResponseField>
@@ -60,6 +61,7 @@ const { commission_rate } = await client.admin.commissionRates.$id.query({
     "currency_code": null,
     "include_tax": false,
     "include_shipping": false,
+    "apply_after_discounts": false,
     "is_enabled": true,
     "is_default": true,
     "rules": [],

@@ -17,6 +17,7 @@ A **CommissionRate** defines how much commission the marketplace takes and when 
 | `value` | The percentage, or the flat amount used when no per-currency value matches |
 | `values` | Per-currency amounts for `fixed` rates (`currency_code` + `amount`) |
 | `include_tax` | Include tax in the base amount for calculation |
+| `apply_after_discounts` | Calculate on the amount after discounts instead of the pre-discount subtotal |
 | `include_shipping` | Whether shipping methods are also commissioned (global rate only) |
 | `is_default` | Marks the **global commission** — the fallback applied when no scoped rate matches |
 | `is_enabled` | Disabled rates are skipped entirely |
@@ -64,8 +65,8 @@ The `getCommissionLines` step calculates commissions when an order is placed:
 
 1. **Load** all enabled rates with their rules and per-currency values. Rates pinned to a `currency_code` apply only to orders in that currency.
 2. **Match items** — for each line item, find matching rates and pick the most specific (see above).
-3. **Calculate** — the base amount is the item subtotal, plus tax when `include_tax` is on. Percentage: `(base × value) / 100`. Fixed: the per-currency amount.
-4. **Shipping** — governed solely by the **global commission**: when its `include_shipping` flag is on, each shipping method gets a commission line calculated from the global rate.
+3. **Calculate** — the base amount is the item subtotal, or the item amount after discounts when the rate has `apply_after_discounts`, plus tax when `include_tax` is on. Percentage: `(base × value) / 100`. Fixed: the per-currency amount.
+4. **Shipping** — governed solely by the **global commission**: when its `include_shipping` flag is on, each shipping method gets a commission line calculated from the global rate, using the same `include_tax` and `apply_after_discounts` flags.
 5. **Output** — one `CommissionLine` per commissioned item and shipping method.
 
 <Info>

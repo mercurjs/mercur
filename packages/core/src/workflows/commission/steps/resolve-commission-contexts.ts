@@ -180,6 +180,7 @@ export const resolveCommissionContextsStep = createStep(
         id: method.id,
         subtotal: method.subtotal,
         tax_total: method.tax_total,
+        total: method.total,
       })),
     }))
 

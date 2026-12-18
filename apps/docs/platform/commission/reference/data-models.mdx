@@ -20,6 +20,7 @@ The rate the marketplace takes from a sale. Table `commission_rate`, id prefix `
 | `currency_code` | text, nullable | When set, the rate applies only to orders in this currency |
 | `include_tax` | boolean | Default `false`. Adds the line’s `tax_total` to the base amount |
 | `include_shipping` | boolean | Default `false`. Produces shipping lines, on the `is_default` rate only |
+| `apply_after_discounts` | boolean | Default `false`. Uses the line’s amount after discounts as the base instead of its `subtotal` |
 | `is_enabled` | boolean | Default `true`. Disabled rates are skipped |
 | `is_default` | boolean | Default `false`. Marks the global commission, which can’t be deleted |
 

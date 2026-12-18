@@ -1,4 +1,5 @@
 import {
+  BigNumberInput,
   InferEntityType,
   ModulesSdkTypes,
 } from "@medusajs/framework/types"
@@ -102,6 +103,23 @@ export class SystemCommissionProvider implements ICommissionProvider {
    */
   private rateSpecificity(rate: CommissionRateEntity): number {
     return new Set((rate.rules ?? []).map((rule) => rule.reference)).size
+  }
+
+  /**
+   * The amount a percentage rate applies to. Under `apply_after_discounts`,
+   * a line without a `total` falls back to its subtotal.
+   */
+  private baseAmount(
+    rate: CommissionRateEntity,
+    line: CommissionCalculationItemLine | CommissionCalculationShippingLine
+  ): BigNumberInput {
+    const taxTotal = line.tax_total ?? 0
+
+    if (rate.apply_after_discounts && line.total !== undefined && line.total !== null) {
+      return rate.include_tax ? line.total : MathBN.sub(line.total, taxTotal)
+    }
+
+    return rate.include_tax ? MathBN.add(line.subtotal, taxTotal) : line.subtotal
   }
 
   /**
@@ -228,14 +246,9 @@ export class SystemCommissionProvider implements ICommissionProvider {
 
       const matchedRate = candidates[0]
 
-      let baseAmount = item.subtotal
-      if (matchedRate.include_tax && item.tax_total) {
-        baseAmount = MathBN.add(item.subtotal, item.tax_total)
-      }
-
       const { rate, amount } = this.computeCommission(
         matchedRate,
-        baseAmount,
+        this.baseAmount(matchedRate, item),
         currency_code
       )
 
@@ -258,17 +271,9 @@ export class SystemCommissionProvider implements ICommissionProvider {
     // of the items the method ships).
     if (defaultRate?.include_shipping) {
       for (const shippingMethod of shipping_methods as CommissionCalculationShippingLine[]) {
-        let baseAmount = shippingMethod.subtotal
-        if (defaultRate.include_tax && shippingMethod.tax_total) {
-          baseAmount = MathBN.add(
-            shippingMethod.subtotal,
-            shippingMethod.tax_total
-          )
-        }
-
         const { rate, amount } = this.computeCommission(
           defaultRate,
-          baseAmount,
+          this.baseAmount(defaultRate, shippingMethod),
           currency_code
         )
 

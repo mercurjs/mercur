@@ -14,7 +14,7 @@ Creates one or more commission rates. Workflow id `create-commission-rates`.
 | --- | --- |
 | (root) | `CreateCommissionRateDTO[]` |
 
-`CreateCommissionRateDTO` takes `name`, `type`, and `value`, and optionally `code`, `currency_code`, `include_tax`, `include_shipping`, `is_enabled`, and `is_default`. The module also accepts nested `rules` and `values` arrays, which the DTO doesn’t declare. A missing `code` is generated from `name`.
+`CreateCommissionRateDTO` takes `name`, `type`, and `value`, and optionally `code`, `currency_code`, `include_tax`, `include_shipping`, `apply_after_discounts`, `is_enabled`, and `is_default`. The module also accepts nested `rules` and `values` arrays, which the DTO doesn’t declare. A missing `code` is generated from `name`.
 
 - **Output**: the created rates, in input order
 - **Steps**: `createCommissionRatesStep`, compensated by deleting the created rates

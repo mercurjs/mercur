@@ -25,7 +25,7 @@ describe("buildOrderCommissionContexts", () => {
             currency_code: "usd",
             items: [cartItem("cali_a", "sel_a", 2000), cartItem("cali_b", "sel_b", 3000)],
             shipping_methods: [
-                { shipping_option_id: "so_a", subtotal: 500, tax_total: 50 },
+                { shipping_option_id: "so_a", subtotal: 500, tax_total: 50, total: 550 },
                 { shipping_option_id: "so_b", subtotal: 700 },
             ],
             orders: [
@@ -66,7 +66,9 @@ describe("buildOrderCommissionContexts", () => {
                         },
                     },
                 ],
-                shipping_methods: [{ id: "ordsm_a", subtotal: 500, tax_total: 50 }],
+                shipping_methods: [
+                    { id: "ordsm_a", subtotal: 500, tax_total: 50, total: 550 },
+                ],
             },
             expect.objectContaining({
                 order_id: "order_b",

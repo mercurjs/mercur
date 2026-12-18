@@ -59,6 +59,7 @@ const CreateCommissionRate = z.object({
   currency_code: z.string().nullish(),
   include_tax: z.boolean().optional(),
   include_shipping: z.boolean().optional(),
+  apply_after_discounts: z.boolean().optional(),
   is_enabled: z.boolean().optional(),
   is_default: z.boolean().optional(),
   rules: z.array(CommissionRuleSchema).optional(),
@@ -78,6 +79,7 @@ const UpdateCommissionRate = z.object({
   currency_code: z.string().nullish(),
   include_tax: z.boolean().optional(),
   include_shipping: z.boolean().optional(),
+  apply_after_discounts: z.boolean().optional(),
   is_enabled: z.boolean().optional(),
   values: z.array(CommissionRateValueSchema).optional(),
 })

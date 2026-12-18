@@ -15,8 +15,9 @@ A rate is a `CommissionRate` record (id prefix `comrate`). Its `type` says how t
 | `percentage` | A percent, so `10` means 10% | `base × value ÷ 100` |
 | `fixed` | A flat amount per line item | The per-currency amount, or `value` |
 
-The base amount is the line’s `subtotal`. A rate changes it with these flags:
+By default the base amount is the line’s `subtotal`, before discounts. A rate changes it with these flags:
 
+- **`apply_after_discounts`**: uses the line’s amount after discounts instead, so sellers don’t pay commission on discount money they never receive. The base becomes `total − tax_total`, or `total` when `include_tax` is also on. Fixed rates ignore it
 - **`include_tax`**: adds the line’s `tax_total` to the base before the rate applies
 - **`include_shipping`**: lets the rate commission shipping methods, and only takes effect on the global rate
 - **`is_enabled`**: disabled rates are skipped during resolution

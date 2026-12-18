@@ -4508,6 +4508,8 @@
       "taxIncludedHint": "If checked, commission is calculated on the total including tax. If unchecked, tax is excluded and goes entirely to the store.",
       "shippingIncluded": "Shipping included",
       "shippingIncludedHint": "If checked, commission is calculated on the total including shipping. If unchecked, shipping fees go entirely to the store.",
+      "afterDiscounts": "Apply after discounts",
+      "afterDiscountsHint": "If checked, commission is calculated on the amount after discounts. If unchecked, it is calculated on the amount before discounts.",
       "type": {
         "label": "Type",
         "percentage": "Percentage",
@@ -4538,6 +4540,9 @@
       "shipping": "Shipping",
       "included": "Included in commission",
       "notIncluded": "Not included in commission",
+      "base": "Commission base",
+      "afterDiscounts": "After discounts",
+      "beforeDiscounts": "Before discounts",
       "edit": {
         "header": "Edit Global Commission",
         "successToast": "Global commission was successfully updated."
