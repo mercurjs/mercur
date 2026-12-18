@@ -48,7 +48,7 @@ The option surface is Medusa's `InputConfigWithArrayModules` extended with:
 | Behavior | Detail |
 | --- | --- |
 | Registers the core plugin | Appends `@mercurjs/core` to `plugins` unless already present |
-| Registers RBAC | Appends the `@medusajs/medusa/rbac` module and forces `featureFlags.rbac = true`, so vendor role scoping works out of the box |
+| Registers the index and caching modules | Turns on the `index_engine` and `caching` feature flags and registers both modules (caching on Redis when `redisUrl` is set). A registration of your own, or `disable`, overrides them |
 | Disables the Medusa admin | `admin.disable` defaults to `true`, since Mercur ships its own dashboards |
 | Adjusts core middlewares | Replaces the Medusa middlewares that Mercur overrides (e.g. collections with media) |
 

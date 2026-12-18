@@ -1,0 +1,118 @@
+---
+title: "How to Build a Plugin"
+sidebarTitle: "Build a Plugin"
+description: "Ship a feature as an installable Medusa plugin that extends the Mercur backend and both panels, ships its own texts, and upgrades as a package."
+---
+
+A plugin is a Medusa plugin that a Mercur project installs from npm (or keeps in its own workspace) and switches on in `medusa-config.ts`. It can bring modules, links, workflows, API routes, subscribers, jobs and pages, widgets and texts for the admin panel and the vendor portal. `@mercurjs/stripe-connector-plugin` and `@mercurjs/magento2-connector-plugin` are built this way.
+
+## Package layout
+
+Start from the plugin template (`bunx create-mercur-app --template plugin`), or from [Medusa's plugin guide](https://docs.medusajs.com/learn/fundamentals/plugins/create). A plugin that covers the backend and both panels looks like this:
+
+```
+my-plugin/
+├── package.json
+└── src/
+    ├── modules/my-feature/      # data models, service, migrations
+    ├── links/                   # module links
+    ├── workflows/
+    ├── api/
+    │   ├── admin/my-feature/    # route.ts files
+    │   ├── vendor/my-feature/
+    │   └── middlewares.ts       # validators
+    ├── subscribers/
+    ├── jobs/
+    ├── admin/                   # admin panel layer
+    │   ├── routes/  widgets/  i18n/index.ts
+    └── vendor/                  # vendor portal layer
+        ├── routes/  widgets/  i18n/index.ts
+```
+
+`medusa plugin:build` compiles everything to `.medusa/server/src`. The backend parts load like any Medusa plugin. The dashboard SDK reads `src/admin` and `src/vendor` from every configured plugin and merges their routes, widgets, layouts, navigation and texts into the matching panel, so the project adds nothing to its Vite config.
+
+Enable it in the project:
+
+```typescript medusa-config.ts
+module.exports = withMercur({
+  plugins: [
+    {
+      resolve: "@my-org/my-plugin",
+      options: {},
+    },
+  ],
+})
+```
+
+## Declare compatibility
+
+Put every `@medusajs/*` and `@mercurjs/*` package the plugin imports in `peerDependencies`, each with a real range. Don't use `*`: a range is the only way a project learns that a plugin was not built for its Mercur version.
+
+```json package.json
+{
+  "peerDependencies": {
+    "@medusajs/framework": ">=2.22.3 <2.24.0",
+    "@medusajs/medusa": ">=2.22.3 <2.24.0",
+    "@mercurjs/core": ">=2.5.0 <3.0.0",
+    "@mercurjs/dashboard-sdk": ">=2.5.0 <3.0.0"
+  },
+  "devDependencies": {
+    "@mercurjs/core": "2.5.0",
+    "@mercurjs/dashboard-sdk": "2.5.0"
+  }
+}
+```
+
+Pin the exact versions you build and test against in `devDependencies`. Use the same Medusa range as `@mercurjs/core`, so the plugin never claims support for a Medusa version that Mercur itself doesn't support.
+
+<Warning>
+  A package manager does not check a workspace package's peers against the project. If the plugin lives in the project's own monorepo, add a test that compares the installed `@mercurjs/core` version with the plugin's range.
+</Warning>
+
+## Texts
+
+Each panel layer has an `i18n/index.ts` that is merged over the panel's built-in texts. Keep the plugin's texts under one top-level key named after the plugin, so they can't collide with core keys or with another plugin:
+
+```typescript src/admin/i18n/index.ts
+export default {
+  en: { myFeature: { title: "My feature" } },
+  pl: { myFeature: { title: "Moja funkcja" } },
+}
+```
+
+If the plugin also corrects core texts, keep those corrections in a separate file and spread it into the export, so reviewers can tell them apart. To check that a key you correct still exists, compare it with the panel's built-in texts. They are exported for this:
+
+```typescript
+import { messages, languages } from "@mercurjs/admin/i18n"
+// or "@mercurjs/vendor/i18n"
+
+messages.en.orders // the built-in English texts under `orders`
+languages          // ["bs", "bg", "de", ..., "en", ...]
+```
+
+The same export is a source file for translators: diff it between releases to see which texts changed.
+
+## Configuration
+
+Read settings from the plugin `options` in `medusa-config.ts`. Secrets belong there, read from environment variables. Settings an operator should change at runtime need storage of their own: the Magento connector keeps them in its module and edits them under **Settings → Magento**.
+
+## Uninstall
+
+When the plugin's entry is removed from `plugins`, its routes, pages and jobs stop loading, but its tables stay. A project can put the entry back without losing data. To drop the tables, roll back the plugin's module migrations while the plugin is still configured:
+
+```bash
+bunx medusa db:rollback my_feature
+```
+
+Then remove the entry. State this in the plugin's README.
+
+## Checklist
+
+| Rule | How |
+| --- | --- |
+| One plugin, one feature | Own module and migrations, routes, panel layers and texts; one entry in `plugins` |
+| No edits to Mercur code | Extend through panel layers, widgets, routes, workflow hooks and subscribers. Patch upstream code only for a bug, and link the patch to its issue |
+| Declared compatibility | `peerDependencies` with real ranges on every `@medusajs/*` and `@mercurjs/*` import |
+| Own text namespace | Plugin texts under one top-level key; corrections to core texts in a separate file |
+| Removing keeps data | Document `medusa db:rollback <module>` for a clean uninstall |
+| Internals are named | Any import outside a documented entry point is listed in the README with the reason |

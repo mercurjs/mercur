@@ -2,7 +2,10 @@ import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 
-import { defaultI18nOptions } from "../../../i18n/config";
+import {
+  defaultI18nOptions,
+  PERSISTED_LANGUAGE_CACHES,
+} from "../../../i18n/config";
 import translations from "../../../i18n/translations";
 import customI18nResources from "virtual:mercur/i18n";
 import config from "virtual:mercur/config";
@@ -38,21 +41,36 @@ export const I18n = () => {
     return null;
   }
 
+  const detector = new LanguageDetector(null, {
+    lookupCookie: "lng",
+    lookupLocalStorage: "lng",
+  });
+  const defaultLanguage = config.i18n?.defaultLanguage;
+
   i18n
-    .use(
-      new LanguageDetector(null, {
-        lookupCookie: "lng",
-        lookupLocalStorage: "lng",
-      }),
-    )
+    .use(detector)
     .use(initReactI18next)
-    .init({
-      ...defaultI18nOptions,
-      ...(config.i18n?.defaultLanguage && {
-        lng: config.i18n.defaultLanguage,
-      }),
-      resources: mergedTranslations,
-    });
+    .init(
+      {
+        ...defaultI18nOptions,
+        // The configured language outranks the browser's, but never a
+        // language the user picked: passed as `lng` it would override both.
+        ...(defaultLanguage && {
+          detection: {
+            ...defaultI18nOptions.detection,
+            order: ["cookie", "localStorage"],
+          },
+          fallbackLng: [...new Set([defaultLanguage, "en"])],
+        }),
+        resources: mergedTranslations,
+        supportedLngs: Object.keys(mergedTranslations),
+      },
+      () => {
+        i18n.on("languageChanged", (language) => {
+          detector.cacheUserLanguage(language, PERSISTED_LANGUAGE_CACHES);
+        });
+      },
+    );
 
   return null;
 };

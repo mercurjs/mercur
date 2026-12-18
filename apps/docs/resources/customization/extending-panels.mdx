@@ -360,7 +360,7 @@ mercurDashboardPlugin({
     }
     ```
   </Step>
-  <Step title="Set the default language">
+  <Step title="Set the default language (optional)">
     ```typescript vite.config.ts
     mercurDashboardPlugin({
       medusaConfigPath: '../../packages/api/medusa-config.ts',
@@ -370,8 +370,12 @@ mercurDashboardPlugin({
       },
     })
     ```
+
+    A panel opens in the language the user last picked. Without a choice it uses `defaultLanguage`, or the browser's language when `defaultLanguage` is not set, and falls back to English. Only a language the user picks is stored (in the `lng` cookie and `localStorage`).
   </Step>
 </Steps>
+
+The panels' built-in texts are exported as `messages` (by language code) from `@mercurjs/admin/i18n` and `@mercurjs/vendor/i18n`. Use them to check that a key you override still exists.
 
 ## FAQ
 
