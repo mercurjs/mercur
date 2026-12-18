@@ -6,18 +6,6 @@ description: "Ship a feature as an installable Medusa plugin that extends the Me
 
 A plugin is a Medusa plugin that a Mercur project installs from npm (or keeps in its own workspace) and switches on in `medusa-config.ts`. It can bring modules, links, workflows, API routes, subscribers, jobs and pages, widgets and texts for the admin panel and the vendor portal. `@mercurjs/stripe-connector-plugin` and `@mercurjs/magento2-connector-plugin` are built this way.
 
-## Plugin or block?
-
-Both land in the same places, so the choice is about who owns the code after install.
-
-| | Block | Plugin |
-| --- | --- | --- |
-| Ships as | Source copied into the project | A package in `node_modules` |
-| Upgrades | Opt-in, with `mercurjs diff` and `add --overwrite` | A version bump |
-| Fits | Features a project is expected to change: a starting point it will own | Features many projects run unchanged: integrations, payment and payout providers, operator tools |
-
-If you expect most projects to edit the feature, [build a block](/resources/tutorials/build-a-block). If you expect them to configure it and upgrade it, build a plugin.
-
 ## Package layout
 
 Start from the plugin template (`bunx create-mercur-app --template plugin`), or from [Medusa's plugin guide](https://docs.medusajs.com/learn/fundamentals/plugins/create). A plugin that covers the backend and both panels looks like this:
