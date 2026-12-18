@@ -32,10 +32,6 @@
       "types": "./.medusa/server/src/with-mercur.d.ts",
       "default": "./.medusa/server/src/with-mercur.js"
     },
-    "./permissions": {
-      "types": "./.medusa/server/src/permissions/public.d.ts",
-      "default": "./.medusa/server/src/permissions/public.js"
-    },
     "./*": "./.medusa/server/src/*.js"
   },
   "keywords": [

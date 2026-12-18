@@ -18,7 +18,7 @@ import {
   normalizeAdminPath,
 } from "../admin/core-route-permissions"
 import { REQUIRED_PERMISSION } from "../utils/permissions-middleware"
-import { getPermission, validatePermissions } from "../../permissions"
+import { getPermission } from "../../permissions"
 
 const API_DIR = path.join(__dirname, "..")
 const METHODS = ["GET", "POST", "DELETE"] as const
@@ -162,10 +162,6 @@ describe("route permissions", () => {
     })
 
     expect([...new Set(unknown)]).toEqual([])
-  })
-
-  it("passes the boot-time requirement check", () => {
-    expect(() => validatePermissions()).not.toThrow()
   })
 
   it("covers every core Medusa admin route family", () => {

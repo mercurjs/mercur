@@ -52,8 +52,6 @@ The option surface is Medusa's `InputConfigWithArrayModules` extended with:
 | Disables the Medusa admin | `admin.disable` defaults to `true`, since Mercur ships its own dashboards |
 | Adjusts core middlewares | Replaces the Medusa middlewares that Mercur overrides (e.g. collections with media) |
 
-`withMercur` does not register a permissions module. Routes declare the rights they need with `requirePermission`, but they are enforced only once a module is registered under the `permissions` key (its service implements `IPermissionResolver` from `@mercurjs/types`). Without one, every actor holds every right.
-
 Everything else you pass is forwarded to `defineConfig()` unchanged, so any valid Medusa configuration stays valid here.
 
 ## Environment variables

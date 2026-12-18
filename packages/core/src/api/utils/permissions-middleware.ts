@@ -19,9 +19,8 @@ import {
 import {
   getPermissionCatalog,
   grantAll,
-  registerPermissionRequirement,
   satisfiesRight,
-  validatePermissions,
+  validatePermissionCatalog,
 } from "../../permissions"
 
 declare module "express" {
@@ -65,11 +64,11 @@ export function resolvePermissionsMiddleware(surface: PermissionSurface) {
     _res: MedusaResponse,
     next: MedusaNextFunction
   ) => {
+    const catalog = getPermissionCatalog()
     if (!catalogValidated) {
-      validatePermissions()
+      validatePermissionCatalog(catalog)
       catalogValidated = true
     }
-    const catalog = getPermissionCatalog()
     const resolver = getResolver(req)
     const actorId = req.auth_context?.actor_id
 
@@ -99,22 +98,7 @@ export function resolvePermissionsMiddleware(surface: PermissionSurface) {
 
 export const REQUIRED_PERMISSION = Symbol.for("mercur:required-permission")
 
-function callSite(): string | undefined {
-  const frame = new Error().stack
-    ?.split("\n")
-    .slice(1)
-    .find((line) => !/permissions-middleware\.[cm]?[jt]s:/.test(line))
-
-  if (!frame) {
-    return undefined
-  }
-
-  return frame.match(/\((.+)\)\s*$/)?.[1] ?? frame.trim().replace(/^at\s+/, "")
-}
-
 export function requirePermission(key: string, right: PermissionRight) {
-  registerPermissionRequirement({ key, right }, callSite())
-
   const middleware = (
     req: AuthenticatedMedusaRequest,
     res: MedusaResponse,
@@ -152,11 +136,6 @@ export function requirePermission(key: string, right: PermissionRight) {
  * by several domains, e.g. uploads used by both products and the store profile.
  */
 export function requireAnyPermission(requirements: PermissionRequirement[]) {
-  const source = callSite()
-  for (const requirement of requirements) {
-    registerPermissionRequirement(requirement, source)
-  }
-
   const middleware = (
     req: AuthenticatedMedusaRequest,
     res: MedusaResponse,

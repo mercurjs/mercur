@@ -2,29 +2,19 @@ import {
   PERMISSION_RIGHT_RANK,
   PermissionDefinition,
   PermissionMap,
-  PermissionRequirement,
   PermissionRight,
 } from "@mercurjs/types"
 
 type PermissionRegistry = Map<string, PermissionDefinition>
 
-type RequirementRegistry = Map<
-  string,
-  PermissionRequirement & { sources: Set<string> }
->
-
 declare global {
   var __mercurPermissions: PermissionRegistry | undefined
-  var __mercurPermissionRequirements: RequirementRegistry | undefined
 }
 
 // Kept on globalThis so plugins that bundle their own copy of core still
 // register into the same catalog.
 const registry: PermissionRegistry = (globalThis.__mercurPermissions ??=
   new Map())
-
-const requirements: RequirementRegistry =
-  (globalThis.__mercurPermissionRequirements ??= new Map())
 
 export function defineMercurPermissions(
   definitions: PermissionDefinition | PermissionDefinition[]
@@ -128,66 +118,4 @@ export function validatePermissionCatalog(
   for (const definition of catalog) {
     visit(definition.key, [])
   }
-}
-
-export function registerPermissionRequirement(
-  requirement: PermissionRequirement,
-  source?: string
-): void {
-  const id = `${requirement.key}:${requirement.right}`
-  const entry = requirements.get(id) ?? {
-    key: requirement.key,
-    right: requirement.right,
-    sources: new Set<string>(),
-  }
-
-  if (source) {
-    entry.sources.add(source)
-  }
-
-  requirements.set(id, entry)
-}
-
-export function getPermissionRequirements(): PermissionRequirement[] {
-  return [...requirements.values()].map(({ key, right }) => ({ key, right }))
-}
-
-/**
- * Throws when a route requires a key that no definition registers, or a right
- * its definition does not list. Without this, a typo only shows up once the
- * permissions module is enabled, as a 403 nobody can get past.
- */
-export function validatePermissionRequirements(
-  catalog: PermissionDefinition[] = getPermissionCatalog()
-): void {
-  const byKey = new Map(catalog.map((definition) => [definition.key, definition]))
-  const problems: string[] = []
-
-  for (const { key, right, sources } of requirements.values()) {
-    const definition = byKey.get(key)
-    const reason = !definition
-      ? `"${key}" is not a registered permission`
-      : !definition.rights.includes(right)
-        ? `"${key}" only defines ${definition.rights.map((r) => `"${r}"`).join(", ")}`
-        : undefined
-
-    if (!reason) {
-      continue
-    }
-
-    const where = sources.size ? ` (required at ${[...sources].join(", ")})` : ""
-    problems.push(`- ${key}:${right}: ${reason}${where}`)
-  }
-
-  if (problems.length) {
-    throw new Error(
-      `Routes require permissions that are not defined. Register them with defineMercurPermissions, or fix the requirePermission call:\n${problems.join("\n")}`
-    )
-  }
-}
-
-export function validatePermissions(): void {
-  const catalog = getPermissionCatalog()
-  validatePermissionCatalog(catalog)
-  validatePermissionRequirements(catalog)
 }

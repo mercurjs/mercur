@@ -1,7 +1,7 @@
 ---
 title: "How to Build a Plugin"
 sidebarTitle: "Build a Plugin"
-description: "Ship a feature as an installable Medusa plugin that extends the Mercur backend and both panels, declares its own permissions and texts, and upgrades as a package."
+description: "Ship a feature as an installable Medusa plugin that extends the Mercur backend and both panels, ships its own texts, and upgrades as a package."
 ---
 
 A plugin is a Medusa plugin that a Mercur project installs from npm (or keeps in its own workspace) and switches on in `medusa-config.ts`. It can bring modules, links, workflows, API routes, subscribers, jobs and pages, widgets and texts for the admin panel and the vendor portal. `@mercurjs/stripe-connector-plugin` and `@mercurjs/magento2-connector-plugin` are built this way.
@@ -32,10 +32,9 @@ my-plugin/
     ├── api/
     │   ├── admin/my-feature/    # route.ts files
     │   ├── vendor/my-feature/
-    │   └── middlewares.ts       # validators and permission requirements
+    │   └── middlewares.ts       # validators
     ├── subscribers/
     ├── jobs/
-    ├── permissions.ts           # defineMercurPermissions
     ├── admin/                   # admin panel layer
     │   ├── routes/  widgets/  i18n/index.ts
     └── vendor/                  # vendor portal layer
@@ -82,58 +81,6 @@ Pin the exact versions you build and test against in `devDependencies`. Use the 
   A package manager does not check a workspace package's peers against the project. If the plugin lives in the project's own monorepo, add a test that compares the installed `@mercurjs/core` version with the plugin's range.
 </Warning>
 
-## Permissions
-
-Give the plugin its own permission keys instead of reusing a core key. Then a role can grant the plugin's screens without granting the core area they sit next to. Both helpers come from `@mercurjs/core/permissions`:
-
-```typescript src/permissions.ts
-import { defineMercurPermissions } from "@mercurjs/core/permissions"
-
-export const myFeaturePermissions = defineMercurPermissions([
-  {
-    key: "my_feature",
-    group: "my_feature",
-    surface: ["admin", "vendor"],
-    rights: ["view", "edit", "manage"],
-  },
-])
-```
-
-```typescript src/api/middlewares.ts
-import { defineMiddlewares } from "@medusajs/framework/http"
-import { requirePermission } from "@mercurjs/core/permissions"
-
-import "../permissions"
-
-export default defineMiddlewares({
-  routes: [
-    {
-      matcher: "/admin/my-feature*",
-      method: ["GET"],
-      middlewares: [requirePermission("my_feature", "view")],
-    },
-    {
-      matcher: "/admin/my-feature*",
-      method: ["POST", "DELETE"],
-      middlewares: [requirePermission("my_feature", "manage")],
-    },
-  ],
-})
-```
-
-Use snake_case keys, namespaced to the plugin. The rights nest: `manage` implies `edit`, and `edit` implies `view`. A route can only require a right that its key's definition lists.
-
-The server checks this when it starts. Once every plugin's routes are loaded, Mercur compares each `requirePermission` and `requireAnyPermission` call with the permission catalog. If a call names a key nobody defined, or a right its definition does not list, the boot fails and names the call site:
-
-```
-Routes require permissions that are not defined. Register them with defineMercurPermissions, or fix the requirePermission call:
-- my_feature:delete: "my_feature" only defines "view", "edit", "manage" (required at /app/node_modules/@my-org/my-plugin/.medusa/server/src/api/middlewares.js:14:5)
-```
-
-Without this check, the mistake would stay hidden until a project enables a permissions module. Until then, every actor holds every right.
-
-To guard the plugin's pages and hide them from navigation, register the same key with the dashboard SDK. See [Adding permissions from a plugin](/resources/customization/extending-panels#adding-permissions-from-a-plugin).
-
 ## Texts
 
 Each panel layer has an `i18n/index.ts` that is merged over the panel's built-in texts. Keep the plugin's texts under one top-level key named after the plugin, so they can't collide with core keys or with another plugin:
@@ -178,7 +125,6 @@ Then remove the entry. State this in the plugin's README.
 | One plugin, one feature | Own module and migrations, routes, panel layers and texts; one entry in `plugins` |
 | No edits to Mercur code | Extend through panel layers, widgets, routes, workflow hooks and subscribers. Patch upstream code only for a bug, and link the patch to its issue |
 | Declared compatibility | `peerDependencies` with real ranges on every `@medusajs/*` and `@mercurjs/*` import |
-| Own permission keys | `defineMercurPermissions` from `@mercurjs/core/permissions`, snake_case, never a core key |
 | Own text namespace | Plugin texts under one top-level key; corrections to core texts in a separate file |
 | Removing keeps data | Document `medusa db:rollback <module>` for a clean uninstall |
 | Internals are named | Any import outside a documented entry point is listed in the README with the reason |

@@ -280,14 +280,14 @@ A plugin that ships its own pages usually needs its own permission keys. Declare
 **1. Define the keys on the server.** Import the definitions file once (for example from your module's `index.ts`) so the keys join the catalog:
 
 ```typescript src/permissions.ts
-import { defineMercurPermissions } from "@mercurjs/core/permissions"
+import { defineMercurPermissions } from "@mercurjs/core/permissions/registry"
 
 export const messagingPermissions = defineMercurPermissions([
   { key: "messaging", group: "messaging", surface: ["vendor"], rights: ["view", "edit", "manage"] },
 ])
 ```
 
-Guard the plugin's API routes with the same key: `requirePermission("messaging", "view")`, imported from `@mercurjs/core/permissions` as well. The server checks every requirement against the catalog at boot and fails on a key or right that no definition registers. See [Build a plugin](/resources/customization/build-a-plugin#permissions).
+Guard the plugin's API routes with the same key (`requirePermission("messaging", "view")`).
 
 **2. Register the keys with the dashboard SDK.** `PermissionKey` is built from the `PermissionKeys` interface, so augment it:
 
