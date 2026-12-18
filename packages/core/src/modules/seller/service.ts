@@ -30,6 +30,7 @@ import {
   OrderGroup,
 } from "./models"
 import { OrderGroupRepository, SellerStatisticsRepository } from "./repositories"
+import { validatePermissions } from "../../permissions"
 import {
   ISellerModuleService,
   MemberDTO,
@@ -73,6 +74,14 @@ class SellerModuleService extends MedusaService({
     typeof Seller
   >
   protected readonly options_: SellerModuleOptions
+
+  // Runs after every plugin's API routes are loaded, so a requirePermission
+  // call naming an undefined key or right fails the boot instead of a request.
+  __hooks = {
+    onApplicationStart: async () => {
+      validatePermissions()
+    },
+  }
 
   constructor(
     {

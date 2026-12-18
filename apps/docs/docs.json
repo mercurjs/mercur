@@ -418,6 +418,12 @@
                   "resources/tutorials/add-a-block",
                   "resources/tutorials/build-a-block"
                 ]
+              },
+              {
+                "group": "Plugins",
+                "pages": [
+                  "resources/customization/build-a-plugin"
+                ]
               }
             ]
           },

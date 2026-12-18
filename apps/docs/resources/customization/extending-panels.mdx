@@ -280,14 +280,14 @@ A plugin that ships its own pages usually needs its own permission keys. Declare
 **1. Define the keys on the server.** Import the definitions file once (for example from your module's `index.ts`) so the keys join the catalog:
 
 ```typescript src/permissions.ts
-import { defineMercurPermissions } from "@mercurjs/core/permissions/registry"
+import { defineMercurPermissions } from "@mercurjs/core/permissions"
 
 export const messagingPermissions = defineMercurPermissions([
   { key: "messaging", group: "messaging", surface: ["vendor"], rights: ["view", "edit", "manage"] },
 ])
 ```
 
-Guard the plugin's API routes with the same key (`requirePermission("messaging", "view")`).
+Guard the plugin's API routes with the same key: `requirePermission("messaging", "view")`, imported from `@mercurjs/core/permissions` as well. The server checks every requirement against the catalog at boot and fails on a key or right that no definition registers. See [Build a plugin](/resources/customization/build-a-plugin#permissions).
 
 **2. Register the keys with the dashboard SDK.** `PermissionKey` is built from the `PermissionKeys` interface, so augment it:
 
@@ -360,7 +360,7 @@ mercurDashboardPlugin({
     }
     ```
   </Step>
-  <Step title="Set the default language">
+  <Step title="Set the default language (optional)">
     ```typescript vite.config.ts
     mercurDashboardPlugin({
       medusaConfigPath: '../../packages/api/medusa-config.ts',
@@ -370,8 +370,12 @@ mercurDashboardPlugin({
       },
     })
     ```
+
+    A panel opens in the language the user last picked. Without a choice it uses `defaultLanguage`, or the browser's language when `defaultLanguage` is not set, and falls back to English. Only a language the user picks is stored (in the `lng` cookie and `localStorage`).
   </Step>
 </Steps>
+
+The panels' built-in texts are exported as `messages` (by language code) from `@mercurjs/admin/i18n` and `@mercurjs/vendor/i18n`. Use them to check that a key you override still exists.
 
 ## FAQ
 

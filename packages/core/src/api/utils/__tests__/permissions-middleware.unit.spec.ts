@@ -8,7 +8,9 @@ import {
   PermissionMap,
 } from "@mercurjs/types"
 
+import { validatePermissionRequirements } from "../../../permissions"
 import {
+  requireAnyPermission,
   requirePermission,
   resolvePermissionsMiddleware,
 } from "../permissions-middleware"
@@ -90,5 +92,28 @@ describe("permissions middleware", () => {
         right: "view",
       })
     )
+  })
+  describe("boot-time requirement check", () => {
+    afterEach(() => {
+      globalThis.__mercurPermissionRequirements!.delete("not_a_key:view")
+      globalThis.__mercurPermissionRequirements!.delete("orders:delete")
+    })
+
+    it("names the file that required an undefined permission", () => {
+      requirePermission("not_a_key", "view")
+
+      expect(() => validatePermissionRequirements()).toThrow(
+        /not_a_key:view: "not_a_key" is not a registered permission \(required at .*permissions-middleware\.unit\.spec\.ts:\d+:\d+\)/
+      )
+    })
+
+    it("checks every alternative of requireAnyPermission", () => {
+      requireAnyPermission([
+        { key: "orders", right: "view" },
+        { key: "not_a_key", right: "view" },
+      ])
+
+      expect(() => validatePermissionRequirements()).toThrow(/not_a_key:view/)
+    })
   })
 })

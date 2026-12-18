@@ -3,8 +3,10 @@ import { PermissionDefinition } from "@mercurjs/types"
 import {
   getPermissionCatalog,
   grantAll,
+  registerPermissionRequirement,
   satisfiesRight,
   validatePermissionCatalog,
+  validatePermissionRequirements,
 } from ".."
 
 const define = (
@@ -52,6 +54,38 @@ describe("permission catalog", () => {
         define("b", { requires: [{ key: "a", right: "view" }] }),
       ])
     ).toThrow(/cycle/)
+  })
+})
+
+describe("route requirements", () => {
+  const registered = () => globalThis.__mercurPermissionRequirements!
+
+  afterEach(() => {
+    registered().delete("missing:view")
+    registered().delete("a:manage")
+    registered().delete("a:view")
+  })
+
+  it("accepts requirements the catalog defines", () => {
+    registerPermissionRequirement({ key: "a", right: "view" })
+
+    expect(() => validatePermissionRequirements([define("a")])).not.toThrow()
+  })
+
+  it("rejects a requirement on an unregistered key", () => {
+    registerPermissionRequirement({ key: "missing", right: "view" }, "src/api/middlewares.ts:12")
+
+    expect(() => validatePermissionRequirements([define("a")])).toThrow(
+      /missing:view: "missing" is not a registered permission \(required at src\/api\/middlewares.ts:12\)/
+    )
+  })
+
+  it("rejects a right the definition does not list", () => {
+    registerPermissionRequirement({ key: "a", right: "manage" })
+
+    expect(() => validatePermissionRequirements([define("a")])).toThrow(
+      /a:manage: "a" only defines "view", "edit"/
+    )
   })
 })
 

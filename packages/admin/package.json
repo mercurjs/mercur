@@ -22,6 +22,10 @@
       "types": "./dist/extension-targets.d.ts",
       "import": "./dist/extension-targets.js"
     },
+    "./i18n": {
+      "types": "./dist/i18n/index.d.ts",
+      "import": "./dist/i18n/index.js"
+    },
     "./index.css": "./dist/index.css"
   },
   "files": [

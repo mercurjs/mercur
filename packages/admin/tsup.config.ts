@@ -3,7 +3,7 @@ import { defineConfig } from "tsup";
 export default defineConfig({
   clean: true,
   dts: true,
-  entry: ["src/index.ts", "src/index.css", 'src/pages/index.ts'],
+  entry: ["src/index.ts", "src/index.css", 'src/pages/index.ts', 'src/i18n/index.ts'],
   format: ["esm"],
   // Kept external so the host app bundles Medusa's fonts; Tailwind would inline it
   // and lose the relative font URLs.
