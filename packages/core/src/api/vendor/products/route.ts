@@ -12,7 +12,6 @@ import {
 } from "../../../workflows/product/workflows/create-products"
 import {
   assertProductAttributesNotInternal,
-  assertScalarAttributesTakeNoValueIds,
   enrichProductAttributes,
   listProducts,
   wrapProductVariantsWithOffers,
@@ -81,7 +80,6 @@ export const POST = async (
     req.scope,
     (payload.attributes ?? []).flatMap((ref) => ("id" in ref ? [ref.id] : []))
   )
-  await assertScalarAttributesTakeNoValueIds(req.scope, payload.attributes ?? [])
 
   const productInput = {
     ...payload,

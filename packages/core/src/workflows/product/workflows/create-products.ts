@@ -25,6 +25,7 @@ import {
   ProductChangeActionType,
 } from "@mercurjs/types"
 
+import { validateScalarAttributesTakeNoValueIdsStep } from "../../product-attribute/steps"
 import { addProductAttributesToProductWorkflow } from "../../product-attribute/workflows/add-product-attributes-to-product"
 import { recordProductAuditChangeWorkflow } from "../../product-edit/workflows/record-product-audit-change"
 import {
@@ -72,9 +73,37 @@ export const createProductsWorkflow: ReturnWorkflow<
 
     const referencedAttrs = useQueryGraphStep({
       entity: "product_attribute",
-      fields: ["id", "type", "is_variant_axis"],
+      fields: ["id", "name", "type", "is_variant_axis"],
       filters: { id: referencedAttrIds },
     }).config({ name: "mercur-create-products-axis-attrs" })
+
+    validateScalarAttributesTakeNoValueIdsStep(
+      transform({ input, referencedAttrs }, ({ input, referencedAttrs }) => {
+        const attrsById = new Map(
+          (
+            (referencedAttrs.data ?? []) as {
+              id: string
+              name: string
+              type: AttributeType
+            }[]
+          ).map((a) => [a.id, a]),
+        )
+        return input.products.flatMap((p) =>
+          (p.attributes ?? []).flatMap((ref) => {
+            const attr = "id" in ref ? attrsById.get(ref.id) : undefined
+            return attr && "id" in ref
+              ? [
+                  {
+                    name: attr.name,
+                    type: attr.type,
+                    value_ids: ref.value_ids ?? [],
+                  },
+                ]
+              : []
+          }),
+        )
+      }),
+    )
 
     // Stock create hard-requires ≥1 option, but a product's real axis option is
     // only attached after the row exists. So every product is born with this

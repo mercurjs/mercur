@@ -5,7 +5,6 @@ import {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ProductAttributeBatchInput, ProductChangeDTO } from "@mercurjs/types"
 
-import { assertScalarAttributesTakeNoValueIds } from "../../../../../utils"
 import { productEditUpdateAttributesWorkflow } from "../../../../../../workflows/product-edit/workflows/product-edit-update-attributes"
 
 export const POST = async (
@@ -17,11 +16,6 @@ export const POST = async (
   const productId = req.params.id
 
   const { add, remove, update } = req.validatedBody
-
-  await assertScalarAttributesTakeNoValueIds(req.scope, [
-    ...(add ?? []),
-    ...(update ?? []),
-  ])
 
   const { result } = await productEditUpdateAttributesWorkflow(req.scope).run({
     input: { product_id: productId, created_by: sellerId, add, remove, update },
