@@ -31,6 +31,12 @@ const FILTERABLE_ATTRIBUTES = [
 
 const SORTABLE_ATTRIBUTES = ['title', 'variants.prices.amount']
 
+const LIST_IDS_PAGE_SIZE = 1000
+
+const isIndexNotFoundError = (error: unknown) =>
+  (error as { cause?: { code?: string } } | null)?.cause?.code ===
+  'index_not_found'
+
 class MeilisearchModuleService {
   private client_: MeiliSearch
   private host_: string
@@ -82,6 +88,34 @@ class MeilisearchModuleService {
       return
     }
     await this.productIndex_.deleteDocuments(ids)
+  }
+
+  async listAllIds(): Promise<string[]> {
+    const ids: string[] = []
+    let total = 0
+
+    try {
+      do {
+        const page = await this.productIndex_.getDocuments<{ id: string }>({
+          fields: ['id'],
+          limit: LIST_IDS_PAGE_SIZE,
+          offset: ids.length,
+        })
+        if (!page.results.length) {
+          break
+        }
+        ids.push(...page.results.map((document) => document.id))
+        total = page.total
+      } while (ids.length < total)
+    } catch (error: unknown) {
+      // Meilisearch creates the index asynchronously, so it can still be
+      // missing while the very first sync runs.
+      if (!isIndexNotFoundError(error)) {
+        throw error
+      }
+    }
+
+    return ids
   }
 
   async search(
