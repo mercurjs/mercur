@@ -79,7 +79,7 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "7.88.0",
     "react-router-dom": "7.18.1",
-    "radix-ui": "1.1.2",
+    "radix-ui": "1.8.1",
     "i18next": "26.4.2",
     "react-i18next": "17.0.14"
   },
