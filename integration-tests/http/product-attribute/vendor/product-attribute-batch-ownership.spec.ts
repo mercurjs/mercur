@@ -196,5 +196,64 @@ medusaIntegrationTestRunner({
       })
       expect(after.name).toBe("Finish")
     })
+
+    describe("scalar value rows", () => {
+      let material: string
+      let victimRowId: string
+
+      beforeEach(async () => {
+        material = await createGlobalAttribute("Material", "text")
+        const victim = await createVendorProduct(api, victimHeaders, {
+          title: "Victim Product",
+        })
+        await applyProductAttributeChangeActionsWorkflow(appContainer).run({
+          input: {
+            product_id: victim.id,
+            add: [{ id: material, value: "Oak" }],
+            remove: [],
+            update: [],
+          },
+        })
+        victimRowId = (await valuesOf(victim.id)).find(
+          (v) => v.attribute.id === material,
+        )!.id
+      })
+
+      it("rejects another product's value row when a seller creates a product", async () => {
+        const res = await api
+          .post(
+            "/vendor/products",
+            {
+              title: "Attacker Product",
+              attributes: [{ id: material, value_ids: [victimRowId] }],
+            },
+            attackerHeaders,
+          )
+          .catch((e) => e.response)
+
+        expect(res.status).toBe(400)
+        expect(res.data.message).toContain("do not accept value_ids")
+      })
+
+      it("lets a workflow link a value row of the same attribute", async () => {
+        const own = await createVendorProduct(api, attackerHeaders, {
+          title: "Linked Product",
+          status: "draft",
+        })
+
+        await applyProductAttributeChangeActionsWorkflow(appContainer).run({
+          input: {
+            product_id: own.id,
+            add: [{ id: material, value_ids: [victimRowId] }],
+            remove: [],
+            update: [],
+          },
+        })
+
+        expect((await valuesOf(own.id)).map((v) => v.id)).toContain(
+          victimRowId,
+        )
+      })
+    })
   },
 })

@@ -17,8 +17,6 @@ export type ValidateProductAttributeValueRefsInput = {
 export const validateProductAttributeValueRefsStepId =
   "pa-validate-attribute-value-refs"
 
-const SELECT_TYPES = [AttributeType.SINGLE_SELECT, AttributeType.MULTI_SELECT]
-
 export const validateProductAttributeValueRefsStep = createStep(
   validateProductAttributeValueRefsStepId,
   async (refs: ValidateProductAttributeValueRefsInput) => {
@@ -32,13 +30,6 @@ export const validateProductAttributeValueRefsStep = createStep(
 
       if (!value_ids.length) {
         continue
-      }
-
-      if (!SELECT_TYPES.includes(attribute.type)) {
-        throw new MedusaError(
-          MedusaError.Types.INVALID_DATA,
-          `Attribute ${attribute.name} does not accept value_ids.`,
-        )
       }
 
       const own = new Set(attribute.value_ids)
