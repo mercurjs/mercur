@@ -12484,7 +12484,10 @@
             "header": {
               "type": "string"
             },
-            "empty": {
+            "noRecordsTitle": {
+              "type": "string"
+            },
+            "noRecordsMessage": {
               "type": "string"
             },
             "enabled": {
@@ -12631,7 +12634,8 @@
           },
           "required": [
             "header",
-            "empty",
+            "noRecordsTitle",
+            "noRecordsMessage",
             "enabled",
             "notEnabled",
             "linkReady",
