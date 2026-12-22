@@ -8,6 +8,7 @@ import {
 import {
     ContainerRegistrationKeys,
     Modules,
+    OrderWorkflowEvents,
     PaymentEvents,
 } from "@medusajs/framework/utils"
 import { createCustomerUser } from "../../helpers/create-customer-user"
@@ -710,6 +711,58 @@ medusaIntegrationTestRunner({
                     expect(
                         transactionsOf(await getOrder(orderB), "capture")
                     ).toEqual([SELLER_B_TOTAL])
+                })
+
+                it("refunds an order whose share was split onto it while it was being canceled", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+
+                    // The end state of a cancel that read the order before the
+                    // split gave it a payment: the order is canceled, its own
+                    // capture is not refunded.
+                    const orderModule = appContainer.resolve(Modules.ORDER)
+                    await orderModule.cancel(orderA)
+                    await appContainer
+                        .resolve<IEventBusModuleService>(Modules.EVENT_BUS)
+                        .emit({
+                            name: OrderWorkflowEvents.CANCELED,
+                            data: { id: orderA },
+                        })
+
+                    await eventually(async () => {
+                        expect(
+                            amounts((await orderPayment(orderA)).refunds)
+                        ).toEqual([SELLER_A_TOTAL])
+                    })
+
+                    expect(
+                        transactionsOf(await getOrder(orderA), "refund")
+                    ).toEqual([-SELLER_A_TOTAL])
+                    expect(
+                        amounts((await orderPayment(orderB)).refunds)
+                    ).toEqual([])
+                    expect(
+                        amounts((await cartPayment(orderA)).refunds)
+                    ).toEqual([])
+                })
+
+                it("refunds a canceled order only once", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+
+                    await api.post(
+                        `/vendor/orders/${orderA}/cancel`,
+                        {},
+                        sellerA.headers
+                    )
+                    await new Promise((r) => setTimeout(r, 1500))
+
+                    expect(
+                        amounts((await orderPayment(orderA)).refunds)
+                    ).toEqual([SELLER_A_TOTAL])
+                    expect(
+                        amounts((await cartPayment(orderA)).refunds)
+                    ).toEqual([])
                 })
 
                 it("voids the cart payment once every order is canceled", async () => {

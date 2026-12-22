@@ -169,6 +169,19 @@ const splitOrder = (id: string, total: number, captured: number) =>
     ],
   })
 
+const canceledSplitOrder = (
+  id: string,
+  total: number,
+  captured: number,
+  refunded: number[]
+) => {
+  const split = splitOrder(id, total, captured)
+  split.payment_collections![0].payments![0].refunds = refunded.map(
+    (amount, index) => ({ id: `ref_${id}_${index}`, amount })
+  )
+  return { ...split, status: "canceled" }
+}
+
 const amountsOf = (rows: { amount: unknown }[]) =>
   rows.map((row) => MathBN.convert(row.amount as number).toNumber())
 
@@ -252,11 +265,31 @@ describe("planCartPaymentSplit", () => {
   it("gives a later capture to the open orders only, not what a canceled order already held", () => {
     const plan = planCartPaymentSplit(
       cartCollection([100, 10], { metadata: { split_order_collections: true } }),
-      [splitOrder("order_a", 98, 49), { ...splitOrder("order_b", 102, 51), status: "canceled" }]
+      [splitOrder("order_a", 98, 49), canceledSplitOrder("order_b", 102, 51, [51])]
     )
 
     expect(plan.captures.map((c) => c.payment_id)).toEqual(["pay_order_a"])
     expect(amountsOf(plan.captures)).toEqual([10])
+    expect(plan.refunds).toEqual([])
+  })
+
+  it("refunds an order canceled while its share was being split", () => {
+    const plan = planCartPaymentSplit(
+      cartCollection([200], { metadata: { split_order_collections: true } }),
+      [canceledSplitOrder("order_a", 98, 98, []), splitOrder("order_b", 102, 102)]
+    )
+
+    expect(plan.captures).toEqual([])
+    expect(plan.refunds.map((r) => r.payment_id)).toEqual(["pay_order_a"])
+    expect(amountsOf(plan.refunds)).toEqual([98])
+  })
+
+  it("does not refund a canceled order again once its payment is refunded", () => {
+    const plan = planCartPaymentSplit(
+      cartCollection([200], { metadata: { split_order_collections: true } }),
+      [canceledSplitOrder("order_a", 98, 98, [98]), splitOrder("order_b", 102, 102)]
+    )
+
     expect(plan.refunds).toEqual([])
   })
 

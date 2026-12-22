@@ -12,7 +12,7 @@ import {
   cancelPaymentStep,
   createPaymentCollectionsStep,
   emitEventStep,
-  refundPaymentsStep,
+  refundPaymentsWorkflow,
   releaseLockStep,
   updatePaymentCollectionStep,
   useQueryGraphStep,
@@ -63,7 +63,8 @@ export const splitCapturedCartPaymentWorkflowId = "split-captured-cart-payment"
  * with a captured payment for the order's share on the cart payment's provider
  * and pointing at the same charge, so Medusa's refund and cancel workflows
  * apply to the order. What was charged for orders canceled before the capture
- * is refunded against the cart payment.
+ * is refunded against the cart payment, and what an order canceled while its
+ * share was being split still holds is refunded against its own payment.
  *
  * The workflow only adds what is missing: it does nothing until the cart
  * payment has a capture, and nothing when run again for the same capture.
@@ -211,7 +212,13 @@ export const splitCapturedCartPaymentWorkflow = createWorkflow(
       })
     })
 
-    refundPaymentsStep(plan.refunds)
+    // The workflow, not the bare step, so a refund of an order's own payment
+    // is written to the order's transactions.
+    when("refund-unpaid-shares", { plan }, ({ plan }) => {
+      return plan.refunds.length > 0
+    }).then(() => {
+      refundPaymentsWorkflow.runAsStep({ input: plan.refunds })
+    })
 
     // A payment that gained no capture in this run must not re-trigger the
     // subscriber, or an order total above its payment re-plans forever.

@@ -245,7 +245,10 @@ export type CartPaymentSplitPlan = {
     capture_id: string
     amount: BigNumberInput
   }[]
-  /** What was charged for orders canceled before the capture. */
+  /**
+   * What was charged for orders canceled before the capture, on the cart
+   * payment, and what canceled orders still hold, on their own payments.
+   */
   refunds: { payment_id: string; amount: BigNumberInput; note: string }[]
   /** Set when the cart collection still has to be flagged as split. */
   cart_payment_collection?: {
@@ -334,6 +337,21 @@ export const planCartPaymentSplit = (
         capture_id: capture.id,
         amount: amountOf(capture),
       })
+    }
+
+    // Medusa's cancel refunds what the order's payments held when it started,
+    // so a capture split onto the order while the cancel ran is never refunded
+    // by it.
+    if (isOrderCanceled(order) && payment) {
+      const refundable = MathBN.sub(recorded, sum(payment.refunds))
+
+      if (MathBN.gt(refundable, 0)) {
+        plan.refunds.push({
+          payment_id: payment.id,
+          amount: refundable,
+          note: "Share of an order canceled while its payment was split",
+        })
+      }
     }
 
     // An order canceled before the capture is not paid: its part of the
