@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import { CartWorkflowEvents, MedusaError, PromotionActions, PromotionStatus } from "@medusajs/framework/utils"
 import {
     createHook,
@@ -30,8 +31,14 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
     (
         input: WorkflowData<AddShippingMethodToCartWorkflowInput & AdditionalData>
     ) => {
-        acquireLockStep({
+        const lock = transform({ input }, ({ input }) => ({
             key: input.cart_id,
+            ownerId: `add-seller-shipping-method-to-cart:${randomUUID()}`,
+        }))
+
+        acquireLockStep({
+            key: lock.key,
+            ownerId: lock.ownerId,
             timeout: 2,
             ttl: 10,
         })
@@ -254,7 +261,8 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
                 data: { id: input.cart_id },
             }),
             releaseLockStep({
-                key: cart.id,
+                key: lock.key,
+                ownerId: lock.ownerId,
             })
         )
 

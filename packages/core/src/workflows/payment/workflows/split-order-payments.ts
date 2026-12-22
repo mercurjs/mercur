@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import { PaymentCollectionStatus, PaymentEvents } from "@medusajs/framework/utils"
 import {
   createWorkflow,
@@ -90,15 +91,16 @@ export const splitCapturedCartPaymentWorkflow = createWorkflow(
   (input: SplitCapturedCartPaymentWorkflowInput) => {
     // Not the cart id itself: checkout holds that lock while it runs this
     // workflow as a step.
-    const lockKey = transform(
-      { input },
-      ({ input }) => `split-order-payment:${input.cart_id}`
-    )
+    const lock = transform({ input }, ({ input }) => ({
+      key: `split-order-payment:${input.cart_id}`,
+      ownerId: `${splitCapturedCartPaymentWorkflowId}:${randomUUID()}`,
+    }))
 
     // Runs as a sub-workflow of checkout and races the `payment.captured`
     // subscriber, so the lock must also be taken on the nested path.
     acquireLockStep({
-      key: lockKey,
+      key: lock.key,
+      ownerId: lock.ownerId,
       timeout: LOCK_TIMEOUT_SECONDS,
       ttl: LOCK_TTL_SECONDS,
       executeOnSubWorkflow: true,
@@ -244,7 +246,11 @@ export const splitCapturedCartPaymentWorkflow = createWorkflow(
       data: capturedEvents,
     })
 
-    releaseLockStep({ key: lockKey, executeOnSubWorkflow: true })
+    releaseLockStep({
+      key: lock.key,
+      ownerId: lock.ownerId,
+      executeOnSubWorkflow: true,
+    })
 
     return new WorkflowResponse(capturedPayments)
   }

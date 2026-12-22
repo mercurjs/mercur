@@ -215,6 +215,21 @@ describe("planCartPaymentSplit", () => {
     })
   })
 
+  it("plans the same ids for the same order every time, and different ones per order", () => {
+    const plan = () =>
+      planCartPaymentSplit(cartCollection([200]), [
+        order("order_a", 98),
+        order("order_b", 102),
+      ])
+    const [first, second] = [plan(), plan()]
+    const idsOf = (rows: { id: string }[]) => rows.map((row) => row.id)
+
+    expect(idsOf(first.collections)).toEqual(idsOf(second.collections))
+    expect(idsOf(first.payments)).toEqual(idsOf(second.payments))
+    expect(new Set(idsOf(first.collections)).size).toEqual(2)
+    expect(new Set(idsOf(first.payments)).size).toEqual(2)
+  })
+
   it("plans nothing new for a cart that is already split", () => {
     const plan = planCartPaymentSplit(
       cartCollection([200], { metadata: { split_order_collections: true } }),

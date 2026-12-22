@@ -1,6 +1,8 @@
 export type CreateOrderGroupDTO = {
   customer_id?: string | null
   cart_id: string
+  /** Only one order group can be created with the same key. */
+  idempotency_key?: string | null
   metadata?: Record<string, unknown> | null
 }
 

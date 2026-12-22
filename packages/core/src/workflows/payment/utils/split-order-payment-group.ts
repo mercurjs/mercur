@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import {
   BigNumberInput,
   LinkDefinition,
@@ -205,9 +207,24 @@ const getOrderCollection = (
       collection.metadata?.[CART_PAYMENT_COLLECTION_KEY] === cartCollectionId
   )
 
+/**
+ * The same order and cart collection always give the same ids, so two splits
+ * that both plan against an unsplit order conflict on the primary key instead
+ * of allocating the capture twice.
+ */
+const getSplitIds = (orderId: string, cartCollectionId: string) => {
+  const hash = createHash("sha256")
+    .update(`${cartCollectionId}:${orderId}`)
+    .digest("hex")
+    .slice(0, 32)
+
+  return { collection: `pay_col_${hash}`, payment: `pay_${hash}` }
+}
+
 export type CartPaymentSplitPlan = {
   /** Payment collections to create, one per order that has none yet. */
   collections: {
+    id: string
     order_id: string
     currency_code: string
     amount: BigNumberInput
@@ -218,6 +235,7 @@ export type CartPaymentSplitPlan = {
    * collection is created in the same run.
    */
   payments: {
+    id: string
     order_id: string
     payment_collection_id?: string
     provider_id: string
@@ -360,8 +378,11 @@ export const planCartPaymentSplit = (
       return
     }
 
+    const ids = getSplitIds(order.id, cartCollection.id)
+
     if (!collection) {
       plan.collections.push({
+        id: ids.collection,
         order_id: order.id,
         currency_code: cartPayment.currency_code,
         amount: shares[index],
@@ -371,6 +392,7 @@ export const planCartPaymentSplit = (
 
     if (!payment) {
       plan.payments.push({
+        id: ids.payment,
         order_id: order.id,
         payment_collection_id: collection?.id,
         provider_id: cartPayment.provider_id,

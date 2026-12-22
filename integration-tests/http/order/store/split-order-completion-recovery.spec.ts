@@ -241,6 +241,98 @@ medusaIntegrationTestRunner({
                 )
                 expect(after.customerOrderIds).toHaveLength(2)
             })
+
+            describe("overlapping completions", () => {
+                afterEach(() => {
+                    jest.restoreAllMocks()
+                })
+
+                it("takes the cart lock with an owner of its own on every completion", async () => {
+                    const cartId = await prepareCart()
+                    const locking = appContainer.resolve(Modules.LOCKING)
+                    const acquire = jest.spyOn(locking, "acquire")
+                    const release = jest.spyOn(locking, "release")
+                    const ownersOf = (spy: jest.SpyInstance) =>
+                        spy.mock.calls
+                            .filter(([key]) => [key].flat().includes(cartId))
+                            .map(([, args]) => args?.ownerId)
+
+                    await completeCart(cartId)
+                    await completeCart(cartId)
+
+                    const released = ownersOf(release)
+                    expect(released).toHaveLength(2)
+                    expect(released.every(Boolean)).toBe(true)
+                    expect(new Set(released).size).toBe(2)
+                    expect(ownersOf(acquire)).toEqual(released)
+                })
+
+                it("places the orders once even when the lock lets two completions in", async () => {
+                    // A returning customer: on a first purchase the two completions
+                    // would already conflict on the new seller-customer links.
+                    await completeCart(await prepareCart())
+                    const cartId = await prepareCart()
+
+                    jest.spyOn(
+                        appContainer.resolve(Modules.LOCKING),
+                        "acquire"
+                    ).mockResolvedValue(undefined)
+
+                    // Both completions read the cart as open, then run one after
+                    // the other: authorizing at the same moment would already
+                    // conflict on the payment session.
+                    const sellerModule = appContainer.resolve(MercurModules.SELLER)
+                    const create = sellerModule.createOrderGroups.bind(sellerModule)
+                    let waiting = 0
+                    let secondArrived!: () => void
+                    let firstFinished!: () => void
+                    const second = new Promise<void>((resolve) => {
+                        secondArrived = resolve
+                    })
+                    const first = new Promise<void>((resolve) => {
+                        firstFinished = resolve
+                    })
+                    jest.spyOn(sellerModule, "createOrderGroups").mockImplementation(
+                        async (...args: Parameters<typeof create>) => {
+                            waiting += 1
+                            if (waiting === 1) {
+                                await second
+                            } else {
+                                secondArrived()
+                                await first
+                            }
+                            return await create(...args)
+                        }
+                    )
+
+                    const complete = () =>
+                        api
+                            .post(`/store/carts/${cartId}/complete`, {}, storeHeaders)
+                            .catch((e) => e.response)
+                            .finally(() => firstFinished())
+                    const responses = await Promise.all([complete(), complete()])
+
+                    expect(waiting).toBe(2)
+                    const placed = responses.filter((r) => r.status === 200)
+                    expect(placed).toHaveLength(1)
+
+                    const state = await getCartState(cartId)
+                    expect(state.orderGroups).toHaveLength(1)
+                    expect(state.orderGroups[0].id).toBe(
+                        placed[0].data.order_group.id
+                    )
+                    expect(state.orderCartOrderIds).toHaveLength(2)
+                    expect(state.customerOrderIds).toHaveLength(4)
+
+                    const reservations = await appContainer
+                        .resolve(Modules.INVENTORY)
+                        .listReservationItems({})
+                    expect(reservations).toHaveLength(4)
+
+                    // The rejected completion can simply be retried.
+                    expect(await completeCart(cartId)).toBe(state.orderGroups[0].id)
+                })
+            })
         })
     },
 })
