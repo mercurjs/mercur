@@ -71,7 +71,7 @@ export type Routes = {
         };
         draftOrders: typeof import("@medusajs/medusa/api/admin/draft-orders/route") & {
             $id: typeof import("@medusajs/medusa/api/admin/draft-orders/[id]/route") & {
-                convertToOrder: typeof import("@medusajs/medusa/api/admin/draft-orders/[id]/convert-to-order/route");
+                convertToOrder: typeof import("../src/api/admin/draft-orders/[id]/convert-to-order/route");
                 edit: typeof import("@medusajs/medusa/api/admin/draft-orders/[id]/edit/route") & {
                     confirm: typeof import("@medusajs/medusa/api/admin/draft-orders/[id]/edit/confirm/route");
                     items: typeof import("@medusajs/medusa/api/admin/draft-orders/[id]/edit/items/route") & {
