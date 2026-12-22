@@ -596,6 +596,12 @@
                 ]
               },
               {
+                "group": "Draft Orders",
+                "pages": [
+                  "references/api/admin/draft-orders/convert-draft-order"
+                ]
+              },
+              {
                 "group": "Orders",
                 "pages": [
                   "references/api/admin/orders/list-orders",

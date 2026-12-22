@@ -4,11 +4,12 @@ sidebarTitle: "Workflows"
 description: "Input, output, hooks, steps, and events of the checkout split and the order group read workflows."
 ---
 
-Three workflows and one step make up the order group surface: the checkout split that creates groups, and two read workflows that return groups with derived child order statuses. Import them from `@mercurjs/core/workflows` and run them with the Medusa container.
+Four workflows and one step make up the order group surface: the checkout split that creates groups, the draft order conversion that reuses it, and two read workflows that return groups with derived child order statuses. Import them from `@mercurjs/core/workflows` and run them with the Medusa container.
 
 ```ts
 import {
   completeCartWithSplitOrdersWorkflow,
+  convertDraftOrderWithSplitOrdersWorkflow,
   createOrderGroupStep,
   getOrderGroupDetailWorkflow,
   getOrderGroupsListWorkflow,
@@ -54,6 +55,24 @@ The workflow runs these steps in order. Steps 3 to 6 run only when the cart has 
 | --- | --- |
 | `order.placed` | `{ id }`, once per child order |
 | `order_group.created` | `{ id }` of the new group |
+
+## convertDraftOrderWithSplitOrdersWorkflow
+
+Converts a draft order into one order per seller under a new order group. Workflow id `convert-draft-order-with-split-orders`. `POST /admin/draft-orders/:id/convert-to-order` runs it in place of Medusa's `convertDraftOrderWorkflow`.
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The draft order to convert |
+
+It returns `{ order_group_id: string }`.
+
+The workflow recalculates the draft's taxes, copies the draft to a cart with its prices, discounts and shipping methods, and completes that cart with `completeCartWithSplitOrdersWorkflow`. The `validate` and `setOrderStatus` hooks of that workflow therefore run for draft orders too.
+
+- **Offers**: every item must reference an offer of its variant in `metadata.offer_id`
+- **Payment**: the total is authorized with the manual provider `pp_system_default`, which must be enabled in the draft's region. Capturing it splits the payment between the orders
+- **The draft order**: it is deleted once the seller orders exist. If anything fails, the seller orders are rolled back and the draft stays
+
+It throws when the draft has an edit in progress or a payment was already taken on it.
 
 ## getOrderGroupDetailWorkflow
 
