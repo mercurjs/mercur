@@ -1226,27 +1226,23 @@
     },
     {
       "source": "/ai-development/skills",
-      "destination": "/resources/ai/overview"
+      "destination": "/resources/ai/skills"
     },
     {
       "source": "/rc/ai-development/skills",
-      "destination": "/resources/ai/overview"
+      "destination": "/resources/ai/skills"
     },
     {
       "source": "/v2/ai-development/skills",
-      "destination": "/resources/ai/overview"
-    },
-    {
-      "source": "/resources/ai/skills",
-      "destination": "/resources/ai/overview"
+      "destination": "/resources/ai/skills"
     },
     {
       "source": "/rc/resources/ai/skills",
-      "destination": "/resources/ai/overview"
+      "destination": "/resources/ai/skills"
     },
     {
       "source": "/v2/resources/ai/skills",
-      "destination": "/resources/ai/overview"
+      "destination": "/resources/ai/skills"
     },
     {
       "source": "/migrations/overview",
