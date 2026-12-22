@@ -1,35 +1,61 @@
 ---
 title: "Building with AI"
 sidebarTitle: "Overview"
-description: "Connect AI coding agents to the documentation over MCP, so they build from accurate APIs instead of stale training data."
+description: "Give your coding agent the Mercur context: the mercur skill for marketplace rules and the docs MCP server for reference detail."
 ---
 
-Mercur is built so AI coding agents work from **the actual documentation** instead of their training data. Training data is almost always out of date for a fast-moving platform. Connect your agent to the docs [MCP server](/resources/ai/mcp) and tell it to look things up before writing any code.
+Coding agents know Medusa, but they bring single-vendor habits to a marketplace. Two tools give them the Mercur context:
+
+| Tool | What it gives the agent | Set up |
+| --- | --- | --- |
+| [`mercur` skill](/resources/ai/skills) | The marketplace rules, patterns, and pitfalls, loaded when a task touches Mercur code | `bunx skills add mercurjs/skills` |
+| [Docs MCP server](/resources/ai/mcp) | Search and read access to the latest published docs, in the middle of a task | `https://docs.mercurjs.com/mcp` |
+
+Use both. The skill tells the agent how to approach a change, and the MCP server lets it look up the exact data model, endpoint, or workflow.
 
 <Info>
   **Why agents do well here.** Every extension surface an agent touches has a machine-checkable contract: routes generate a typed client (wrong calls fail to compile), pages follow [file conventions](/resources/customization/extending-panels) the SDK validates at build time, and blocks are diffable source. An agent doesn't need to guess whether its change works. The toolchain tells it.
 </Info>
 
-## How it works
-
-The documentation is served by a hosted MCP server at `https://docs.mercurjs.com/mcp`. An agent connected to it can search the docs and read the matching pages in the middle of a task. There is nothing to install, and the agent always reads the latest published docs.
-
 ## Set up your project
 
-Connect your agent by following [MCP Server](/resources/ai/mcp#connect-your-agent), then create an `AGENTS.md` at the project root with a single, focused instruction:
+<Steps>
+  <Step title="Install the mercur skill">
+    Run this from your project root:
 
-```md AGENTS.md
-# Mercur: read the docs before coding
+    ```bash
+    bunx skills add mercurjs/skills
+    ```
 
-Before any non-trivial change, search the Mercur documentation through the
-`mercur` MCP server (https://docs.mercurjs.com/mcp) and read the relevant page.
-It is far more accurate than training data.
+    It installs into `.claude/skills/mercur/`, and Claude Code loads it whenever a task touches Mercur code. Re-run the command to update it.
+  </Step>
+  <Step title="Connect the docs MCP server">
+    For Claude Code:
 
-If the MCP server is not connected, read https://docs.mercurjs.com/llms.txt
-and open the pages it lists (append `.md` to a page URL for Markdown).
+    ```bash
+    claude mcp add --transport http mercur https://docs.mercurjs.com/mcp
+    ```
 
-Don't guess at an API, data model, or file convention the docs already describe.
-```
+    For Cursor, VS Code, Codex, and other clients, see [Connect your agent](/resources/ai/mcp#connect-your-agent).
+  </Step>
+  <Step title="Point your agent at both">
+    Add this to the `AGENTS.md` at the project root. Projects created from the Mercur template already have the file, so append to it:
+
+    ```md AGENTS.md
+    ## Mercur: read before coding
+
+    For any Mercur-related work, read `.claude/skills/mercur/SKILL.md` before
+    writing code.
+
+    For reference detail, search the Mercur documentation through the `mercur`
+    MCP server (https://docs.mercurjs.com/mcp) and read the relevant page.
+    If the server is not connected, read https://docs.mercurjs.com/llms.txt and
+    open the pages it lists (append `.md` to a page URL for Markdown).
+
+    Don't guess at an API, data model, or file convention the docs already describe.
+    ```
+  </Step>
+</Steps>
 
 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) reads `CLAUDE.md`; point it at the same instructions instead of duplicating them:
 
@@ -39,7 +65,16 @@ Don't guess at an API, data model, or file convention the docs already describe.
 
 ## What the agent reads
 
-An agent searches for the task at hand, then reads the one or two pages that match before implementing. The docs cover the full domain model (sellers, products, offers, attributes, commissions, payouts, order groups), the CLI, the typed API client, the dashboard SDK, module references, and how-to guides. The agent looks up the correct contract rather than inventing one.
+**From the skill:** a short index with a task table, the project structure, the marketplace model, and the pitfalls agents hit most:
+
+- Products are shared, and sellers sell through offers.
+- A vendor route's `actor_id` is a member, not a seller.
+- `fields` needs the `+` prefix to extend a route's defaults instead of replacing them.
+- Panels are extended through the dashboard SDK, not Medusa's admin SDK.
+
+Eight [reference files](/resources/ai/skills#the-mercur-skill) go deeper, and the agent opens them only when a task needs them.
+
+**From the docs:** the one or two pages that match the task. The docs cover the full domain model (sellers, products, offers, attributes, commissions, payouts, order groups), the CLI, the typed API client, the dashboard SDK, module references, and how-to guides.
 
 ## Verify its work
 
@@ -54,14 +89,14 @@ Mercur gives an agent a fast, machine-checkable way to know whether a change is 
 
 Because these are objective, an agent can define what "done" looks like, run the checks, read the output, and iterate until they pass, instead of stopping at "looks plausible."
 
-## More AI tooling
+## Learn more
 
 <CardGroup cols={2}>
+  <Card title="Skills" icon="wand-magic-sparkles" href="/resources/ai/skills">
+    What the `mercur` skill covers, how to customize it, and the official Medusa agent skills.
+  </Card>
   <Card title="MCP server" icon="plug" href="/resources/ai/mcp">
     Connect any agent or editor to the docs server.
-  </Card>
-  <Card title="Skills" icon="wand-magic-sparkles" href="/resources/ai/skills">
-    The `mercur` skill from mercurjs/skills, plus the official Medusa agent skills.
   </Card>
 </CardGroup>
 
