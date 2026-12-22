@@ -3127,7 +3127,8 @@
     },
     "account": {
       "header": "Payout account",
-      "empty": "Your payout account is being set up. It appears here once the payout provider has created it.",
+      "noRecordsTitle": "Your payout account is being set up",
+      "noRecordsMessage": "It appears here once the payout provider has created it.",
       "enabled": "Enabled",
       "notEnabled": "Not enabled yet",
       "linkReady": "A new onboarding link is ready.",
