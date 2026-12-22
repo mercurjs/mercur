@@ -1,6 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ISalesChannelModuleService, MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { MercurModules } from "@mercurjs/types"
 import { createSellerUser } from "../../../helpers/create-seller-user"
 
 jest.setTimeout(50000)
@@ -10,6 +11,7 @@ medusaIntegrationTestRunner({
         describe("Vendor - Sales Channels", () => {
             let appContainer: MedusaContainer
             let sellerHeaders: any
+            let seller: any
             let salesChannelModuleService: ISalesChannelModuleService
 
             beforeAll(async () => {
@@ -23,9 +25,35 @@ medusaIntegrationTestRunner({
                     name: "Test Seller",
                 })
                 sellerHeaders = result.headers
+                seller = result.seller
             })
 
+            const createSellerProduct = async (title: string) => {
+                const response = await api.post(
+                    `/vendor/products`,
+                    { title, options: [{ title: "Default", values: ["Default"] }] },
+                    sellerHeaders
+                )
+                return response.data.product.id as string
+            }
+
             describe("GET /vendor/sales-channels", () => {
+                it("should not list disabled sales channels", async () => {
+                    await salesChannelModuleService.createSalesChannels([
+                        { name: "Enabled Listed Channel" },
+                        { name: "Disabled Hidden Channel", is_disabled: true },
+                    ])
+
+                    const response = await api.get(
+                        `/vendor/sales-channels?is_disabled=true&limit=100`,
+                        sellerHeaders
+                    )
+
+                    expect(response.status).toEqual(200)
+                    const names = response.data.sales_channels.map((sc: any) => sc.name)
+                    expect(names).not.toContain("Disabled Hidden Channel")
+                })
+
                 it("should list sales channels", async () => {
                     await salesChannelModuleService.createSalesChannels([
                         { name: "Online Store", description: "Main online store" },
@@ -119,6 +147,18 @@ medusaIntegrationTestRunner({
                 it("should return 404 for non-existent sales channel", async () => {
                     const response = await api
                         .get(`/vendor/sales-channels/non-existent-id`, sellerHeaders)
+                        .catch((e) => e.response)
+
+                    expect(response.status).toEqual(404)
+                })
+
+                it("should return 404 for a disabled sales channel", async () => {
+                    const [salesChannel] = await salesChannelModuleService.createSalesChannels([
+                        { name: "Disabled Detail Channel", is_disabled: true },
+                    ])
+
+                    const response = await api
+                        .get(`/vendor/sales-channels/${salesChannel.id}`, sellerHeaders)
                         .catch((e) => e.response)
 
                     expect(response.status).toEqual(404)
@@ -259,6 +299,86 @@ medusaIntegrationTestRunner({
                         .catch((e) => e.response)
 
                     expect(response.status).toEqual(404)
+                })
+
+                it("should return 404 when the sales channel does not exist", async () => {
+                    const productId = await createSellerProduct("Product for Missing Channel")
+
+                    const response = await api
+                        .post(
+                            `/vendor/sales-channels/sc_does_not_exist/products`,
+                            { add: [productId] },
+                            sellerHeaders
+                        )
+                        .catch((e) => e.response)
+
+                    expect(response.status).toEqual(404)
+                })
+
+                it("should return 404 when the sales channel is disabled", async () => {
+                    const [salesChannel] = await salesChannelModuleService.createSalesChannels([
+                        { name: "Disabled Link Channel", is_disabled: true },
+                    ])
+                    const productId = await createSellerProduct("Product for Disabled Channel")
+
+                    const response = await api
+                        .post(
+                            `/vendor/sales-channels/${salesChannel.id}/products`,
+                            { add: [productId] },
+                            sellerHeaders
+                        )
+                        .catch((e) => e.response)
+
+                    expect(response.status).toEqual(404)
+
+                    const query = appContainer.resolve(ContainerRegistrationKeys.QUERY)
+                    const { data: links } = await query.graph({
+                        entity: "product_sales_channel",
+                        fields: ["product_id"],
+                        filters: { sales_channel_id: salesChannel.id },
+                    })
+                    expect(links).toHaveLength(0)
+                })
+
+                it("should not allow relinking a product shared with another seller", async () => {
+                    const [salesChannel] = await salesChannelModuleService.createSalesChannels([
+                        { name: "Shared Product Channel" },
+                    ])
+                    const productId = await createSellerProduct("Shared Product")
+
+                    const otherSeller = await createSellerUser(appContainer, {
+                        email: "seller2-shared@test.com",
+                        name: "Seller Two Shared",
+                    })
+                    const link = appContainer.resolve(ContainerRegistrationKeys.LINK)
+                    await link.create([
+                        {
+                            [Modules.PRODUCT]: { product_id: productId },
+                            [MercurModules.SELLER]: { seller_id: seller.id },
+                        },
+                        {
+                            [Modules.PRODUCT]: { product_id: productId },
+                            [MercurModules.SELLER]: { seller_id: otherSeller.seller.id },
+                        },
+                    ])
+
+                    const addResponse = await api
+                        .post(
+                            `/vendor/sales-channels/${salesChannel.id}/products`,
+                            { add: [productId] },
+                            sellerHeaders
+                        )
+                        .catch((e) => e.response)
+                    expect(addResponse.status).toEqual(400)
+
+                    const removeResponse = await api
+                        .post(
+                            `/vendor/sales-channels/${salesChannel.id}/products`,
+                            { remove: [productId] },
+                            otherSeller.headers
+                        )
+                        .catch((e) => e.response)
+                    expect(removeResponse.status).toEqual(400)
                 })
             })
         })

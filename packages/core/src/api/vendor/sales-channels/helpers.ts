@@ -52,4 +52,56 @@ export const ensureSellerOwnsProducts = async (
       `Product with id: ${unowned.join(", ")} was not found`
     )
   }
+
+  const { data: allLinks } = await query.graph({
+    entity: "product_seller",
+    fields: ["product_id", "seller_id"],
+    filters: { product_id: productIds },
+  })
+
+  const shared = [
+    ...new Set(
+      allLinks
+        .filter(
+          (link: { seller_id: string | null }) => link.seller_id !== sellerId
+        )
+        .map((link: { product_id: string }) => link.product_id)
+    ),
+  ]
+
+  if (shared.length) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      `Product with id: ${shared.join(", ")} is shared with other sellers and can only be relinked by the marketplace operator`
+    )
+  }
+}
+
+export const ensureSalesChannelsAvailable = async (
+  scope: MedusaContainer,
+  salesChannelIds: string[]
+) => {
+  if (!salesChannelIds.length) {
+    return
+  }
+
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+
+  const { data: salesChannels } = await query.graph({
+    entity: "sales_channel",
+    fields: ["id"],
+    filters: { id: salesChannelIds, is_disabled: false },
+  })
+
+  const found = new Set(
+    salesChannels.map((salesChannel: { id: string }) => salesChannel.id)
+  )
+  const missing = salesChannelIds.filter((id) => !found.has(id))
+
+  if (missing.length) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_FOUND,
+      `Sales channel with id: ${missing.join(", ")} was not found`
+    )
+  }
 }

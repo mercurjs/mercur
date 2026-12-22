@@ -1,6 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { IProductModuleService, MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { MercurModules } from "@mercurjs/types"
 import { createSellerUser } from "../../../helpers/create-seller-user"
 
 jest.setTimeout(50000)
@@ -10,6 +11,7 @@ medusaIntegrationTestRunner({
         describe("Vendor - Collections", () => {
             let appContainer: MedusaContainer
             let sellerHeaders: any
+            let seller: any
             let productModuleService: IProductModuleService
 
             beforeAll(async () => {
@@ -23,6 +25,7 @@ medusaIntegrationTestRunner({
                     name: "Test Seller",
                 })
                 sellerHeaders = result.headers
+                seller = result.seller
             })
 
             describe("GET /vendor/collections", () => {
@@ -249,6 +252,76 @@ medusaIntegrationTestRunner({
                         )
                         .catch((e) => e.response)
                     expect(removeResponse.status).toEqual(404)
+                })
+
+                it("should return 404 when the collection does not exist", async () => {
+                    const productResponse = await api.post(
+                        `/vendor/products`,
+                        {
+                            title: "Product for Missing Collection",
+                            options: [{ title: "Default", values: ["Default"] }],
+                        },
+                        sellerHeaders
+                    )
+                    const productId = productResponse.data.product.id
+
+                    const response = await api
+                        .post(
+                            `/vendor/collections/pcol_does_not_exist/products`,
+                            { add: [productId] },
+                            sellerHeaders
+                        )
+                        .catch((e) => e.response)
+
+                    expect(response.status).toEqual(404)
+
+                    const product = await productModuleService.retrieveProduct(productId)
+                    expect(product.collection_id).toBeNull()
+                })
+
+                it("should not allow relinking a product shared with another seller", async () => {
+                    const [collection] = await productModuleService.createProductCollections([
+                        { title: "Shared Product Collection", handle: "shared-product" },
+                    ])
+
+                    const productResponse = await api.post(
+                        `/vendor/products`,
+                        {
+                            title: "Shared Collection Product",
+                            options: [{ title: "Default", values: ["Default"] }],
+                        },
+                        sellerHeaders
+                    )
+                    const productId = productResponse.data.product.id
+
+                    const otherSeller = await createSellerUser(appContainer, {
+                        email: "seller2-shared-collections@test.com",
+                        name: "Seller Two Shared",
+                    })
+                    const link = appContainer.resolve(ContainerRegistrationKeys.LINK)
+                    await link.create([
+                        {
+                            [Modules.PRODUCT]: { product_id: productId },
+                            [MercurModules.SELLER]: { seller_id: seller.id },
+                        },
+                        {
+                            [Modules.PRODUCT]: { product_id: productId },
+                            [MercurModules.SELLER]: { seller_id: otherSeller.seller.id },
+                        },
+                    ])
+
+                    const response = await api
+                        .post(
+                            `/vendor/collections/${collection.id}/products`,
+                            { add: [productId] },
+                            otherSeller.headers
+                        )
+                        .catch((e) => e.response)
+
+                    expect(response.status).toEqual(400)
+
+                    const product = await productModuleService.retrieveProduct(productId)
+                    expect(product.collection_id).toBeNull()
                 })
             })
         })

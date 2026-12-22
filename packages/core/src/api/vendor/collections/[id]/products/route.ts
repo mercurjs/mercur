@@ -5,7 +5,7 @@ import {
   MedusaResponse,
 } from "@medusajs/framework/http"
 
-import { refetchCollection } from "../../helpers"
+import { ensureCollectionExists, refetchCollection } from "../../helpers"
 import { ensureSellerOwnsProducts } from "../../../sales-channels/helpers"
 
 export const POST = async (
@@ -17,6 +17,8 @@ export const POST = async (
 ) => {
   const id = req.params.id
   const { add = [], remove = [] } = req.validatedBody
+
+  await ensureCollectionExists(req.scope, id)
 
   await ensureSellerOwnsProducts(req.scope, req.seller_context!.seller_id, [
     ...add,

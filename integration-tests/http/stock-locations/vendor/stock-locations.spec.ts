@@ -1,5 +1,6 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { MedusaContainer } from "@medusajs/framework/types"
+import { ISalesChannelModuleService, MedusaContainer } from "@medusajs/framework/types"
+import { Modules } from "@medusajs/framework/utils"
 import { createSellerUser } from "../../../helpers/create-seller-user"
 
 jest.setTimeout(50000)
@@ -632,6 +633,57 @@ medusaIntegrationTestRunner({
                         .catch((e) => e.response)
 
                     expect(response.status).toEqual(404)
+                })
+
+                it("should link enabled sales channels to the seller's location", async () => {
+                    const salesChannelModule: ISalesChannelModuleService =
+                        appContainer.resolve(Modules.SALES_CHANNEL)
+                    const [salesChannel] = await salesChannelModule.createSalesChannels([
+                        { name: "Location Enabled Channel" },
+                    ])
+                    const createResponse = await api.post(
+                        `/vendor/stock-locations`,
+                        { name: "Seller 1 Linked Location" },
+                        seller1Headers
+                    )
+                    const locationId = createResponse.data.stock_location.id
+
+                    const response = await api.post(
+                        `/vendor/stock-locations/${locationId}/sales-channels?fields=id,*sales_channels`,
+                        { add: [salesChannel.id] },
+                        seller1Headers
+                    )
+
+                    expect(response.status).toEqual(200)
+                    expect(
+                        response.data.stock_location.sales_channels.map((sc: any) => sc.id)
+                    ).toEqual([salesChannel.id])
+                })
+
+                it("should return 404 when adding a missing or disabled sales channel", async () => {
+                    const salesChannelModule: ISalesChannelModuleService =
+                        appContainer.resolve(Modules.SALES_CHANNEL)
+                    const [disabledChannel] = await salesChannelModule.createSalesChannels([
+                        { name: "Location Disabled Channel", is_disabled: true },
+                    ])
+                    const createResponse = await api.post(
+                        `/vendor/stock-locations`,
+                        { name: "Seller 1 Guarded Location" },
+                        seller1Headers
+                    )
+                    const locationId = createResponse.data.stock_location.id
+
+                    for (const channelId of ["sc_does_not_exist", disabledChannel.id]) {
+                        const response = await api
+                            .post(
+                                `/vendor/stock-locations/${locationId}/sales-channels`,
+                                { add: [channelId] },
+                                seller1Headers
+                            )
+                            .catch((e) => e.response)
+
+                        expect(response.status).toEqual(404)
+                    }
                 })
             })
 
