@@ -231,7 +231,7 @@ class SellerModuleService extends MedusaService({
   ): Promise<T extends any[] ? MemberInviteDTO[] : MemberInviteDTO> {
     const validDuration = this.options_.invite_valid_duration ?? DEFAULT_INVITE_VALID_DURATION_SECONDS
 
-    const inviteList = Array.isArray(data) ? data : [data]
+    const inviteList = (Array.isArray(data) ? data : [data]) as Record<string, any>[]
 
     const sellerIds = [...new Set(inviteList.map((i) => i.seller_id))]
     const sellers = await this.listSellers(
@@ -278,7 +278,7 @@ class SellerModuleService extends MedusaService({
     }
 
     const rawTokens = new Map<string, string>()
-    const input = inviteList.map((invite) => {
+    const input = inviteList.map(({ existing_identity, ...invite }) => {
       const id = invite.id ?? `meminv_${crypto.randomUUID()}`
       const token = this.generateInviteToken_(
         {
@@ -286,6 +286,7 @@ class SellerModuleService extends MedusaService({
           email: invite.email,
           seller_name: sellerMap.get(invite.seller_id) ?? "",
           existing_member: existingEmailSet.has(invite.email),
+          existing_identity: Boolean(existing_identity),
         },
         validDuration,
       )
@@ -362,7 +363,13 @@ class SellerModuleService extends MedusaService({
   }
 
   private generateInviteToken_(
-    data: { id: string; email: string; seller_name: string; existing_member: boolean },
+    data: {
+      id: string
+      email: string
+      seller_name: string
+      existing_member: boolean
+      existing_identity?: boolean
+    },
     expiresIn: number,
   ): string {
     return generateJwtToken(data, {
