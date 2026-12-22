@@ -7,6 +7,7 @@ import { adminOrderGroupsMiddlewares } from "./order-groups/middlewares"
 import { adminOrderGroupQueryConfig } from "./order-groups/query-config"
 import { AdminGetOrderGroupParams } from "./order-groups/validators"
 import { adminOrdersMiddlewares } from "./orders/middlewares"
+import { adminDraftOrdersMiddlewares } from "./draft-orders/middlewares"
 import { adminCustomerGroupsMiddlewares } from "./customer-groups/middlewares"
 import { adminOffersMiddlewares } from "./offers/middlewares"
 import { adminOfferConditionsMiddlewares } from "./offer-conditions/middlewares"
@@ -53,6 +54,7 @@ export const adminMiddlewares: MiddlewareRoute[] = [
     ],
   },
   ...adminOrdersMiddlewares,
+  ...adminDraftOrdersMiddlewares,
   ...adminCustomerGroupsMiddlewares,
   ...adminOffersMiddlewares,
   ...adminOfferConditionsMiddlewares,

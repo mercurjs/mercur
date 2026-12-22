@@ -41,7 +41,7 @@
   "/admin/customers/export": "typeof import(\"@medusajs/medusa/api/admin/customers/export/route\")",
   "/admin/draft-orders": "typeof import(\"@medusajs/medusa/api/admin/draft-orders/route\")",
   "/admin/draft-orders/:id": "typeof import(\"@medusajs/medusa/api/admin/draft-orders/[id]/route\")",
-  "/admin/draft-orders/:id/convert-to-order": "typeof import(\"@medusajs/medusa/api/admin/draft-orders/[id]/convert-to-order/route\")",
+  "/admin/draft-orders/:id/convert-to-order": "typeof import(\"@mercurjs/core/api/admin/draft-orders/[id]/convert-to-order/route\")",
   "/admin/draft-orders/:id/edit": "typeof import(\"@medusajs/medusa/api/admin/draft-orders/[id]/edit/route\")",
   "/admin/draft-orders/:id/edit/confirm": "typeof import(\"@medusajs/medusa/api/admin/draft-orders/[id]/edit/confirm/route\")",
   "/admin/draft-orders/:id/edit/items": "typeof import(\"@medusajs/medusa/api/admin/draft-orders/[id]/edit/items/route\")",
