@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag whose missing packages should be published"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,10 +18,13 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
       - uses: oven-sh/setup-bun@3d267786b128fe76c2f16a390aa2448b815359f3 # v2
 
@@ -25,7 +34,7 @@ jobs:
           registry-url: "https://registry.npmjs.org"
 
       - name: Generate GitHub release changelog
-        if: ${{ !contains(github.ref_name, 'canary') && !contains(github.ref_name, 'rc') }}
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, 'canary') && !contains(github.ref_name, 'rc') }}
         continue-on-error: true
         run: |
           PREV_TAG=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
@@ -45,9 +54,9 @@ jobs:
       - name: Determine npm tag
         id: npm-tag
         run: |
-          if [[ "${{ github.ref_name }}" == *canary* ]]; then
+          if [[ "$RELEASE_TAG" == *canary* ]]; then
             echo "tag=canary" >> "$GITHUB_OUTPUT"
-          elif [[ "${{ github.ref_name }}" == *rc* ]]; then
+          elif [[ "$RELEASE_TAG" == *rc* ]]; then
             echo "tag=rc" >> "$GITHUB_OUTPUT"
           else
             echo "tag=latest" >> "$GITHUB_OUTPUT"
@@ -55,14 +64,25 @@ jobs:
 
       - name: Publish to npm
         run: |
+          failed=()
           for dir in packages/*/ packages/plugins/*/; do
-            if [ -f "$dir/package.json" ] && ! grep -q '"private": true' "$dir/package.json"; then
-              echo "Publishing $dir with --tag ${{ steps.npm-tag.outputs.tag }}..."
-              cd "$dir"
-              npm publish --access public --no-git-checks --tag ${{ steps.npm-tag.outputs.tag }}
-              cd -
+            if [ ! -f "$dir/package.json" ] || grep -q '"private": true' "$dir/package.json"; then
+              continue
+            fi
+            spec=$(node -p "const p = require('./$dir/package.json'); p.name + '@' + p.version")
+            if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
+              echo "Skipping $spec, already published"
+              continue
+            fi
+            echo "Publishing $spec with --tag ${{ steps.npm-tag.outputs.tag }}..."
+            if ! (cd "$dir" && npm publish --access public --no-git-checks --tag ${{ steps.npm-tag.outputs.tag }}); then
+              failed+=("$spec")
             fi
           done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::Failed to publish: ${failed[*]}"
+            exit 1
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
