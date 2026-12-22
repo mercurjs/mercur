@@ -33,8 +33,12 @@ The workflow stores its execution (`store: true`) and keeps it for 3 days. It ho
 | --- | --- | --- |
 | `validate` | `{ input, cart }` | Throw to stop the checkout before anything is created |
 | `setOrderStatus` | `{ cart }` | Return `{ status?, status_by_seller_id? }` to set each child order’s initial status; the default is `pending` |
+| `beforePaymentAuthorization` | `{ input }` | Act after the orders exist and before the payment is authorized; throw to roll the checkout back |
+| `orderGroupCreated` | `{ order_group_id, cart_id }` | Act on the new order group after the payment is authorized; throw to roll the checkout back |
 
 `SetOrderStatusHookResult` is exported with the workflow. `status_by_seller_id` is keyed by seller id and takes precedence over `status`.
+
+`beforePaymentAuthorization` and `orderGroupCreated` are skipped when the cart is already completed. `beforePaymentAuthorization` runs again when the customer retries after a failed payment, so register a compensation function with the handler if it changes anything. Each hook accepts one handler.
 
 ### Steps
 

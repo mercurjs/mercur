@@ -87,6 +87,9 @@ jobs:
       - name: Build packages
         run: bun run build
 
+      - name: Type tests
+        run: bun run --filter @mercurjs/core test:types
+
   integration-http:
     name: HTTP integration tests (shard ${{ matrix.shard }}/4)
     needs: build
