@@ -14,6 +14,13 @@ session detail aggressively. The per-spec source of truth lives in
   `bun run test:integration:http -- <pattern>`
 - **Current blocker**: none
 
+## Session — Split checkout hook types (2026-12-22), branch `fix/split-checkout-hook-types`
+
+Issue #1924. `completeCartWithSplitOrdersWorkflow` now returns `beforePaymentAuthorization` and `orderGroupCreated`, so
+both are typed; they already worked at runtime. `packages/core` has a `test:types` script, run in CI after the build: it
+is the only test that fails without the fix, because Jest does not type check. Tests: `split-order-completion-hooks` 3/3,
+full build passes. Rebuild `packages/cli` after switching branches, or codegen writes the other branch's routes.
+
 ## Session — Medusa 2.22.3 upgrade (2026-11-04), branch `chore/medusa-2-22-3`
 
 Every `@medusajs/*` pin moved 2.22.0 → 2.22.3 and every peer range `>=2.22.0` → `>=2.22.3` (packages,
