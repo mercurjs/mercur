@@ -1,7 +1,7 @@
 import { PayoutStatus, PayoutStatusReason } from "@mercurjs/types"
 
 import { fulfillmentReached } from "../fulfillment-status"
-import { capturedNetOf, decideOrderPayout, decideReversal, grossTotalOf, planOrderPayouts } from "../payout-amounts"
+import { capturedNetOf, decideOrderPayout, decideReversal, grossTotalOf, planOrderPayouts, planPayoutReversals } from "../payout-amounts"
 import { sentToProvider } from "../sent-to-provider"
 
 const order = (overrides: Partial<Parameters<typeof decideOrderPayout>[0]["order"]> = {}) => ({
@@ -264,6 +264,145 @@ describe("planOrderPayouts credit lines", () => {
     })
     expect(plan.create[0].amount).toBe(90)
     expect(plan.create[0].data.absorbed_refund_ids).toEqual(["ref_1"])
+  })
+})
+
+describe("refunds that settle a return", () => {
+  const settledOrder = (input: {
+    total: number
+    captured: number
+    refunds?: { id: string; amount: number }[]
+    creditLines?: { amount: number; reference: string | null }[]
+  }) => ({
+    id: "order_1",
+    status: "pending",
+    canceled_at: null,
+    total: input.total,
+    currency_code: "eur",
+    credit_lines: input.creditLines ?? [],
+    items: [{ id: "item_1", quantity: 2 }],
+    shipping_methods: [],
+    fulfillments: [
+      { canceled_at: null, shipped_at: null, delivered_at: null, items: [{ line_item_id: "item_1", quantity: 2 }] },
+    ],
+    seller: { id: "sel_1", payout_account: { id: "pacc_1", payouts_enabled: true } },
+    payment_collections: [
+      {
+        payments: [
+          {
+            id: "pay_1",
+            amount: input.captured,
+            captured_at: new Date(),
+            canceled_at: null,
+            data: {},
+            captures: [{ amount: input.captured }],
+            refunds: input.refunds ?? [],
+          },
+        ],
+      },
+    ],
+  })
+
+  const payOut = (order: ReturnType<typeof settledOrder>, commission: number) =>
+    planOrderPayouts({
+      orders: [order],
+      commission_lines: [{ amount: commission, item_id: "item_1" }],
+      payouts: [],
+      required_fulfillment_status: "fulfilled",
+    }).create[0]
+
+  const reverse = (
+    order: ReturnType<typeof settledOrder>,
+    commission: number,
+    payout: { amount: number; data: Record<string, unknown> },
+    reversals: { id: string; refund_id: string; status: PayoutStatus }[] = []
+  ) =>
+    planPayoutReversals({
+      orders: [order],
+      commission_lines: [{ amount: commission, item_id: "item_1" }],
+      payouts: [
+        {
+          id: "pout_1",
+          order_id: "order_1",
+          status: PayoutStatus.PAID,
+          amount: payout.amount,
+          data: { ...payout.data, provider: { id: "tr_1" } },
+          reversals,
+        } as unknown as Parameters<typeof planPayoutReversals>[0]["payouts"][number],
+      ],
+    })
+
+  it("deducts a returned and refunded item once", () => {
+    const payout = payOut(settledOrder({ total: 50, captured: 100, refunds: [{ id: "ref_1", amount: 50 }] }), 5)
+    expect(payout.status).toBe(PayoutStatus.PENDING)
+    expect(payout.amount).toBe(45)
+    expect(payout.data.absorbed_refund_ids).toEqual(["ref_1"])
+  })
+
+  it("deducts the part of a refund that exceeds the returned value once", () => {
+    const payout = payOut(
+      settledOrder({
+        total: 40,
+        captured: 100,
+        refunds: [{ id: "ref_1", amount: 60 }],
+        creditLines: [{ amount: 10, reference: "payment_collection" }],
+      }),
+      5
+    )
+    expect(payout.amount).toBe(36)
+  })
+
+  it("takes the commission share off a refund issued before the return is received", () => {
+    const payout = payOut(settledOrder({ total: 100, captured: 100, refunds: [{ id: "ref_1", amount: 50 }] }), 10)
+    expect(payout.amount).toBe(45)
+  })
+
+  it("does not reverse a refund for a return the payout already left out", () => {
+    const payout = payOut(settledOrder({ total: 50, captured: 100 }), 5)
+    expect(payout.amount).toBe(45)
+
+    const plan = reverse(
+      settledOrder({ total: 50, captured: 100, refunds: [{ id: "ref_1", amount: 50 }] }),
+      5,
+      payout
+    )
+    expect(plan.create).toHaveLength(0)
+    expect(plan.counts).toEqual({ absorbed: 1 })
+  })
+
+  it("reverses only what exceeds the amount the payout left out, across refunds and reruns", () => {
+    const payout = payOut(settledOrder({ total: 50, captured: 100 }), 5)
+    const refunded = settledOrder({
+      total: 30,
+      captured: 100,
+      refunds: [
+        { id: "ref_1", amount: 40 },
+        { id: "ref_2", amount: 30 },
+      ],
+      creditLines: [{ amount: 20, reference: "payment_collection" }],
+    })
+
+    const plan = reverse(refunded, 5, payout)
+    expect(plan.create).toHaveLength(1)
+    expect(plan.create[0]).toMatchObject({ refund_id: "ref_2", amount: 18 })
+
+    const again = reverse(refunded, 5, payout, [
+      { id: "pourev_1", refund_id: "ref_2", status: PayoutStatus.PAID },
+    ])
+    expect(again.create).toHaveLength(0)
+    expect(again.update).toHaveLength(0)
+  })
+
+  it("reverses a return refunded after the full payout", () => {
+    const payout = payOut(settledOrder({ total: 100, captured: 100 }), 10)
+    expect(payout.amount).toBe(90)
+
+    const plan = reverse(
+      settledOrder({ total: 50, captured: 100, refunds: [{ id: "ref_1", amount: 50 }] }),
+      5,
+      payout
+    )
+    expect(plan.create[0]).toMatchObject({ refund_id: "ref_1", amount: 45 })
   })
 })
 

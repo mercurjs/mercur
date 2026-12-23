@@ -30,7 +30,8 @@ export const createPayoutReversalsWorkflowId = "create-payout-reversals"
 
 /**
  * Takes the refunded share back from the seller: one reversal per refund on
- * an order whose payout is paid, net of the commission on that share.
+ * an order whose payout is paid, net of the commission on that share and of any
+ * amount the payout already left out.
  */
 export const createPayoutReversalsWorkflow = createWorkflow(
   createPayoutReversalsWorkflowId,
