@@ -99,7 +99,7 @@
     "@orama/orama": "^3.1.18",
     "pkg-dir": "4",
     "resolve-cwd": "^3.0.0",
-    "sanitize-html": "2.18.1",
+    "sanitize-html": "2.18.2",
     "zod": "4.6.6"
   }
 }
