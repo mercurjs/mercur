@@ -56,7 +56,7 @@ jobs:
 
       - name: Run triage agent
         id: triage
-        uses: anthropics/claude-code-action@6e0565edc083300a08fd4a57c24ac209733db9bd # v1
+        uses: anthropics/claude-code-action@d5bb3f4e60fb9de377ffdd760488cd5aaa44232a # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           show_full_output: true
