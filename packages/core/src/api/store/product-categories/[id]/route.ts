@@ -16,12 +16,15 @@ export const GET = async (
 
   const {
     data: [product_category],
-  } = await query.graph({
-    entity: "product_category",
-    fields: req.queryConfig.fields,
-    filters: { ...req.filterableFields, id: req.params.id },
-    context: publishedProductsContext(),
-  })
+  } = await query.graph(
+    {
+      entity: "product_category",
+      fields: req.queryConfig.fields,
+      filters: { ...req.filterableFields, id: req.params.id },
+      context: publishedProductsContext(),
+    },
+    { locale: req.locale }
+  )
 
   if (!product_category) {
     throw new MedusaError(

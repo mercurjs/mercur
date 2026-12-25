@@ -25,6 +25,7 @@ module.exports = withMercur({
     },
   ],
   modules: [
+    { resolve: '@medusajs/medusa/translation' },
     {
       resolve: '@medusajs/medusa/payment',
       options: {

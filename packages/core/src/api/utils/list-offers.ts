@@ -75,6 +75,7 @@ type ListOffersInput = {
   filters?: Record<string, unknown>
   visibility?: OfferVisibility
   pagination?: Pagination
+  locale?: string
 }
 
 type ListOffersResult<T> = {
@@ -87,7 +88,7 @@ type ListOffersResult<T> = {
 
 export const listOffers = async <T = Record<string, unknown>>(
   scope: MedusaContainer,
-  { fields, filters = {}, visibility, pagination }: ListOffersInput
+  { fields, filters = {}, visibility, pagination, locale }: ListOffersInput
 ): Promise<ListOffersResult<T>> => {
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
 
@@ -111,12 +112,15 @@ export const listOffers = async <T = Record<string, unknown>>(
     isIndexable(indexFilters, INDEXED_OFFER) &&
     isOrderIndexable(pagination?.order, INDEXED_OFFER)
   ) {
-    const { data, metadata } = await query.index({
-      entity: "offer",
-      fields,
-      filters: indexFilters,
-      pagination,
-    })
+    const { data, metadata } = await query.index(
+      {
+        entity: "offer",
+        fields,
+        filters: indexFilters,
+        pagination,
+      },
+      { locale }
+    )
 
     const skip = metadata?.skip ?? pagination?.skip ?? 0
     const take = metadata?.take ?? pagination?.take
@@ -136,12 +140,15 @@ export const listOffers = async <T = Record<string, unknown>>(
     visibility ? await visibility.graph(filters) : undefined
   )
 
-  const { data, metadata } = await query.graph({
-    entity: "offer",
-    fields,
-    filters: graphFilters,
-    pagination,
-  })
+  const { data, metadata } = await query.graph(
+    {
+      entity: "offer",
+      fields,
+      filters: graphFilters,
+      pagination,
+    },
+    { locale }
+  )
 
   return {
     offers: data as T[],

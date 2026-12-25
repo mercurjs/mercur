@@ -35,11 +35,14 @@ export const GET = async (
 
   const {
     data: [offer],
-  } = await query.graph({
-    entity: "offer",
-    fields: Array.from(new Set([...fields, ...VISIBILITY_FIELDS])),
-    filters: { ...req.filterableFields, id: req.params.id },
-  })
+  } = await query.graph(
+    {
+      entity: "offer",
+      fields: Array.from(new Set([...fields, ...VISIBILITY_FIELDS])),
+      filters: { ...req.filterableFields, id: req.params.id },
+    },
+    { locale: req.locale }
+  )
 
   if (!offer || !isOfferVisibleInStore(offer)) {
     throw new MedusaError(

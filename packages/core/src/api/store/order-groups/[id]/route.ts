@@ -20,14 +20,17 @@ export const GET = async (
 
   const {
     data: [order_group],
-  } = await query.graph({
-    entity: "order_group",
-    filters: {
-      id: req.params.id,
-      ...(customerId ? { customer_id: customerId } : {}),
+  } = await query.graph(
+    {
+      entity: "order_group",
+      filters: {
+        id: req.params.id,
+        ...(customerId ? { customer_id: customerId } : {}),
+      },
+      fields: req.queryConfig.fields,
     },
-    fields: req.queryConfig.fields,
-  })
+    { locale: req.locale }
+  )
 
   if (!order_group) {
     throw new MedusaError(
