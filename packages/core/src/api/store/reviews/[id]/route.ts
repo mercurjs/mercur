@@ -73,13 +73,16 @@ export const GET = async (
 
   const {
     data: [review],
-  } = await query.graph({
-    entity: "review",
-    fields: req.queryConfig.fields,
-    filters: {
-      id,
+  } = await query.graph(
+    {
+      entity: "review",
+      fields: req.queryConfig.fields,
+      filters: {
+        id,
+      },
     },
-  })
+    { locale: req.locale }
+  )
 
   res.json({ review })
 }

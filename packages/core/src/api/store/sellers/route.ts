@@ -10,12 +10,15 @@ export const GET = async (
 ) => {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
 
-  const { data: sellers, metadata } = await query.graph({
-    entity: "seller",
-    fields: req.queryConfig.fields,
-    filters: req.filterableFields,
-    pagination: req.queryConfig.pagination,
-  })
+  const { data: sellers, metadata } = await query.graph(
+    {
+      entity: "seller",
+      fields: req.queryConfig.fields,
+      filters: req.filterableFields,
+      pagination: req.queryConfig.pagination,
+    },
+    { locale: req.locale }
+  )
 
   res.json({
     sellers,
