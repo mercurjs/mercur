@@ -106,6 +106,12 @@ const sum = (movements: PaymentMovement[] | null | undefined) =>
     MathBN.convert(0)
   )
 
+const refundKey = (
+  paymentId: string,
+  refunds: PaymentMovement[] | null | undefined,
+  amount: BigNumberInput
+) => `${paymentId}:${sum(refunds).toString()}:${MathBN.convert(amount).toString()}`
+
 export const isPaymentCaptured = (payment: SplitOrderGroupPayment) =>
   !!payment.captured_at || (payment.captures ?? []).length > 0
 
@@ -267,7 +273,7 @@ export type CartPaymentSplitPlan = {
    * What was charged for orders canceled before the capture, on the cart
    * payment, and what canceled orders still hold, on their own payments.
    */
-  refunds: { payment_id: string; amount: BigNumberInput; note: string }[]
+  refunds: { payment_id: string; amount: BigNumberInput; note: string; idempotency_key: string }[]
   /** Set when the cart collection still has to be flagged as split. */
   cart_payment_collection?: {
     id: string
@@ -368,6 +374,7 @@ export const planCartPaymentSplit = (
           payment_id: payment.id,
           amount: refundable,
           note: "Share of an order canceled while its payment was split",
+          idempotency_key: refundKey(payment.id, payment.refunds, refundable),
         })
       }
     }
@@ -421,6 +428,7 @@ export const planCartPaymentSplit = (
       payment_id: cartPayment.id,
       amount: unattributed,
       note: "Share of orders canceled before the payment was captured",
+      idempotency_key: refundKey(cartPayment.id, cartPayment.refunds, unattributed),
     })
   }
 
