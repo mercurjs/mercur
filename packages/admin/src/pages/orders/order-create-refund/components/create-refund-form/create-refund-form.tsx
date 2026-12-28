@@ -1,4 +1,4 @@
-import { usePermissionGate } from "@mercurjs/dashboard-shared";
+import { useIdempotencyKey, usePermissionGate } from "@mercurjs/dashboard-shared";
 import { useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -108,6 +108,7 @@ export const CreateRefundForm = ({ order }: CreateRefundFormProps) => {
   /* oxlint-enable react-hooks/exhaustive-deps */
 
   const { mutateAsync, isPending } = useRefundPayment(order.id, payment?.id);
+  const idempotencyKey = useIdempotencyKey();
 
   const handleSubmit = form.handleSubmit(async (data) => {
     await mutateAsync(
@@ -115,6 +116,7 @@ export const CreateRefundForm = ({ order }: CreateRefundFormProps) => {
         amount: data.amount.float!,
         note: data.note,
         refund_reason_id: data.refund_reason_id,
+        idempotency_key: idempotencyKey(`${payment?.id}:${data.amount.float}`),
       },
       {
         onSuccess: () => {

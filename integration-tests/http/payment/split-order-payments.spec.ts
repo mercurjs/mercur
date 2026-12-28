@@ -141,12 +141,14 @@ medusaIntegrationTestRunner({
                         "payment_collections.payments.captured_at",
                         "payment_collections.payments.captures.amount",
                         "payment_collections.payments.refunds.amount",
+                        "payment_collections.payments.refunds.idempotency_key",
                         "cart.payment_collection.status",
                         "cart.payment_collection.payments.id",
                         "cart.payment_collection.payments.canceled_at",
                         "cart.payment_collection.payments.captured_at",
                         "cart.payment_collection.payments.captures.amount",
                         "cart.payment_collection.payments.refunds.amount",
+                        "cart.payment_collection.payments.refunds.idempotency_key",
                     ],
                 })
                 return order as any
@@ -760,6 +762,37 @@ medusaIntegrationTestRunner({
                         .catch((e) => e.response)
                     expect(foreign.status).toEqual(404)
                 })
+
+                it("refunds once when an admin retries a refund with the same idempotency key", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+                    const paymentId = (await orderPayment(orderA)).id
+                    const body = { amount: 1000, idempotency_key: "admin-refund-retry" }
+
+                    await api.post(`/admin/payments/${paymentId}/refund`, body, adminHeaders)
+                    const retry = await api.post(`/admin/payments/${paymentId}/refund`, body, adminHeaders)
+
+                    expect(retry.status).toEqual(200)
+                    expect(amounts((await orderPayment(orderA)).refunds)).toEqual([1000])
+                })
+
+                it("refunds once when a seller retries a refund with the same idempotency key", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+                    const paymentId = (await orderPayment(orderA)).id
+                    const body = { amount: 500, idempotency_key: "vendor-refund-retry" }
+
+                    const first = await api
+                        .post(`/vendor/payments/${paymentId}/refund`, body, sellerA.headers)
+                        .catch((e) => e.response)
+                    const retry = await api
+                        .post(`/vendor/payments/${paymentId}/refund`, body, sellerA.headers)
+                        .catch((e) => e.response)
+
+                    expect(first.status).toEqual(200)
+                    expect(retry.status).toEqual(200)
+                    expect(amounts((await orderPayment(orderA)).refunds)).toEqual([500])
+                })
             })
 
             describe("cancel", () => {
@@ -810,6 +843,10 @@ medusaIntegrationTestRunner({
                         ).toEqual([SELLER_A_TOTAL])
                     })
 
+                    expect(
+                        (await cartPayment(orderA)).refunds[0].idempotency_key
+                    ).toEqual(expect.any(String))
+
                     const a = await getOrder(orderA)
                     expect(a.payment_collections).toEqual([])
                     expect(transactionsOf(a, "capture")).toEqual([])
@@ -840,6 +877,9 @@ medusaIntegrationTestRunner({
                         ).toEqual([SELLER_A_TOTAL])
                     })
 
+                    expect(
+                        (await orderPayment(orderA)).refunds[0].idempotency_key
+                    ).toEqual(expect.any(String))
                     expect(
                         transactionsOf(await getOrder(orderA), "refund")
                     ).toEqual([-SELLER_A_TOTAL])
