@@ -53,5 +53,6 @@ export const VendorCreatePaymentRefund = z
     amount: z.number().optional(),
     refund_reason_id: z.string().optional(),
     note: z.string().optional(),
+    idempotency_key: z.string().min(1).max(255).optional(),
   })
   .strict()

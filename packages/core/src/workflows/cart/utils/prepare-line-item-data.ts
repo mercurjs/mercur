@@ -80,6 +80,7 @@ export interface PrepareLineItemDataInput {
     cartId?: string
     unitPrice?: BigNumberInput
     isTaxInclusive: boolean
+    idPrefix?: string
 }
 
 export function prepareLineItemData(data: PrepareLineItemDataInput) {
@@ -92,6 +93,7 @@ export function prepareLineItemData(data: PrepareLineItemDataInput) {
         isCustomPrice,
         unitPrice,
         isTaxInclusive,
+        idPrefix,
     } = data
 
     if (variant && !variant.product) {
@@ -138,7 +140,7 @@ export function prepareLineItemData(data: PrepareLineItemDataInput) {
         : hasShippingProfile || someInventoryRequiresShipping
 
     let lineItem: any = {
-        id: generateEntityId(undefined, 'ordli'),
+        ...(idPrefix ? { id: generateEntityId(undefined, idPrefix) } : {}),
         quantity: item?.quantity,
         title: item?.title ?? variant?.product?.title,
         subtitle: item?.subtitle ?? variant?.title,

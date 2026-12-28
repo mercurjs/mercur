@@ -5,7 +5,7 @@
 // vendor's `useRefundReasons` hook, and the vendor's optional
 // `payment_id` search-param (admin uses `paymentId`).
 import { useMemo } from "react"
-import { usePermissionGate } from "@mercurjs/dashboard-shared"
+import { useIdempotencyKey, usePermissionGate } from "@mercurjs/dashboard-shared"
 import { ConditionalTooltip } from "@components/common/conditional-tooltip"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -123,6 +123,7 @@ export const CreateRefundForm = ({ order }: CreateRefundFormProps) => {
   type RefundFormValues = z.infer<typeof RefundSchema>
 
   const refundPayment = useRefundPayment(order.id, paymentId)
+  const idempotencyKey = useIdempotencyKey()
 
   const form = useForm<RefundFormValues>({
     resolver: zodResolver(RefundSchema),
@@ -153,6 +154,7 @@ export const CreateRefundForm = ({ order }: CreateRefundFormProps) => {
         amount,
         refund_reason_id: values.refund_reason_id,
         note: values.note?.trim() ? values.note.trim() : undefined,
+        idempotency_key: idempotencyKey(`${paymentId}:${amount}`),
       },
       {
         onSuccess: () => {
