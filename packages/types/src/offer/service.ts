@@ -12,4 +12,9 @@ export interface IOfferModuleService extends IModuleService {
     input?: OfferStatisticsInput,
     sharedContext?: Context
   ): Promise<OfferStatisticsOutput>
+
+  listProductIdsOfSellers(
+    sellerIds: string[],
+    sharedContext?: Context
+  ): Promise<string[]>
 }

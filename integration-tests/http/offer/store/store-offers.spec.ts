@@ -53,16 +53,20 @@ medusaIntegrationTestRunner({
                 productId?: string
                 variantId?: string
                 linkLocationToChannel?: boolean
+                seller?: { headers: any; sellerId: string }
             }) => {
                 const tag = `s${++seedCounter}${Date.now()}`
-                const result = await createSellerUser(appContainer, {
-                    email: opts.email,
-                    name: opts.name,
-                })
-                if (opts.approve !== false) {
+                const result = opts.seller
+                    ? null
+                    : await createSellerUser(appContainer, {
+                          email: opts.email,
+                          name: opts.name,
+                      })
+                if (result && opts.approve !== false) {
                     await approveSeller(appContainer, (result.seller as any).id)
                 }
-                const headers = result.headers
+                const headers = opts.seller?.headers ?? result!.headers
+                const sellerId = opts.seller?.sellerId ?? (result!.seller.id as string)
 
                 const stockLocation = (
                     await api.post(
@@ -143,7 +147,7 @@ medusaIntegrationTestRunner({
 
                 return {
                     headers,
-                    sellerId: result.seller.id as string,
+                    sellerId,
                     productId: productId as string,
                     variantId: variantId as string,
                     offer,
@@ -423,10 +427,84 @@ medusaIntegrationTestRunner({
                     )
 
                     expect(response.status).toEqual(200)
-                    expect(typeof response.data.estimate_count).toBe("number")
                     expect(
                         response.data.offers.map((o: { id: string }) => o.id)
                     ).toEqual([open.offer.id])
+                    expect(response.data.count).toEqual(1)
+                })
+
+                it("counts every visible offer of a seller exactly on a full page", async () => {
+                    const first = await seedSellerOffer({
+                        email: "many-offers@test.com",
+                        name: "ManyOffers",
+                        stocked: 5,
+                        offerPrice: 1000,
+                    })
+                    const seller = { headers: first.headers, sellerId: first.sellerId }
+                    for (let i = 0; i < 2; i++) {
+                        await seedSellerOffer({
+                            email: "many-offers@test.com",
+                            name: "ManyOffers",
+                            stocked: 5,
+                            offerPrice: 1000,
+                            seller,
+                        })
+                    }
+                    await seedSellerOffer({
+                        email: "many-offers@test.com",
+                        name: "ManyOffers",
+                        stocked: 5,
+                        offerPrice: 1000,
+                        published: false,
+                        seller,
+                    })
+
+                    const page = await api.get(
+                        `/store/offers?seller_id=${first.sellerId}&limit=1`,
+                        storeHeaders
+                    )
+                    const all = await api.get(
+                        `/store/offers?seller_id=${first.sellerId}&limit=50`,
+                        storeHeaders
+                    )
+
+                    expect(page.data.offers).toHaveLength(1)
+                    expect(page.data.count).toEqual(3)
+                    expect(all.data.offers).toHaveLength(3)
+                    expect(all.data.count).toEqual(3)
+                })
+
+                it("counts no offers for a seller inside a scheduled closure", async () => {
+                    const first = await seedSellerOffer({
+                        email: "closed-count@test.com",
+                        name: "ClosedCount",
+                        stocked: 5,
+                        offerPrice: 1000,
+                    })
+                    await seedSellerOffer({
+                        email: "closed-count@test.com",
+                        name: "ClosedCount",
+                        stocked: 5,
+                        offerPrice: 1000,
+                        seller: { headers: first.headers, sellerId: first.sellerId },
+                    })
+                    const hour = 60 * 60 * 1000
+                    await appContainer
+                        .resolve<ISellerModuleService>(MercurModules.SELLER)
+                        .updateSellers({
+                            id: first.sellerId,
+                            closed_from: new Date(Date.now() - hour),
+                            closed_to: new Date(Date.now() + hour),
+                        })
+
+                    await eventually(async () => {
+                        const response = await api.get(
+                            `/store/offers?seller_id=${first.sellerId}&limit=1`,
+                            storeHeaders
+                        )
+                        expect(response.data.offers).toHaveLength(0)
+                        expect(response.data.count).toEqual(0)
+                    })
                 })
 
                 it("keeps visibility on the search path, which bypasses the index", async () => {
