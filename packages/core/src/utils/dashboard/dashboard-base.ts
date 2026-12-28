@@ -108,15 +108,16 @@ export abstract class DashboardBase {
             target: this.getViteDevServerUrl(),
         })
 
-        const buildDir = this.getBuildDir_()
+        const serveBuild = express.static(path.resolve(this.getBuildDir_()))
         const staticServer = express.Router()
-        staticServer.use(express.static(buildDir))
+        staticServer.use(serveBuild)
+        staticServer.use((req, _res, next) => {
+            req.url = "/index.html"
+            next()
+        })
+        staticServer.use(serveBuild)
         staticServer.use((_req, res) => {
-            if (fs.existsSync(path.join(buildDir, "index.html"))) {
-                res.sendFile("index.html", { root: path.resolve(buildDir) })
-            } else {
-                this.sendDefaultPage_(res)
-            }
+            this.sendDefaultPage_(res)
         })
 
         app.use(async (req, res, next) => {
