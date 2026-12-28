@@ -381,6 +381,7 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
                             isTaxInclusive: item.is_tax_inclusive,
                             taxLines: item.tax_lines ?? [],
                             adjustments: sellerAdjustments(item.adjustments ?? [], sellerId),
+                            idPrefix: "ordli",
                         }
                         const lineItem = prepareLineItemData(input)
                         orderLineIdByCartItemId[item.id] = lineItem.id
