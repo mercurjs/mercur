@@ -3772,6 +3772,7 @@
       "accepted": "Zaproszenie zostało pomyślnie zaakceptowane"
     },
     "existingMemberHint": "Zaloguj się przy użyciu istniejącego konta",
+    "existingAccount": "Konto z tym adresem e-mail już istnieje. Zaloguj się jego hasłem, aby przyjąć zaproszenie.",
     "signIn": "Zaloguj się",
     "logIn": "Zaloguj się"
   },

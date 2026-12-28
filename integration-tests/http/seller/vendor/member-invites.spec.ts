@@ -184,6 +184,40 @@ medusaIntegrationTestRunner({
           expect(me.data.seller_members[0].seller_id).toEqual(sellerA.id)
         })
 
+        it("lets an identity without a member accept an invite after signing in", async () => {
+          await registerIdentity("returning@test.com")
+          const created = await invite("returning@test.com")
+          const headers = await loginIdentity("returning@test.com")
+
+          const response = await api.post(
+            `/vendor/members/invites/accept`,
+            {
+              invite_token: created.token,
+              first_name: "Returning",
+              last_name: "Member",
+            },
+            { headers }
+          )
+
+          expect(response.status).toEqual(200)
+          expect(response.data.member).toEqual(
+            expect.objectContaining({
+              email: "returning@test.com",
+              first_name: "Returning",
+              last_name: "Member",
+            })
+          )
+
+          const signedIn = await loginIdentity("returning@test.com")
+          const claims = JSON.parse(
+            Buffer.from(
+              signedIn.authorization.split(" ")[1].split(".")[1],
+              "base64url"
+            ).toString()
+          )
+          expect(claims.actor_id).toEqual(response.data.member.id)
+        })
+
         it("lets an existing member join a second store when signed in", async () => {
           const created = await invite("beta@test.com")
 
