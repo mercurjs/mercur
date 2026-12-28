@@ -92,6 +92,11 @@
     "@medusajs/test-utils": ">=2.22.3 <2.24.0",
     "express": "^4.21.0 || ^5.0.0"
   },
+  "peerDependenciesMeta": {
+    "@medusajs/test-utils": {
+      "optional": true
+    }
+  },
   "engines": {
     "node": ">=22.22.0"
   },
