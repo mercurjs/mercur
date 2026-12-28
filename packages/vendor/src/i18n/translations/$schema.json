@@ -16003,6 +16003,9 @@
         "existingMemberHint": {
           "type": "string"
         },
+        "existingAccount": {
+          "type": "string"
+        },
         "backToLogin": {
           "type": "string"
         },
@@ -16056,6 +16059,7 @@
         "title",
         "hint",
         "existingMemberHint",
+        "existingAccount",
         "backToLogin",
         "createAccount",
         "signIn",

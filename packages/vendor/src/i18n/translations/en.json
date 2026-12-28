@@ -4018,6 +4018,7 @@
     "title": "You're invited to join {{name}}!",
     "hint": "Enter your details and create a password to set up your account.",
     "existingMemberHint": "Sign in with your existing account",
+    "existingAccount": "An account with this email already exists. Sign in with its password to accept the invite.",
     "backToLogin": "Back to login",
     "createAccount": "Create account",
     "signIn": "Sign in",

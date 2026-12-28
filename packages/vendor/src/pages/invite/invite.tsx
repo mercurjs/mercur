@@ -10,7 +10,7 @@ import {
 import i18n from "i18next";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { decodeToken } from "react-jwt";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import * as z from "zod";
@@ -36,10 +36,11 @@ const CreateAccountBaseSchema = z.object({
   password: z.string().min(1),
   repeat_password: z.string().optional(),
   existing_member: z.boolean(),
+  sign_in: z.boolean(),
 });
 
 const CreateAccountSchema = CreateAccountBaseSchema.superRefine(
-    ({ first_name, last_name, password, repeat_password, existing_member }, ctx) => {
+    ({ first_name, last_name, password, repeat_password, existing_member, sign_in }, ctx) => {
       if (!existing_member) {
         if (!first_name || first_name.trim().length === 0) {
           ctx.addIssue({
@@ -55,13 +56,13 @@ const CreateAccountSchema = CreateAccountBaseSchema.superRefine(
             path: ["last_name"],
           });
         }
-        if (!repeat_password || password !== repeat_password) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: i18n.t("invite.passwordMismatch"),
-            path: ["repeat_password"],
-          });
-        }
+      }
+      if (!sign_in && (!repeat_password || password !== repeat_password)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: i18n.t("invite.passwordMismatch"),
+          path: ["repeat_password"],
+        });
       }
     },
   );
@@ -181,6 +182,9 @@ const SuccessView = ({ sellerName }: { sellerName: string }) => {
   );
 };
 
+const LINK_CLASS_NAME =
+  "txt-small text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-hidden";
+
 const LoginLink = () => {
   const { t } = useTranslation();
 
@@ -188,13 +192,71 @@ const LoginLink = () => {
     <div className="mt-8">
       <span className="text-ui-fg-muted txt-small">
         {t("invite.alreadyHaveAccount", "Already have an account?")}{" "}
-        <Link
-          to="/login"
-          className="txt-small text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-hidden"
-        >
+        <Link to="/login" className={LINK_CLASS_NAME}>
           {t("invite.logIn", "Log in")}
         </Link>
       </span>
+    </div>
+  );
+};
+
+const AuthModeSwitch = ({
+  signIn,
+  canCreateAccount,
+  onChange,
+}: {
+  signIn: boolean;
+  canCreateAccount: boolean;
+  onChange: (signIn: boolean) => void;
+}) => {
+  const { t } = useTranslation();
+
+  if (!signIn) {
+    return (
+      <div className="mt-8">
+        <span className="text-ui-fg-muted txt-small">
+          {t("invite.alreadyHaveAccount")}{" "}
+          <button
+            type="button"
+            onClick={() => onChange(true)}
+            className={LINK_CLASS_NAME}
+            data-testid="invite-sign-in-button"
+          >
+            {t("invite.logIn")}
+          </button>
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-8 flex flex-col gap-y-2">
+      <span className="text-ui-fg-muted txt-small">
+        <Trans
+          t={t}
+          i18nKey="login.forgotPassword"
+          components={[
+            <Link
+              key="reset-password-link"
+              to="/reset-password"
+              className={LINK_CLASS_NAME}
+              data-testid="invite-reset-password-link"
+            />,
+          ]}
+        />
+      </span>
+      {canCreateAccount && (
+        <span className="text-ui-fg-muted txt-small">
+          <button
+            type="button"
+            onClick={() => onChange(false)}
+            className={LINK_CLASS_NAME}
+            data-testid="invite-create-account-button"
+          >
+            {t("invite.createAccount")}
+          </button>
+        </span>
+      )}
     </div>
   );
 };
@@ -225,8 +287,6 @@ const CreateView = ({
   const { t } = useTranslation();
   const [invalid, setInvalid] = useState(false);
 
-  const isExistingMember = invite.existing_member;
-
   const form = useExtendableForm({
     // Refined schemas are merged by intersection inside useExtendableForm.
     schema: CreateAccountSchema as unknown as typeof CreateAccountBaseSchema,
@@ -238,9 +298,12 @@ const CreateView = ({
       last_name: "",
       password: "",
       repeat_password: "",
-      existing_member: isExistingMember,
+      existing_member: invite.existing_member,
+      sign_in: invite.existing_member,
     },
   });
+
+  const signInMode = form.watch("sign_in");
 
   const { mutateAsync: signUp, isPending: isCreatingAuthUser } =
     useSignUpForInvite();
@@ -251,23 +314,55 @@ const CreateView = ({
   const { mutateAsync: acceptInvite, isPending: isAcceptingInvite } =
     useAcceptInvite();
 
+  const setSignInMode = (signIn: boolean) => {
+    form.setValue("sign_in", signIn);
+    form.clearErrors();
+  };
+
+  const authenticate = async (credentials: { email: string; password: string }) => {
+    if (signInMode) {
+      return signIn(credentials);
+    }
+
+    try {
+      return await signUp(credentials);
+    } catch (error) {
+      if (!isFetchError(error) || error.status !== 401) {
+        throw error;
+      }
+    }
+
+    try {
+      return await signIn(credentials);
+    } catch (error) {
+      if (!isFetchError(error) || error.status !== 401) {
+        throw error;
+      }
+      setSignInMode(true);
+      form.setError("root", {
+        type: "manual",
+        message: t("invite.existingAccount"),
+      });
+      return null;
+    }
+  };
+
   const handleSubmit = form.handleSubmit(async (data) => {
     try {
-      const { token: authToken } = isExistingMember
-        ? await signIn({
-            email: data.email,
-            password: data.password,
-          })
-        : await signUp({
-            email: data.email,
-            password: data.password,
-          });
+      const auth = await authenticate({
+        email: data.email,
+        password: data.password,
+      });
+
+      if (!auth) {
+        return;
+      }
 
       await acceptInvite({
         invite_token: token,
-        auth_token: authToken,
-        first_name: isExistingMember ? undefined : data.first_name,
-        last_name: isExistingMember ? undefined : data.last_name,
+        auth_token: auth.token,
+        first_name: data.first_name || undefined,
+        last_name: data.last_name || undefined,
         additional_data: data.additional_data,
       });
 
@@ -322,14 +417,14 @@ const CreateView = ({
         })}
       </Heading>
       <Text size="small" className="text-ui-fg-subtle mt-1 mb-6">
-        {isExistingMember
+        {signInMode
           ? t("invite.existingMemberHint")
           : t("invite.hint")}
       </Text>
       <Form {...form}>
         <form onSubmit={handleSubmit} className="flex w-full flex-col gap-y-6">
           <div className="flex flex-col gap-y-4">
-            {!isExistingMember && (
+            {!invite.existing_member && (
               <>
                 <Form.Field
                   control={form.control}
@@ -367,7 +462,7 @@ const CreateView = ({
                   <Form.Label>{t("fields.password")}</Form.Label>
                   <Form.Control>
                     <Input
-                      autoComplete="new-password"
+                      autoComplete={signInMode ? "current-password" : "new-password"}
                       type="password"
                       {...field}
                     />
@@ -375,7 +470,7 @@ const CreateView = ({
                 </Form.Item>
               )}
             />
-            {!isExistingMember && (
+            {!signInMode && (
               <Form.Field
                 control={form.control}
                 name="repeat_password"
@@ -423,7 +518,11 @@ const CreateView = ({
           </Button>
         </form>
       </Form>
-      <LoginLink />
+      <AuthModeSwitch
+        signIn={signInMode}
+        canCreateAccount={!invite.existing_member}
+        onChange={setSignInMode}
+      />
     </div>
   );
 };
