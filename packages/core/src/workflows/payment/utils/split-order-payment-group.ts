@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { generateDeterministicEntityId } from "../../../utils/generate-deterministic-entity-id"
 
 import {
   BigNumberInput,
@@ -218,14 +218,10 @@ const getOrderCollection = (
  * that both plan against an unsplit order conflict on the primary key instead
  * of allocating the capture twice.
  */
-const getSplitIds = (orderId: string, cartCollectionId: string) => {
-  const hash = createHash("sha256")
-    .update(`${cartCollectionId}:${orderId}`)
-    .digest("hex")
-    .slice(0, 32)
-
-  return { collection: `pay_col_${hash}`, payment: `pay_${hash}` }
-}
+const getSplitIds = (orderId: string, cartCollectionId: string) => ({
+  collection: generateDeterministicEntityId("pay_col", cartCollectionId, orderId),
+  payment: generateDeterministicEntityId("pay", cartCollectionId, orderId),
+})
 
 export type CartPaymentSplitPlan = {
   /** Payment collections to create, one per order that has none yet. */
