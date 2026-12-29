@@ -43,6 +43,10 @@ const { result } = await completeCartWithSplitOrdersWorkflow(container).run({
 
 The run returns `{ order_group_id }`. Mercur’s cart completion route and its `processPaymentWorkflow` both run this workflow, so a webhook-driven checkout also produces a group.
 
+## Draft orders are split the same way
+
+When an operator converts a draft order, `convertDraftOrderWithSplitOrdersWorkflow` copies it to a cart and runs the same split, so a phone order ends up like a storefront one. The seller orders replace the draft. See the [workflow reference](/platform/order-group/reference/workflows#convertdraftorderwithsplitordersworkflow).
+
 ## Payment stays on the cart until capture
 
 The child orders share the cart’s payment collection until the payment is captured. Medusa allows a payment collection to belong to one order only, so the split doesn’t link the orders to it. Once the payment is captured, `splitCapturedCartPaymentWorkflow` gives each order a payment collection of its own for its share. It runs inside checkout for providers that capture on authorization, and from the `payment.captured` subscriber for the rest.

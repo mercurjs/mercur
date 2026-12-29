@@ -14,6 +14,15 @@ session detail aggressively. The per-spec source of truth lives in
   `bun run test:integration:http -- <pattern>`
 - **Current blocker**: none
 
+## Session — Draft orders with the seller split (2026-12-22), branch `feat/draft-order-split`
+
+Issue #1899. `POST /admin/draft-orders/:id/convert-to-order` now runs `convertDraftOrderWithSplitOrdersWorkflow`: the
+draft is copied to a cart and completed with `completeCartWithSplitOrdersWorkflow`, then deleted. It returns
+`order_group`, not Medusa's `order`. Items name their offer in `metadata.offer_id`; payment is authorized with
+`pp_system_default`, which must be enabled in the region. A seller-scoped promotion gives no discount on a
+draft: Medusa's draft promotion context has no offer on its lines. Tests: `http/draft-order` 12/12. Units
+`route-permissions` (1) and `codegen-module-service` (8) fail the same way on a clean `main`; CI doesn't run units. `bun install` hangs on bun 1.3.8 here; 1.5.0 works.
+
 ## Session — Medusa 2.22.3 upgrade (2026-11-04), branch `chore/medusa-2-22-3`
 
 Every `@medusajs/*` pin moved 2.22.0 → 2.22.3 and every peer range `>=2.22.0` → `>=2.22.3` (packages,

@@ -1,0 +1,58 @@
+---
+title: "Convert Draft Order"
+api: "POST /admin/draft-orders/{id}/convert-to-order"
+description: "Convert a draft order into one order per seller under an order group."
+---
+
+Replaces Medusa's route of the same path. The draft order is split like a storefront checkout and then deleted, so the response holds the new order group instead of an `order`.
+
+Every item of the draft must reference the offer it sells in `metadata.offer_id`. Responds with `400` if an item has no matching offer, the draft has an edit in progress, or a payment was already taken on it.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>The draft order's ID.</ParamField>
+
+## Query parameters
+
+<ParamField query="fields" type="string">Comma-separated order group fields to include in the response, such as `*orders`.</ParamField>
+
+## Response
+
+<ResponseField name="order_group" type="object">
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">The order group's ID.</ResponseField>
+    <ResponseField name="customer_id" type="string">ID of the customer the order was placed for.</ResponseField>
+    <ResponseField name="seller_count" type="number">Number of sellers in the group.</ResponseField>
+    <ResponseField name="total" type="number">The group's total amount.</ResponseField>
+    <ResponseField name="created_at" type="string">Creation timestamp.</ResponseField>
+    <ResponseField name="updated_at" type="string">Last update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST 'http://localhost:9000/admin/draft-orders/order_01HXYZ8Q2M4N6P8R0T2V4W6X8Y/convert-to-order' \
+  -H 'Authorization: Bearer <token>'
+```
+
+```ts JS Client
+const { order_group } = await client.admin.draftOrders.$id.convertToOrder.mutate({
+  $id: "order_01HXYZ8Q2M4N6P8R0T2V4W6X8Y",
+})
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "order_group": {
+    "id": "og_01HXYZ8Q2M4N6P8R0T2V4W6X8Y",
+    "customer_id": "cus_01HXYZ",
+    "seller_count": 2,
+    "total": 7400,
+    "created_at": "2026-06-01T10:00:00.000Z",
+    "updated_at": "2026-06-01T10:00:00.000Z"
+  }
+}
+```
+</ResponseExample>
