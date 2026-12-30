@@ -14,11 +14,18 @@ const makeStripe = (calls: Call[]) => {
   return {
     accounts: {
       create: record("accounts.create", { id: "acct_new", details_submitted: false, charges_enabled: false, payouts_enabled: false, requirements: { currently_due: ["x"], past_due: [], pending_verification: [] } }),
-      update: record("accounts.update", { id: "acct_seller" }),
+      update: record("accounts.update", { id: "acct_new", details_submitted: false, charges_enabled: false, payouts_enabled: false, requirements: { currently_due: ["x"], past_due: [], pending_verification: [] } }),
       retrieve: record("accounts.retrieve", { id: "acct_platform", details_submitted: true, charges_enabled: true, payouts_enabled: true, requirements: {} }),
       list: record("accounts.list", { data: [], has_more: false }),
       createLoginLink: record("accounts.createLoginLink", { url: "https://connect.stripe.com/express/login" }),
       del: record("accounts.del", { id: "acct_seller", deleted: true }),
+    },
+    v2: {
+      core: {
+        accounts: {
+          create: record("v2.core.accounts.create", { id: "acct_new" }),
+        },
+      },
     },
     accountLinks: { create: record("accountLinks.create", { url: "https://connect.stripe.com/setup", expires_at: 1_700_000_000 }) },
     transfers: {
@@ -39,7 +46,7 @@ const makeStripe = (calls: Call[]) => {
   }
 }
 
-const build = (options: { manualPayouts?: boolean } = {}) => {
+const build = (options: { manualPayouts?: boolean; accountsApiVersion?: "v1" | "v2" } = {}) => {
   const calls: Call[] = []
   const service = new StripeConnectPayoutProviderService({}, { apiKey: "sk_test_x", webhookSecret: "whsec_x", ...options })
   ;(service as unknown as { stripe_: unknown }).stripe_ = makeStripe(calls)
@@ -54,8 +61,49 @@ describe("StripeConnectPayoutProviderService", () => {
     expect(() => new StripeConnectPayoutProviderService({}, { apiKey: "x", webhookSecret: "" })).toThrow()
   })
 
-  it("creates an express account with a manual payout schedule when asked", async () => {
+  it("creates an express account via Accounts v2 by default with a manual payout schedule when asked", async () => {
     const { service, calls } = build({ manualPayouts: true })
+    const out = await service.createAccount({
+      country: "DE",
+      business_type: "company",
+      business_profile: { name: "Acme", support_email: "acme@example.com", url: "https://acme.example.com" },
+      metadata: { seller_id: "sel_1" },
+      context: { idempotency_key: "pacc_1" },
+    })
+    expect(calls[0].method).toBe("v2.core.accounts.create")
+    expect(calls[0].args[0]).toMatchObject({
+      display_name: "Acme",
+      contact_email: "acme@example.com",
+      dashboard: "express",
+      defaults: {
+        responsibilities: {
+          fees_collector: "stripe",
+          losses_collector: "stripe",
+        },
+      },
+      identity: {
+        country: "de",
+        entity_type: "company",
+      },
+      configuration: {
+        merchant: { capabilities: { card_payments: { requested: true } } },
+        recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
+      },
+      metadata: { seller_id: "sel_1" },
+    })
+    expect(calls[0].args[1]).toEqual({ idempotencyKey: "pacc_1" })
+    expect(calls[1].method).toBe("accounts.update")
+    expect(calls[1].args[0]).toBe("acct_new")
+    expect(calls[1].args[1]).toMatchObject({
+      business_profile: { name: "Acme", support_email: "acme@example.com", url: "https://acme.example.com" },
+      settings: { payouts: { debit_negative_balances: false, schedule: { interval: "manual" } } },
+    })
+    expect(out.status).toBe(PayoutAccountStatus.PENDING)
+    expect(out.requirements.currently_due).toEqual(["x"])
+  })
+
+  it("creates a legacy express account via Accounts v1 when configured", async () => {
+    const { service, calls } = build({ manualPayouts: true, accountsApiVersion: "v1" })
     const out = await service.createAccount({
       country: "DE",
       business_type: "company",
@@ -63,7 +111,13 @@ describe("StripeConnectPayoutProviderService", () => {
       context: { idempotency_key: "pacc_1" },
     })
     expect(calls[0].method).toBe("accounts.create")
-    expect(calls[0].args[0]).toMatchObject({ type: "express", country: "DE", business_type: "company", capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, settings: { payouts: { debit_negative_balances: false, schedule: { interval: "manual" } } } })
+    expect(calls[0].args[0]).toMatchObject({
+      type: "express",
+      country: "DE",
+      business_type: "company",
+      capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
+      settings: { payouts: { debit_negative_balances: false, schedule: { interval: "manual" } } },
+    })
     expect(calls[0].args[1]).toEqual({ idempotencyKey: "pacc_1" })
     expect(out.status).toBe(PayoutAccountStatus.PENDING)
     expect(out.requirements.currently_due).toEqual(["x"])

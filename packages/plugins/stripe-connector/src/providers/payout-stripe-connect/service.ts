@@ -46,6 +46,22 @@ const EXPRESS_CAPABILITIES: Stripe.AccountCreateParams["capabilities"] = {
   transfers: { requested: true },
 }
 
+type V2CoreAccountsClient = {
+  create: (
+    params: Record<string, unknown>,
+    options?: Stripe.RequestOptions
+  ) => Promise<{ id: string }>
+}
+
+// stripe@19 does not ship typed `v2.core.accounts` bindings yet; fall back to
+// a StripeResource method targeting `/v2/core/accounts` when absent.
+const V2CoreAccountsResource = Stripe.StripeResource.extend({
+  create: Stripe.StripeResource.method({
+    method: "POST",
+    fullPath: "/v2/core/accounts",
+  }),
+})
+
 const hasRequestedCapabilities = (data: Record<string, unknown> | null | undefined) => {
   const capabilities = (data?.capabilities ?? null) as Record<string, string> | null
   return !!capabilities && "transfers" in capabilities
@@ -124,29 +140,39 @@ export class StripeConnectPayoutProviderService implements IPayoutProvider {
     }
   }
 
-  async createAccount(input: CreateAccountInput): Promise<AccountOutput> {
+  protected payoutSettings(): NonNullable<Stripe.AccountCreateParams["settings"]> {
+    return {
+      payouts: {
+        debit_negative_balances: false,
+        ...(this.options_.manualPayouts ? { schedule: { interval: "manual" } } : {}),
+      },
+    }
+  }
+
+  protected businessProfileParams(
+    profile: CreateAccountInput["business_profile"]
+  ): Stripe.AccountCreateParams.BusinessProfile | undefined {
+    if (!profile) {
+      return undefined
+    }
+    return {
+      name: profile.name ?? undefined,
+      url: profile.url ?? undefined,
+      support_email: profile.support_email ?? undefined,
+      support_phone: profile.support_phone ?? undefined,
+    }
+  }
+
+  protected async createAccountV1(input: CreateAccountInput): Promise<AccountOutput> {
+    const businessProfile = this.businessProfileParams(input.business_profile)
     const params: Stripe.AccountCreateParams = {
       type: "express",
       country: input.country,
       metadata: input.metadata,
       capabilities: EXPRESS_CAPABILITIES,
       ...(input.business_type ? { business_type: input.business_type } : {}),
-      ...(input.business_profile
-        ? {
-            business_profile: {
-              name: input.business_profile.name ?? undefined,
-              url: input.business_profile.url ?? undefined,
-              support_email: input.business_profile.support_email ?? undefined,
-              support_phone: input.business_profile.support_phone ?? undefined,
-            },
-          }
-        : {}),
-      settings: {
-        payouts: {
-          debit_negative_balances: false,
-          ...(this.options_.manualPayouts ? { schedule: { interval: "manual" } } : {}),
-        },
-      },
+      ...(businessProfile ? { business_profile: businessProfile } : {}),
+      settings: this.payoutSettings(),
     }
 
     const account = await this.stripe_.accounts.create(params, {
@@ -154,6 +180,66 @@ export class StripeConnectPayoutProviderService implements IPayoutProvider {
     })
 
     return this.normalizeAccount(account)
+  }
+
+  protected async createAccountV2(input: CreateAccountInput): Promise<AccountOutput> {
+    const v2Accounts =
+      (this.stripe_ as unknown as { v2?: { core?: { accounts?: V2CoreAccountsClient } } }).v2?.core?.accounts ??
+      (new V2CoreAccountsResource(this.stripe_) as unknown as V2CoreAccountsClient)
+
+    const identity =
+      input.country || input.business_type
+        ? {
+            ...(input.country ? { country: input.country.toLowerCase() } : {}),
+            ...(input.business_type ? { entity_type: input.business_type } : {}),
+          }
+        : undefined
+
+    const created = await v2Accounts.create(
+      {
+        ...(input.business_profile?.name ? { display_name: input.business_profile.name } : {}),
+        ...(input.business_profile?.support_email ? { contact_email: input.business_profile.support_email } : {}),
+        dashboard: "express",
+        defaults: {
+          responsibilities: {
+            fees_collector: "stripe",
+            losses_collector: "stripe",
+          },
+        },
+        ...(identity ? { identity } : {}),
+        configuration: {
+          merchant: {
+            capabilities: {
+              card_payments: { requested: true },
+            },
+          },
+          recipient: {
+            capabilities: {
+              stripe_balance: {
+                stripe_transfers: { requested: true },
+              },
+            },
+          },
+        },
+        ...(input.metadata ? { metadata: input.metadata } : {}),
+      },
+      { idempotencyKey: input.context?.idempotency_key }
+    )
+
+    const businessProfile = this.businessProfileParams(input.business_profile)
+    const account = await this.stripe_.accounts.update(created.id, {
+      ...(businessProfile ? { business_profile: businessProfile } : {}),
+      settings: this.payoutSettings(),
+    })
+
+    return this.normalizeAccount(account)
+  }
+
+  async createAccount(input: CreateAccountInput): Promise<AccountOutput> {
+    if (this.options_.accountsApiVersion === "v1") {
+      return this.createAccountV1(input)
+    }
+    return this.createAccountV2(input)
   }
 
   async retrieveAccount(input: RetrieveAccountInput): Promise<AccountOutput> {
