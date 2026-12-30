@@ -18,6 +18,7 @@ import {
 import {
     createHook,
     createWorkflow,
+    Hook,
     parallelize,
     transform,
     when,
@@ -81,6 +82,12 @@ export type SetOrderStatusHookResult =
           status_by_seller_id?: Record<string, OrderStatus>
       }
     | undefined
+
+type OrderGroupCreatedHook = Hook<
+    "orderGroupCreated",
+    { order_group_id: string; cart_id: string },
+    unknown
+>
 
 // Lock timeout/ttl and retentionTime are seconds, the same units the native
 // completeCartWorkflow uses. The execution is kept for an hour, not Medusa's
@@ -173,6 +180,8 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
         const setOrderStatus = createHook("setOrderStatus", {
             cart: cartData.data,
         })
+
+        let orderGroupCreated!: OrderGroupCreatedHook
 
         // Orders are only linked to the cart once they exist, so the order_cart
         // link (not the order group) marks a completed cart, as in Medusa.
@@ -727,9 +736,9 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
                 return captured?.captures?.length ? captured.id : undefined
             })
 
-            createHook("orderGroupCreated", {
+            orderGroupCreated = createHook("orderGroupCreated", {
                 order_group_id: createdOrderGroup.id,
-                cart_id: cartData.data.id,
+                cart_id: input.cart_id,
             })
 
             return transform(
@@ -772,7 +781,7 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
         )
 
         return new WorkflowResponse(result, {
-            hooks: [validate, setOrderStatus],
+            hooks: [validate, setOrderStatus, orderGroupCreated],
         })
     }
 )
