@@ -63,7 +63,7 @@ The seller’s share of one order, sent to their payout account. Table `payout`,
 | `amount` | `bigNumber` | Order total minus commission, net of refunds that landed before the payout |
 | `status` | `enum` | `PayoutStatus`, default `pending` |
 | `status_reason` | `text`, nullable | A `PayoutStatusReason` code saying why the payout is on hold, failed, or aborted |
-| `data` | `json`, nullable | `attempts`, `idempotency_key`, `status_detail` (the details behind `status_reason`), `source_payment`, `absorbed_refund_ids`, and the provider response under `provider`, whose `id` is the provider’s payout id, such as a Stripe transfer id |
+| `data` | `json`, nullable | `attempts`, `idempotency_key`, `status_detail` (the details behind `status_reason`), `source_payment`, `absorbed_refund_ids`, `pending_refund_amount` (still owed to the buyer when the payout was built, so not reversed later), and the provider response under `provider`, whose `id` is the provider’s payout id, such as a Stripe transfer id |
 | `metadata` | `json`, nullable | Your own data |
 | `account_id` | `text` | Foreign key to `PayoutAccount` |
 

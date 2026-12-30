@@ -17,7 +17,7 @@ import {
 } from "./fulfillment-status"
 
 type AmountRow = { amount: BigNumberInput; raw_amount?: BigNumberInput | null }
-type RefundRow = AmountRow & { id: string }
+type RefundRow = AmountRow & { id: string; created_at?: Date | string | null }
 type PaymentRow = AmountRow & {
   id: string
   captured_at: Date | string | null
@@ -100,6 +100,7 @@ export const REVERSAL_ORDER_FIELDS = [
   "payment_collections.payments.refunds.id",
   "payment_collections.payments.refunds.amount",
   "payment_collections.payments.refunds.raw_amount",
+  "payment_collections.payments.refunds.created_at",
 ]
 
 const RETRIABLE = [PayoutStatus.FAILED, PayoutStatus.ON_HOLD]
@@ -166,9 +167,10 @@ const countBy = (statuses: string[]) =>
 const STORE_CREDIT_REFERENCE = "store_credit"
 
 /**
- * Order total before refunds. Medusa books a refund as a credit line that
- * lowers `total`, tagged with the payment collection or, when a reason was
- * given, the reason label. Store-credit lines copied from the cart are real
+ * Order total before refund credit lines, the base the commission lines use.
+ * Medusa books a refund as a credit line tagged with the payment collection or
+ * the refund reason's label. A refund that settles a return gets none, since
+ * receiving the return already lowered `total`. Store-credit lines are real
  * discounts the seller never receives and stay deducted.
  */
 export function grossTotalOf(order: Pick<PayoutOrder, "total" | "credit_lines">): BigNumberInput {
@@ -343,9 +345,33 @@ export type OrderPayoutsPlan = {
 }
 
 /**
+ * Order total net of every refund. Medusa counts a requested return as already
+ * owed, so a refund issued before the return is received gets no credit line
+ * and `total` only drops on receipt.
+ */
+function netTotalOf(order: Pick<PayoutOrder, "total" | "credit_lines" | "payment_collections">): BigNumberInput {
+  const credited = MathBN.sub(grossTotalOf(order), order.total)
+  const unsettled = MathBN.min(
+    MathBN.sub(sum(refundsOf(order)), credited),
+    MathBN.sub(order.total, capturedNetOf(order))
+  )
+  return MathBN.gt(unsettled, 0) ? MathBN.sub(order.total, unsettled) : order.total
+}
+
+/** What the buyer is still owed: a return or an edit lowered the total, but the refund has not been issued. */
+function pendingRefundOf(order: Pick<PayoutOrder, "total" | "currency_code" | "payment_collections">): BigNumberInput {
+  const owed = MathBN.convert(
+    MathBN.sub(capturedNetOf(order), order.total),
+    getCurrencyDecimalDigits(order.currency_code)
+  )
+  return MathBN.gt(owed, 0) ? owed : 0
+}
+
+/**
  * A payout that is paid, processing or aborted is left alone; one on hold or
- * failed is re-decided. A refund that landed before the payout cannot be
- * reversed later, so the payout is built net of it and carries its commission share.
+ * failed is re-decided. The payout is built net of returns and of refunds that
+ * landed before it. A refund still owed at this point is recorded, so that it is
+ * not reversed later.
  */
 export function planOrderPayouts(input: {
   orders: PayoutOrder[]
@@ -368,8 +394,7 @@ export function planOrderPayouts(input: {
     const payment = paymentStateOf(order)
     const refunds = refundsOf(order)
     const gross = grossTotalOf(order)
-    const absorbed = sum(refunds)
-    const net = MathBN.sub(gross, absorbed)
+    const net = netTotalOf(order)
     const commission = commissions.get(order.id) ?? 0
 
     const decision = decideOrderPayout({
@@ -384,7 +409,7 @@ export function planOrderPayouts(input: {
       account,
       payment,
       commission_total:
-        MathBN.gt(absorbed, 0) && MathBN.gt(gross, 0) ? MathBN.div(MathBN.mult(commission, net), gross) : commission,
+        MathBN.gt(gross, 0) ? MathBN.div(MathBN.mult(commission, net), gross) : commission,
       captured_total: capturedNetOf(order),
       required_fulfillment_status: input.required_fulfillment_status,
     })
@@ -393,6 +418,7 @@ export function planOrderPayouts(input: {
       source_payment: payment ? { id: payment.id, data: sourcePaymentDataOf(payment.data) } : null,
       status_detail: decision.status_detail,
       absorbed_refund_ids: refunds.map((refund) => refund.id),
+      pending_refund_amount: Number(pendingRefundOf(order)),
     }
 
     if (current) {
@@ -448,7 +474,8 @@ export type PayoutReversalsPlan = {
 
 /**
  * Every refund on an order whose payout exists gets one reversal, net of the
- * commission share on it. Refunds the payout already absorbed are skipped.
+ * commission share on it. Refunds the payout already absorbed are skipped, and
+ * so is the amount that was still owed to the buyer when the payout was built.
  */
 export function planPayoutReversals(input: {
   orders: PayoutOrder[]
@@ -469,13 +496,26 @@ export function planPayoutReversals(input: {
     const reversals = new Map((payout.reversals ?? []).map((reversal) => [reversal.refund_id, reversal]))
     const absorbed = new Set((payout.data?.absorbed_refund_ids ?? []) as string[])
 
-    for (const refund of refundsOf(order)) {
+    const refunds = refundsOf(order).sort(
+      (a, b) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime()
+    )
+    let pendingRefund = (payout.data?.pending_refund_amount ?? 0) as BigNumberInput
+
+    for (const refund of refunds) {
+      const refunded = refund.raw_amount ?? refund.amount
+      const isAbsorbed = absorbed.has(refund.id)
+      const covered = isAbsorbed ? refunded : MathBN.min(pendingRefund, refunded)
+      const reversible = MathBN.sub(refunded, covered)
+      if (!isAbsorbed) {
+        pendingRefund = MathBN.sub(pendingRefund, covered)
+      }
+
       const existing = reversals.get(refund.id)
       if (existing && !RETRIABLE.includes(existing.status)) {
         continue
       }
 
-      if (absorbed.has(refund.id)) {
+      if (MathBN.lte(reversible, 0)) {
         if (existing) {
           plan.update.push({
             id: existing.id,
@@ -491,7 +531,7 @@ export function planPayoutReversals(input: {
 
       const decision = decideReversal({
         refund_id: refund.id,
-        refund_amount: refund.raw_amount ?? refund.amount,
+        refund_amount: reversible,
         refund_canceled: false,
         order_total: grossTotalOf(order),
         commission_total: commissions.get(order.id) ?? 0,

@@ -489,6 +489,74 @@ medusaIntegrationTestRunner({
           expect(detail.data.payout.reversals).toHaveLength(1)
         })
 
+        const returnItem = async (order: any, quantity: number) => {
+          const items = [{ id: order.items[0].id, quantity }]
+          const {
+            data: { stock_locations },
+          } = await api.get(`/vendor/stock-locations`, sellerHeaders)
+
+          await api.post(
+            `/admin/orders/${order.id}/fulfillments`,
+            { items: [{ id: order.items[0].id, quantity: 2 }] },
+            adminHeaders
+          )
+
+          const {
+            data: { return: created },
+          } = await api.post(
+            `/admin/returns`,
+            { order_id: order.id, location_id: stock_locations[0].id },
+            adminHeaders
+          )
+          await api.post(`/admin/returns/${created.id}/request-items`, { items }, adminHeaders)
+          await api.post(`/admin/returns/${created.id}/request`, {}, adminHeaders)
+          await api.post(`/admin/returns/${created.id}/receive`, {}, adminHeaders)
+          await api.post(`/admin/returns/${created.id}/receive-items`, { items }, adminHeaders)
+          await api.post(`/admin/returns/${created.id}/receive/confirm`, {}, adminHeaders)
+
+          await eventually(async () => {
+            expect(await commissionOf(order)).toEqual(1000)
+          })
+          return getOrder(order.id)
+        }
+
+        const refund = (order: any, amount: number) =>
+          api.post(
+            `/admin/payments/${order.payment_collections[0].payments[0].id}/refund`,
+            { amount },
+            adminHeaders
+          )
+
+        it("deducts a returned item once when its refund lands before the payout", async () => {
+          const order = await capture(await placeOrder(2))
+          const returned = await returnItem(order, 1)
+          const owed = Number(order.total) - Number(returned.total)
+          expect(owed).toBeGreaterThan(0)
+
+          await refund(order, owed)
+          expect(Number((await getOrder(order.id)).total)).toEqual(Number(returned.total))
+
+          const { result } = await payOut([order.id])
+          expect(result.payouts[0].status).toEqual(PayoutStatus.PAID)
+          expect(Number(result.payouts[0].amount)).toEqual(Number(returned.total) - 1000)
+        })
+
+        it("does not reverse the refund of a return the payout already left out", async () => {
+          const order = await capture(await placeOrder(2))
+          const returned = await returnItem(order, 1)
+
+          const { result } = await payOut([order.id])
+          expect(Number(result.payouts[0].amount)).toEqual(Number(returned.total) - 1000)
+
+          await refund(order, Number(order.total) - Number(returned.total))
+
+          const reversals = await createPayoutReversalsWorkflow(appContainer).run({
+            input: { order_ids: [order.id] },
+          })
+          expect(reversals.result.reversals).toHaveLength(0)
+          expect(reversals.result.counts).toEqual({ absorbed: 1 })
+        })
+
         it("should not expose a payout to another seller", async () => {
           const order = await capture(await placeOrder(1))
           const payout = (await payOut([order.id])).result.payouts[0]
