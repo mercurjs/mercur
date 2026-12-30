@@ -25,12 +25,22 @@ type HookCall =
     | { hook: "beforePaymentAuthorization"; input: { cart_id: string } }
     | { hook: "orderGroupCreated"; order_group_id: string; cart_id: string }
 
+// The workflow keeps this hook out of its public types.
+type InternalHooks = {
+    beforePaymentAuthorization: (
+        handler: (data: { input: { cart_id: string } }) => void
+    ) => void
+}
+
+const { beforePaymentAuthorization } =
+    completeCartWithSplitOrdersWorkflow.hooks as unknown as InternalHooks
+
 // A workflow hook accepts a single handler, so both are registered once and
 // each test reads the calls they record.
 let hookCalls: HookCall[] = []
 let rejectPayment = false
 
-completeCartWithSplitOrdersWorkflow.hooks.beforePaymentAuthorization(({ input }) => {
+beforePaymentAuthorization(({ input }) => {
     hookCalls.push({ hook: "beforePaymentAuthorization", input })
     if (rejectPayment) {
         throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Payment rejected by hook")

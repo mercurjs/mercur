@@ -8,10 +8,6 @@ hooks.validate(({ input }) => {
 
 hooks.setOrderStatus(() => {})
 
-hooks.beforePaymentAuthorization(({ input }) => {
-  input.cart_id satisfies string
-})
-
 hooks.orderGroupCreated(({ order_group_id, cart_id }) => {
   order_group_id satisfies string
   cart_id satisfies string

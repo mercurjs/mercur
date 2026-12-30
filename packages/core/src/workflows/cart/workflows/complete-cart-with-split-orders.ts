@@ -81,12 +81,6 @@ export type SetOrderStatusHookResult =
       }
     | undefined
 
-type BeforePaymentAuthorizationHook = Hook<
-    "beforePaymentAuthorization",
-    { input: CompleteCartWithSplitOrdersWorkflowInput },
-    unknown
->
-
 type OrderGroupCreatedHook = Hook<
     "orderGroupCreated",
     { order_group_id: string; cart_id: string },
@@ -179,7 +173,6 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
             cart: cartData.data,
         })
 
-        let beforePaymentAuthorization!: BeforePaymentAuthorizationHook
         let orderGroupCreated!: OrderGroupCreatedHook
 
         // Orders are only linked to the cart once they exist, so the order_cart
@@ -714,7 +707,7 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
                 })
             )
 
-            beforePaymentAuthorization = createHook("beforePaymentAuthorization", {
+            createHook("beforePaymentAuthorization", {
                 input,
             })
 
@@ -771,12 +764,7 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
         )
 
         return new WorkflowResponse(result, {
-            hooks: [
-                validate,
-                setOrderStatus,
-                beforePaymentAuthorization,
-                orderGroupCreated,
-            ],
+            hooks: [validate, setOrderStatus, orderGroupCreated],
         })
     }
 )
