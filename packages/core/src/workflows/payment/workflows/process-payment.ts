@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import { BigNumberInput } from "@medusajs/framework/types"
 import { MathBN, PaymentActions } from "@medusajs/framework/utils"
 import {
@@ -96,11 +97,17 @@ export const processPaymentWorkflow = createWorkflow(
             options: { isList: false },
         }).config({ name: "cart-order-query" })
 
+        const lock = transform({ cartId }, ({ cartId }) => ({
+            key: cartId!,
+            ownerId: `${processPaymentWorkflowId}:${randomUUID()}`,
+        }))
+
         when("lock-cart-when-available", { cartId }, ({ cartId }) => {
             return !!cartId
         }).then(() => {
             acquireLockStep({
-                key: cartId,
+                key: lock.key,
+                ownerId: lock.ownerId,
                 timeout: THIRTY_SECONDS,
                 ttl: TWO_MINUTES,
             })
@@ -197,7 +204,7 @@ export const processPaymentWorkflow = createWorkflow(
         when("release-lock-cart-when-available", { cartId }, ({ cartId }) => {
             return !!cartId
         }).then(() => {
-            releaseLockStep({ key: cartId })
+            releaseLockStep({ key: lock.key, ownerId: lock.ownerId })
         })
 
         when({ cartId, order }, ({ cartId, order }) => {

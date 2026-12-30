@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import {
     IRegionModuleService,
@@ -225,6 +226,90 @@ medusaIntegrationTestRunner({
                 expect(state.completedAt).toBeTruthy()
             })
 
+            it("replaces the orders left by a completion that stopped before linking them", async () => {
+                const cartId = await prepareCart()
+                const splitOrderId = (sellerId: string) =>
+                    `order_${createHash("sha256").update(`${cartId}:${sellerId}`).digest("hex").slice(0, 32)}`
+                const leftoverOrderIds = [sellerA.sellerId, sellerB.sellerId].map(splitOrderId)
+
+                await appContainer
+                    .resolve(MercurModules.SELLER)
+                    .createOrderGroups({ cart_id: cartId, customer_id: customerId, idempotency_key: cartId })
+                await appContainer.resolve(Modules.ORDER).createOrders(
+                    leftoverOrderIds.map((id) => ({
+                        id,
+                        region_id: region.id,
+                        customer_id: customerId,
+                        sales_channel_id: salesChannel.id,
+                        currency_code: "usd",
+                        email: customerEmail,
+                        items: [{ title: "Leftover", quantity: 1, unit_price: 1000 }],
+                        shipping_methods: [{ name: "Leftover shipping", amount: 500 }],
+                    }))
+                )
+                const { data: leftovers } = await appContainer
+                    .resolve(ContainerRegistrationKeys.QUERY)
+                    .graph({
+                        entity: "order",
+                        fields: ["items.id", "shipping_methods.id"],
+                        filters: { id: leftoverOrderIds },
+                    })
+                const commission = appContainer.resolve(MercurModules.COMMISSION)
+                const leftoverLines = await commission.createCommissionLines(
+                    leftovers.flatMap((order) => [
+                        ...order.items.map((item) => ({ item_id: item.id, code: "leftover", rate: 10, amount: 100 })),
+                        ...order.shipping_methods.map((method) => ({
+                            shipping_method_id: method.id,
+                            code: "leftover",
+                            rate: 10,
+                            amount: 50,
+                        })),
+                    ])
+                )
+
+                const inventory = appContainer.resolve(Modules.INVENTORY)
+                const leftoverStock = await inventory.createInventoryItems({ sku: `LEFTOVER-${cartId}` })
+                await inventory.createInventoryLevels({
+                    inventory_item_id: leftoverStock.id,
+                    location_id: sellerA.stockLocationId,
+                    stocked_quantity: 10,
+                })
+                const leftoverReservations = await inventory.createReservationItems(
+                    leftovers.flatMap((order) =>
+                        order.items.map((item) => ({
+                            line_item_id: item.id,
+                            inventory_item_id: leftoverStock.id,
+                            location_id: sellerA.stockLocationId,
+                            quantity: 1,
+                        }))
+                    )
+                )
+
+                await completeCart(cartId)
+
+                const remainingReservations = await inventory.listReservationItems({
+                    id: leftoverReservations.map((reservation) => reservation.id),
+                })
+                expect(remainingReservations).toHaveLength(0)
+                const [leftoverLevel] = await inventory.listInventoryLevels({
+                    inventory_item_id: leftoverStock.id,
+                })
+                expect(Number(leftoverLevel.reserved_quantity)).toEqual(0)
+
+                const remainingLines = await commission.listCommissionLines({
+                    id: leftoverLines.map((line) => line.id),
+                })
+                expect(remainingLines).toHaveLength(0)
+
+                const state = await getCartState(cartId)
+                expect(state.orderGroups).toHaveLength(1)
+                expect(state.customerOrderIds.sort()).toEqual([...leftoverOrderIds].sort())
+                expect(state.orderCartOrderIds.sort()).toEqual([...leftoverOrderIds].sort())
+                expect(state.orderGroups[0].orders.map((order) => order.id).sort()).toEqual(
+                    [...leftoverOrderIds].sort()
+                )
+            })
+
             it("returns the same order group without creating orders when a completed cart is completed again", async () => {
                 const cartId = await prepareCart()
 
@@ -240,6 +325,98 @@ medusaIntegrationTestRunner({
                     before.customerOrderIds.sort()
                 )
                 expect(after.customerOrderIds).toHaveLength(2)
+            })
+
+            describe("overlapping completions", () => {
+                afterEach(() => {
+                    jest.restoreAllMocks()
+                })
+
+                it("takes the cart lock with an owner of its own on every completion", async () => {
+                    const cartId = await prepareCart()
+                    const locking = appContainer.resolve(Modules.LOCKING)
+                    const acquire = jest.spyOn(locking, "acquire")
+                    const release = jest.spyOn(locking, "release")
+                    const ownersOf = (spy: jest.SpyInstance) =>
+                        spy.mock.calls
+                            .filter(([key]) => [key].flat().includes(cartId))
+                            .map(([, args]) => args?.ownerId)
+
+                    await completeCart(cartId)
+                    await completeCart(cartId)
+
+                    const released = ownersOf(release)
+                    expect(released).toHaveLength(2)
+                    expect(released.every(Boolean)).toBe(true)
+                    expect(new Set(released).size).toBe(2)
+                    expect(ownersOf(acquire)).toEqual(released)
+                })
+
+                it("places the orders once even when the lock lets two completions in", async () => {
+                    // A returning customer: on a first purchase the two completions
+                    // would already conflict on the new seller-customer links.
+                    await completeCart(await prepareCart())
+                    const cartId = await prepareCart()
+
+                    jest.spyOn(
+                        appContainer.resolve(Modules.LOCKING),
+                        "acquire"
+                    ).mockResolvedValue(undefined)
+
+                    // Both completions read the cart as open, then run one after
+                    // the other: authorizing at the same moment would already
+                    // conflict on the payment session.
+                    const sellerModule = appContainer.resolve(MercurModules.SELLER)
+                    const create = sellerModule.createOrderGroups.bind(sellerModule)
+                    let waiting = 0
+                    let secondArrived!: () => void
+                    let firstFinished!: () => void
+                    const second = new Promise<void>((resolve) => {
+                        secondArrived = resolve
+                    })
+                    const first = new Promise<void>((resolve) => {
+                        firstFinished = resolve
+                    })
+                    jest.spyOn(sellerModule, "createOrderGroups").mockImplementation(
+                        async (...args: Parameters<typeof create>) => {
+                            waiting += 1
+                            if (waiting === 1) {
+                                await second
+                            } else {
+                                secondArrived()
+                                await first
+                            }
+                            return await create(...args)
+                        }
+                    )
+
+                    const complete = () =>
+                        api
+                            .post(`/store/carts/${cartId}/complete`, {}, storeHeaders)
+                            .catch((e) => e.response)
+                            .finally(() => firstFinished())
+                    const responses = await Promise.all([complete(), complete()])
+
+                    expect(waiting).toBe(2)
+                    const placed = responses.filter((r) => r.status === 200)
+                    expect(placed).toHaveLength(1)
+
+                    const state = await getCartState(cartId)
+                    expect(state.orderGroups).toHaveLength(1)
+                    expect(state.orderGroups[0].id).toBe(
+                        placed[0].data.order_group.id
+                    )
+                    expect(state.orderCartOrderIds).toHaveLength(2)
+                    expect(state.customerOrderIds).toHaveLength(4)
+
+                    const reservations = await appContainer
+                        .resolve(Modules.INVENTORY)
+                        .listReservationItems({})
+                    expect(reservations).toHaveLength(4)
+
+                    // The rejected completion can simply be retried.
+                    expect(await completeCart(cartId)).toBe(state.orderGroups[0].id)
+                })
             })
         })
     },

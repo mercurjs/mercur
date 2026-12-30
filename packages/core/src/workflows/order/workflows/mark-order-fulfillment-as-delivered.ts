@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import { RegisterOrderDeliveryDTO } from "@medusajs/framework/types"
 import { FulfillmentWorkflowEvents, Modules } from "@medusajs/framework/utils"
 import {
@@ -88,8 +89,14 @@ export const markOrderFulfillmentAsDeliveredWorkflow = createWorkflow(
         })
     )
 
-    acquireLockStep({
+    const lock = transform({ input }, ({ input }) => ({
       key: input.orderId,
+      ownerId: `${markOrderFulfillmentAsDeliveredWorkflowId}:${randomUUID()}`,
+    }))
+
+    acquireLockStep({
+      key: lock.key,
+      ownerId: lock.ownerId,
       timeout: 2,
       ttl: 10,
     })
@@ -99,7 +106,8 @@ export const markOrderFulfillmentAsDeliveredWorkflow = createWorkflow(
     })
 
     releaseLockStep({
-      key: input.orderId,
+      key: lock.key,
+      ownerId: lock.ownerId,
     })
 
     registerOrderDeliveryStep(deliveryData)

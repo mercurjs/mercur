@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import { PromotionActions } from "@medusajs/framework/utils"
 import {
     createHook,
@@ -37,8 +38,14 @@ export const updateCartSellerPromotionsWorkflow = createWorkflow(
 
         validateCartStep({ cart })
 
-        acquireLockStep({
+        const lock = transform({ cart }, ({ cart }) => ({
             key: cart.id,
+            ownerId: `update-cart-seller-promotions:${randomUUID()}`,
+        }))
+
+        acquireLockStep({
+            key: lock.key,
+            ownerId: lock.ownerId,
             timeout: 2,
             ttl: 10,
         })
@@ -104,7 +111,8 @@ export const updateCartSellerPromotionsWorkflow = createWorkflow(
         })
 
         releaseLockStep({
-            key: cart.id,
+            key: lock.key,
+            ownerId: lock.ownerId,
         })
 
         return new WorkflowResponse(void 0, {

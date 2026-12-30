@@ -224,7 +224,10 @@ export const ProductOrganizationForm = ({
                         <Form.Control data-testid="product-organization-form-collection-control">
                           <Combobox
                             {...field}
+                            value={field.value ?? ""}
+                            onChange={(value) => field.onChange(value ?? "")}
                             multiple={false}
+                            allowClear
                             disabled={collectionsGate.denied}
                             options={collections.options}
                             onSearchValueChange={collections.onSearchValueChange}

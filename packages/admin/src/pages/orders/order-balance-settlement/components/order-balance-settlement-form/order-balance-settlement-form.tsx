@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useIdempotencyKey } from '@mercurjs/dashboard-shared';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AdminOrder, AdminPayment } from '@medusajs/types';
@@ -88,6 +89,7 @@ export const OrderBalanceSettlementForm = ({ order }: { order: AdminOrder }) => 
     order.id,
     activePayment?.id
   );
+  const idempotencyKey = useIdempotencyKey();
 
   const settlementType = form.watch('settlement_type');
 
@@ -122,7 +124,8 @@ export const OrderBalanceSettlementForm = ({ order }: { order: AdminOrder }) => 
       await createRefund(
         {
           amount: data.refund!.amount!.float!,
-          note: data.refund!.note
+          note: data.refund!.note,
+          idempotency_key: idempotencyKey(`${activePayment?.id}:${data.refund!.amount!.float}`)
         },
         {
           onSuccess: () => {

@@ -1,6 +1,6 @@
 {
   "name": "@mercurjs/core",
-  "version": "2.5.1-canary.0",
+  "version": "2.5.2-canary.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/mercurjs/mercur",
@@ -62,7 +62,7 @@
     "@medusajs/medusa": "2.23.2",
     "@medusajs/test-utils": "2.23.2",
     "@medusajs/ui": "4.3.2",
-    "@mercurjs/types": "2.5.1-canary.0",
+    "@mercurjs/types": "2.5.2-canary.0",
     "@swc/core": "^1.7.28",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.6",
@@ -82,7 +82,7 @@
     "multer": "^2.0.2",
     "http-proxy-middleware": "^3.0.3",
     "jsonwebtoken": "^9.0.3",
-    "@mercurjs/cli": "2.5.1-canary.0"
+    "@mercurjs/cli": "2.5.2-canary.0"
   },
   "peerDependencies": {
     "@medusajs/admin-sdk": ">=2.22.3 <2.24.0",
@@ -92,6 +92,11 @@
     "@medusajs/medusa": ">=2.22.3 <2.24.0",
     "@medusajs/test-utils": ">=2.22.3 <2.24.0",
     "express": "^4.21.0 || ^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@medusajs/test-utils": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22.22.0"

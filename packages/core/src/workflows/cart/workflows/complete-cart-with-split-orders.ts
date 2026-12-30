@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import {
     BigNumberInput,
     CartWorkflowDTO,
@@ -8,7 +9,6 @@ import {
     UsageComputedActions,
 } from "@medusajs/framework/types"
 import {
-    generateEntityId,
     MathBN,
     Modules,
     OrderStatus,
@@ -41,6 +41,7 @@ import { CreateOrderGroupDTO, MercurModules, SellerDTO } from "@mercurjs/types"
 import { createOrderGroupStep } from "../../order-group"
 import { OrderGroupWorkflowEvents } from "../../events"
 import {
+    deleteLeftoverSplitOrdersStep,
     getPromotionSellerIdsStep,
     validateSellerCartItemsStep,
     validateSellerCartShippingStep,
@@ -58,6 +59,7 @@ import {
     prepareTaxLinesData,
     PromotionSellerIds,
 } from "../utils"
+import { generateDeterministicEntityId } from "../../../utils/generate-deterministic-entity-id"
 import { registerUsageStep } from "../../promotion"
 import { refreshOrderCommissionLinesWorkflow } from "../../commission/workflows/refresh-order-commission-lines"
 import { createLinksStep } from "../../common/steps"
@@ -105,10 +107,16 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
         retentionTime: ONE_HOUR,
     },
     (input: CompleteCartWithSplitOrdersWorkflowInput) => {
+        const lock = transform({ input }, ({ input }) => ({
+            key: input.cart_id,
+            ownerId: `complete-cart-with-split-orders:${randomUUID()}`,
+        }))
+
         // processPaymentWorkflow releases its own cart lock before running this
         // as a sub-workflow, so the lock must not be skipped on that path.
         acquireLockStep({
-            key: input.cart_id,
+            key: lock.key,
+            ownerId: lock.ownerId,
             timeout: THIRTY_SECONDS,
             ttl: TWO_MINUTES,
             executeOnSubWorkflow: true,
@@ -383,6 +391,7 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
                             isTaxInclusive: item.is_tax_inclusive,
                             taxLines: item.tax_lines ?? [],
                             adjustments: sellerAdjustments(item.adjustments ?? [], sellerId),
+                            idPrefix: "ordli",
                         }
                         const lineItem = prepareLineItemData(input)
                         orderLineIdByCartItemId[item.id] = lineItem.id
@@ -440,7 +449,7 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
                         delete billingAddress.id
                     }
 
-                    const orderId = generateEntityId(undefined, 'order')
+                    const orderId = generateDeterministicEntityId("order", cart.id, sellerId)
                     const status =
                         statusResult?.status_by_seller_id?.[sellerId] ??
                         statusResult?.status ??
@@ -485,6 +494,7 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
                     return {
                         customer_id: cart.customer?.id,
                         cart_id: cart.id,
+                        idempotency_key: cart.id,
                         metadata: cart.metadata ?? null,
                         existing_id: existingOrderGroupId ?? null,
                     } satisfies CreateOrderGroupDTO & { existing_id: string | null }
@@ -495,6 +505,12 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
             // The group is persisted before the orders so a crash can't leave
             // an order without one.
             const createdOrderGroup = createOrderGroupStep(orderGroupData)
+
+            deleteLeftoverSplitOrdersStep({
+                order_ids: transform({ ordersToCreate }, ({ ordersToCreate }) =>
+                    ordersToCreate.map((order) => order.id)
+                ),
+            })
 
             const createdOrders = createOrdersStep(ordersToCreate)
 
@@ -752,7 +768,8 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
         })
 
         releaseLockStep({
-            key: input.cart_id,
+            key: lock.key,
+            ownerId: lock.ownerId,
             executeOnSubWorkflow: true,
         })
 

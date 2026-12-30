@@ -8,6 +8,7 @@ import {
 import {
     ContainerRegistrationKeys,
     Modules,
+    OrderWorkflowEvents,
     PaymentEvents,
 } from "@medusajs/framework/utils"
 import { createCustomerUser } from "../../helpers/create-customer-user"
@@ -140,12 +141,14 @@ medusaIntegrationTestRunner({
                         "payment_collections.payments.captured_at",
                         "payment_collections.payments.captures.amount",
                         "payment_collections.payments.refunds.amount",
+                        "payment_collections.payments.refunds.idempotency_key",
                         "cart.payment_collection.status",
                         "cart.payment_collection.payments.id",
                         "cart.payment_collection.payments.canceled_at",
                         "cart.payment_collection.payments.captured_at",
                         "cart.payment_collection.payments.captures.amount",
                         "cart.payment_collection.payments.refunds.amount",
+                        "cart.payment_collection.payments.refunds.idempotency_key",
                     ],
                 })
                 return order as any
@@ -595,6 +598,111 @@ medusaIntegrationTestRunner({
                 })
             })
 
+            describe("concurrent splits", () => {
+                afterEach(() => {
+                    jest.restoreAllMocks()
+                })
+
+                const emitCapturedTwice = async (paymentId: string) => {
+                    const eventBus = appContainer.resolve<IEventBusModuleService>(
+                        Modules.EVENT_BUS
+                    )
+                    const event = {
+                        name: PaymentEvents.CAPTURED,
+                        data: { id: paymentId },
+                    }
+                    await Promise.all([eventBus.emit(event), eventBus.emit(event)])
+                }
+
+                it("takes the split lock with an owner of its own on every run", async () => {
+                    const { orderA } = await checkout([sellerA.offer.id])
+                    const locking = appContainer.resolve(Modules.LOCKING)
+                    const acquire = jest.spyOn(locking, "acquire")
+                    const release = jest.spyOn(locking, "release")
+                    const ownersOf = (spy: jest.SpyInstance) =>
+                        spy.mock.calls
+                            .filter(([key]) =>
+                                String(key).startsWith("split-order-payment:")
+                            )
+                            .map(([, args]) => args?.ownerId)
+
+                    await capture((await cartPayment(orderA)).id)
+
+                    // The capture and the order's own payment each trigger a run.
+                    await eventually(async () => {
+                        expect(new Set(ownersOf(release)).size).toBeGreaterThan(1)
+                    })
+
+                    const released = ownersOf(release)
+                    expect(released.every(Boolean)).toBe(true)
+                    expect(new Set(released).size).toEqual(released.length)
+                    expect(ownersOf(acquire)).toEqual(
+                        expect.arrayContaining(released)
+                    )
+                })
+
+                it("allocates a capture once even when the lock lets two runs in", async () => {
+                    const { orderA } = await checkout([sellerA.offer.id])
+                    const payment = await cartPayment(orderA)
+                    const paymentModule = appContainer.resolve(Modules.PAYMENT)
+                    await paymentModule.capturePayment({
+                        payment_id: payment.id,
+                        amount: SELLER_A_TOTAL,
+                    })
+
+                    jest.spyOn(
+                        appContainer.resolve(Modules.LOCKING),
+                        "acquire"
+                    ).mockResolvedValue(undefined)
+
+                    // Holds both runs until each has planned against the unsplit order.
+                    let planned = 0
+                    let openGate!: () => void
+                    const gate = new Promise<void>((resolve) => {
+                        openGate = resolve
+                    })
+                    const create =
+                        paymentModule.createPaymentCollections.bind(paymentModule)
+                    const createSpy = jest
+                        .spyOn(paymentModule, "createPaymentCollections")
+                        .mockImplementation((async (
+                            ...args: Parameters<typeof create>
+                        ) => {
+                            planned += 1
+                            if (planned === 2) {
+                                openGate()
+                            }
+                            await gate
+                            return await create(...args)
+                        }) as typeof paymentModule.createPaymentCollections)
+
+                    await emitCapturedTwice(payment.id)
+                    await eventually(async () => {
+                        expect(createSpy).toHaveBeenCalledTimes(2)
+                        expect(
+                            (await orderPayment(orderA))?.captured_at
+                        ).toBeTruthy()
+                    })
+                    await new Promise((r) => setTimeout(r, 1500))
+
+                    const order = await getOrder(orderA)
+                    expect(order.payment_collections).toHaveLength(1)
+                    expect(transactionsOf(order, "capture")).toEqual([
+                        SELLER_A_TOTAL,
+                    ])
+
+                    const response = await api.post(
+                        `/vendor/orders/${orderA}/cancel`,
+                        {},
+                        sellerA.headers
+                    )
+                    expect(response.status).toEqual(200)
+                    expect(
+                        transactionsOf(await getOrder(orderA), "refund")
+                    ).toEqual([-SELLER_A_TOTAL])
+                })
+            })
+
             describe("refund", () => {
                 it("refunds an order's payment through the stock admin route", async () => {
                     const { orderA, orderB } = await checkoutBothSellers()
@@ -654,6 +762,37 @@ medusaIntegrationTestRunner({
                         .catch((e) => e.response)
                     expect(foreign.status).toEqual(404)
                 })
+
+                it("refunds once when an admin retries a refund with the same idempotency key", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+                    const paymentId = (await orderPayment(orderA)).id
+                    const body = { amount: 1000, idempotency_key: "admin-refund-retry" }
+
+                    await api.post(`/admin/payments/${paymentId}/refund`, body, adminHeaders)
+                    const retry = await api.post(`/admin/payments/${paymentId}/refund`, body, adminHeaders)
+
+                    expect(retry.status).toEqual(200)
+                    expect(amounts((await orderPayment(orderA)).refunds)).toEqual([1000])
+                })
+
+                it("refunds once when a seller retries a refund with the same idempotency key", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+                    const paymentId = (await orderPayment(orderA)).id
+                    const body = { amount: 500, idempotency_key: "vendor-refund-retry" }
+
+                    const first = await api
+                        .post(`/vendor/payments/${paymentId}/refund`, body, sellerA.headers)
+                        .catch((e) => e.response)
+                    const retry = await api
+                        .post(`/vendor/payments/${paymentId}/refund`, body, sellerA.headers)
+                        .catch((e) => e.response)
+
+                    expect(first.status).toEqual(200)
+                    expect(retry.status).toEqual(200)
+                    expect(amounts((await orderPayment(orderA)).refunds)).toEqual([500])
+                })
             })
 
             describe("cancel", () => {
@@ -704,12 +843,71 @@ medusaIntegrationTestRunner({
                         ).toEqual([SELLER_A_TOTAL])
                     })
 
+                    expect(
+                        (await cartPayment(orderA)).refunds[0].idempotency_key
+                    ).toEqual(expect.any(String))
+
                     const a = await getOrder(orderA)
                     expect(a.payment_collections).toEqual([])
                     expect(transactionsOf(a, "capture")).toEqual([])
                     expect(
                         transactionsOf(await getOrder(orderB), "capture")
                     ).toEqual([SELLER_B_TOTAL])
+                })
+
+                it("refunds an order whose share was split onto it while it was being canceled", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+
+                    // The end state of a cancel that read the order before the
+                    // split gave it a payment: the order is canceled, its own
+                    // capture is not refunded.
+                    const orderModule = appContainer.resolve(Modules.ORDER)
+                    await orderModule.cancel(orderA)
+                    await appContainer
+                        .resolve<IEventBusModuleService>(Modules.EVENT_BUS)
+                        .emit({
+                            name: OrderWorkflowEvents.CANCELED,
+                            data: { id: orderA },
+                        })
+
+                    await eventually(async () => {
+                        expect(
+                            amounts((await orderPayment(orderA)).refunds)
+                        ).toEqual([SELLER_A_TOTAL])
+                    })
+
+                    expect(
+                        (await orderPayment(orderA)).refunds[0].idempotency_key
+                    ).toEqual(expect.any(String))
+                    expect(
+                        transactionsOf(await getOrder(orderA), "refund")
+                    ).toEqual([-SELLER_A_TOTAL])
+                    expect(
+                        amounts((await orderPayment(orderB)).refunds)
+                    ).toEqual([])
+                    expect(
+                        amounts((await cartPayment(orderA)).refunds)
+                    ).toEqual([])
+                })
+
+                it("refunds a canceled order only once", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await captureEverything(orderA, orderB)
+
+                    await api.post(
+                        `/vendor/orders/${orderA}/cancel`,
+                        {},
+                        sellerA.headers
+                    )
+                    await new Promise((r) => setTimeout(r, 1500))
+
+                    expect(
+                        amounts((await orderPayment(orderA)).refunds)
+                    ).toEqual([SELLER_A_TOTAL])
+                    expect(
+                        amounts((await cartPayment(orderA)).refunds)
+                    ).toEqual([])
                 })
 
                 it("voids the cart payment once every order is canceled", async () => {

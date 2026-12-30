@@ -21,6 +21,7 @@ export const GET = async (
     fields: req.queryConfig.fields,
     filters: {
       id: req.params.id,
+      is_disabled: false,
     },
   })
 

@@ -1,9 +1,10 @@
 import { ArrowPath, OpenRectArrowOut } from "@medusajs/icons";
-import { Alert, Container, Heading, StatusBadge, Text, toast } from "@medusajs/ui";
+import { Alert, Container, Heading, StatusBadge, toast } from "@medusajs/ui";
 import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { ActionMenu, type Action } from "@components/common/action-menu";
+import { NoRecords } from "@components/common/empty-table-content";
 import { SectionRow } from "@components/common/section";
 import { useCreatePayoutOnboarding, useMyPayoutAccount } from "@hooks/api/payout-accounts";
 
@@ -55,11 +56,11 @@ export const PayoutAccountSection = () => {
         <div className="px-6 py-4">
           <Heading level="h2">{t("payouts.account.header")}</Heading>
         </div>
-        <div className="px-6 py-4">
-          <Text size="small" leading="compact" className="text-ui-fg-subtle">
-            {t("payouts.account.empty")}
-          </Text>
-        </div>
+        <NoRecords
+          className="px-6 py-4 text-center"
+          title={t("payouts.account.noRecordsTitle")}
+          message={t("payouts.account.noRecordsMessage")}
+        />
       </Container>
     );
   }

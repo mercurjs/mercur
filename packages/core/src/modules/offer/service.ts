@@ -53,6 +53,30 @@ class OfferModuleService
   }
 
   @InjectManager()
+  async listProductIdsOfSellers(
+    sellerIds: string[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string[]> {
+    if (!sellerIds.length) {
+      return []
+    }
+
+    const { baseRepository_ } = this as unknown as {
+      baseRepository_: { getActiveManager<T>(context?: Context): T }
+    }
+    const knex = baseRepository_
+      .getActiveManager<SqlEntityManager>(sharedContext)
+      .getKnex()
+
+    const rows: { product_id: string }[] = await knex("offer")
+      .distinct("product_id")
+      .whereNull("deleted_at")
+      .whereIn("seller_id", sellerIds)
+
+    return rows.map((row) => row.product_id)
+  }
+
+  @InjectManager()
   async getStatistics(
     input: OfferStatisticsInput = {},
     @MedusaContext() sharedContext: Context = {}

@@ -14,7 +14,7 @@ export const GET = async (
   const { data: sales_channels, metadata } = await query.graph({
     entity: "sales_channel",
     fields: req.queryConfig.fields,
-    filters: req.filterableFields,
+    filters: { ...req.filterableFields, is_disabled: false },
     pagination: req.queryConfig.pagination,
   })
 

@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto"
 import { AdditionalData, BigNumberInput } from "@medusajs/framework/types"
 import {
     CartWorkflowEvents,
@@ -120,8 +121,14 @@ export const addOfferToCartWorkflow = createWorkflow(
         idempotent: false,
     },
     (input: WorkflowData<AddOfferToCartWorkflowInput>) => {
-        acquireLockStep({
+        const lock = transform({ input }, ({ input }) => ({
             key: input.cart_id,
+            ownerId: `${addOfferToCartWorkflowId}:${randomUUID()}`,
+        }))
+
+        acquireLockStep({
+            key: lock.key,
+            ownerId: lock.ownerId,
             timeout: 2,
             ttl: 10,
         })
@@ -388,7 +395,8 @@ export const addOfferToCartWorkflow = createWorkflow(
                 data: { id: cart.id },
             }),
             releaseLockStep({
-                key: cart.id,
+                key: lock.key,
+                ownerId: lock.ownerId,
             })
         )
 

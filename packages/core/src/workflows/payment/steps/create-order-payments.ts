@@ -7,6 +7,10 @@ import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
  */
 export type CreateOrderPaymentsStepInput = {
   /**
+   * The ID to give the payment. Generated when unset.
+   */
+  id?: string
+  /**
    * The ID of the payment collection the payment belongs to.
    */
   payment_collection_id: string
@@ -28,7 +32,7 @@ export type CreateOrderPaymentsStepInput = {
   data: Record<string, unknown>
 }[]
 
-type SessionRow = CreateOrderPaymentsStepInput[number] & {
+type SessionRow = Omit<CreateOrderPaymentsStepInput[number], "id"> & {
   status: PaymentSessionStatus
   authorized_at: Date
 }
@@ -78,7 +82,7 @@ export const createOrderPaymentsStep = createStep(
 
     const authorizedAt = new Date()
     const sessions = await service.createPaymentSessions(
-      input.map((payment) => ({
+      input.map(({ id: _, ...payment }) => ({
         ...payment,
         status: PaymentSessionStatus.AUTHORIZED,
         authorized_at: authorizedAt,

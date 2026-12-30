@@ -3127,7 +3127,8 @@
     },
     "account": {
       "header": "Payout account",
-      "empty": "Your payout account is being set up. It appears here once the payout provider has created it.",
+      "noRecordsTitle": "Your payout account is being set up",
+      "noRecordsMessage": "It appears here once the payout provider has created it.",
       "enabled": "Enabled",
       "notEnabled": "Not enabled yet",
       "linkReady": "A new onboarding link is ready.",
@@ -4017,6 +4018,7 @@
     "title": "You're invited to join {{name}}!",
     "hint": "Enter your details and create a password to set up your account.",
     "existingMemberHint": "Sign in with your existing account",
+    "existingAccount": "An account with this email already exists. Sign in with its password to accept the invite.",
     "backToLogin": "Back to login",
     "createAccount": "Create account",
     "signIn": "Sign in",
