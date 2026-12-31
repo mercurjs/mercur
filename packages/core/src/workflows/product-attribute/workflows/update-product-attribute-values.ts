@@ -21,6 +21,7 @@ import {
 
 import { ProductAttributeValueWorkflowEvents } from "../events"
 import {
+  updateMirroredOptionValuesStep,
   updateProductAttributeValuesStep,
 } from "../steps"
 
@@ -74,9 +75,60 @@ export const updateProductAttributeValuesWorkflow: ReturnWorkflow<
         "type",
         "is_variant_axis",
         "product_option_id",
+        "values.id",
         "values.name",
+        "values.product_option_value_id",
       ],
     })
+
+    const optionValueRenames = transform(
+      { input, values, attributeQuery },
+      ({ input, values, attributeQuery }) => {
+        if (input.update.name === undefined) {
+          return {
+            should: false,
+            updates: [] as { id: string; value: string }[],
+          }
+        }
+        const attributes = attributeQuery.data ?? []
+        const mirrored = attributes.filter(
+          (a: {
+            type: AttributeType
+            is_variant_axis: boolean
+            product_option_id: string | null
+          }) =>
+            a.type === AttributeType.MULTI_SELECT &&
+            !!a.is_variant_axis &&
+            !!a.product_option_id,
+        )
+        const target = mirrored.length === 1 ? mirrored[0] : undefined
+        if (!target) {
+          return {
+            should: false,
+            updates: [] as { id: string; value: string }[],
+          }
+        }
+        const updatedIds = new Set(values.map((v) => v.id))
+        const updates = (
+          (target.values ?? []) as {
+            id: string
+            name: string
+            product_option_value_id?: string | null
+          }[]
+        )
+          .filter((v) => updatedIds.has(v.id) && !!v.product_option_value_id)
+          .map((v) => ({
+            id: v.product_option_value_id as string,
+            value: v.name,
+          }))
+        return { should: updates.length > 0, updates }
+      },
+    )
+
+    when(
+      { optionValueRenames },
+      ({ optionValueRenames }) => optionValueRenames.should,
+    ).then(() => updateMirroredOptionValuesStep(optionValueRenames.updates))
 
     const optionValuesSync = transform(
       { attributeQuery },
