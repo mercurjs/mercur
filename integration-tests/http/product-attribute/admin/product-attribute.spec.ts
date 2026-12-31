@@ -9,6 +9,7 @@ import {
   createProductsWorkflow,
   deleteProductAttributesWorkflow,
   removeProductAttributesFromProductWorkflow,
+  updateProductAttributeValuesWorkflow,
   updateProductAttributesOnProductWorkflow,
 } from "@mercurjs/core/workflows"
 
@@ -205,6 +206,91 @@ medusaIntegrationTestRunner({
         expect(await optionValues()).toEqual(
           expect.arrayContaining(["1g", "100g", "250g"]),
         )
+      })
+
+      it("values update: renames the mirrored option value in place", async () => {
+        const query = appContainer.resolve(ContainerRegistrationKeys.QUERY)
+        const created = await api.post(
+          "/admin/product-attributes",
+          {
+            name: "Rename Axis",
+            type: "multi_select",
+            is_variant_axis: true,
+            values: [{ name: "S" }, { name: "M" }],
+          },
+          adminHeaders,
+        )
+        const attr = created.data.product_attribute
+        const attrId = attr.id
+        const byName = valuesByName(attr)
+        const optionValues = async () => {
+          const { data } = await query.graph({
+            entity: "product_option",
+            fields: ["values.id", "values.value"],
+            filters: { id: attr.product_option_id },
+          })
+          return ((data?.[0]?.values ?? []) as { id: string; value: string }[])
+        }
+        const beforeByName = new Map(
+          (await optionValues()).map((v) => [v.value, v]),
+        )
+        const sOptionValueId = beforeByName.get("S")?.id
+        const mOptionValueId = beforeByName.get("M")?.id
+        expect(sOptionValueId).toBeTruthy()
+        expect(mOptionValueId).toBeTruthy()
+
+        await updateProductAttributeValuesWorkflow(appContainer).run({
+          input: {
+            selector: { id: byName.S.id },
+            update: { name: "XS" },
+          },
+        })
+
+        const { data: attributes } = await query.graph({
+          entity: "product_attribute",
+          fields: [
+            "id",
+            "product_option_id",
+            "values.id",
+            "values.name",
+            "values.product_option_value_id",
+          ],
+          filters: { id: attrId },
+        })
+        const valuesAfter = (
+          (attributes?.[0]?.values ?? []) as {
+            id: string
+            name: string
+            product_option_value_id: string | null
+          }[]
+        )
+        expect(valuesAfter).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              id: byName.S.id,
+              name: "XS",
+              product_option_value_id: sOptionValueId,
+            }),
+            expect.objectContaining({
+              id: byName.M.id,
+              name: "M",
+              product_option_value_id: mOptionValueId,
+            }),
+          ]),
+        )
+
+        const optionValuesAfter = await optionValues()
+        expect(optionValuesAfter).toHaveLength(2)
+        expect(
+          optionValuesAfter.find((v) => v.id === sOptionValueId)?.value,
+        ).toBe("XS")
+        expect(
+          optionValuesAfter.find((v) => v.id === mOptionValueId)?.value,
+        ).toBe("M")
+        expect(optionValuesAfter.map((v) => v.value).sort()).toEqual([
+          "M",
+          "XS",
+        ])
       })
 
       it("value update + delete sub-routes", async () => {
