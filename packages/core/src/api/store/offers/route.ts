@@ -29,6 +29,7 @@ export const GET = async (
     filters: req.filterableFields,
     visibility: getStoreOfferVisibility(req.scope),
     pagination: req.queryConfig.pagination,
+    locale: req.locale,
   })
 
   if (withCalculatedPrice) {

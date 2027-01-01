@@ -10,11 +10,11 @@ import MemberInvite from "./member-invite"
 const Seller = model
   .define("Seller", {
     id: model.id({ prefix: "sel" }).primaryKey(),
-    name: model.text().searchable(),
+    name: model.text().searchable().translatable(),
     handle: model.text().searchable(),
     email: model.text().searchable(),
     phone: model.text().nullable(),
-    description: model.text().nullable(),
+    description: model.text().translatable().nullable(),
     logo: model.text().nullable(),
     banner: model.text().nullable(),
     website_url: model.text().searchable().nullable(),
