@@ -1,5 +1,9 @@
 import { randomUUID } from "crypto"
-import { PaymentCollectionStatus, PaymentEvents } from "@medusajs/framework/utils"
+import {
+  MedusaError,
+  PaymentCollectionStatus,
+  PaymentEvents,
+} from "@medusajs/framework/utils"
 import {
   createWorkflow,
   parallelize,
@@ -53,6 +57,10 @@ type CartPaymentCollectionLink = {
 }
 
 type CartOrderLink = { order?: SplitOrderGroupOrder | null }
+
+// Medusa keeps every version of an order; the first is the order as placed.
+// Its order module ignores the version filter on a paginated query.
+const PLACED_ORDER_VERSION = 1
 
 const toOrders = (links: CartOrderLink[]) =>
   links.flatMap((link) => link.order ?? [])
@@ -119,14 +127,50 @@ export const splitCapturedCartPaymentWorkflow = createWorkflow(
       }).config({ name: "get-cart-orders" })
     )
 
+    const placedOrderFilters = transform(
+      { cartOrdersQuery },
+      ({ cartOrdersQuery }) => ({
+        id: toOrders(cartOrdersQuery.data as CartOrderLink[]).map(
+          (order) => order.id
+        ),
+        version: PLACED_ORDER_VERSION,
+      })
+    )
+
+    const placedOrdersQuery = useQueryGraphStep({
+      entity: "order",
+      fields: ["id", "total"],
+      filters: placedOrderFilters,
+    }).config({ name: "get-placed-orders" })
+
     const plan = transform(
-      { cartPaymentQuery, cartOrdersQuery },
-      ({ cartPaymentQuery, cartOrdersQuery }) =>
-        planCartPaymentSplit(
+      { cartPaymentQuery, cartOrdersQuery, placedOrdersQuery },
+      ({ cartPaymentQuery, cartOrdersQuery, placedOrdersQuery }) => {
+        const placedTotals = new Map(
+          placedOrdersQuery.data.map((order) => [order.id, order.total])
+        )
+
+        const orders = toOrders(cartOrdersQuery.data as CartOrderLink[]).map(
+          (order) => {
+            const total = placedTotals.get(order.id)
+
+            if (total === undefined) {
+              throw new MedusaError(
+                MedusaError.Types.UNEXPECTED_STATE,
+                `Cannot split the cart payment: order ${order.id} has no total at checkout`
+              )
+            }
+
+            return { ...order, total }
+          }
+        )
+
+        return planCartPaymentSplit(
           (cartPaymentQuery.data[0] as CartPaymentCollectionLink | undefined)
             ?.payment_collection,
-          toOrders(cartOrdersQuery.data as CartOrderLink[])
+          orders
         )
+      }
     )
 
     const collections = createPaymentCollectionsStep(plan.collections)
