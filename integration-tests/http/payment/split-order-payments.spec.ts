@@ -155,7 +155,9 @@ medusaIntegrationTestRunner({
             }
 
             const orderPayment = async (orderId: string) =>
-                (await getOrder(orderId)).payment_collections[0]?.payments[0]
+                (await getOrder(orderId)).payment_collections.flatMap(
+                    (collection: any) => collection.payments ?? []
+                )[0]
 
             const cartPayment = async (orderId: string) =>
                 (await getOrder(orderId)).cart.payment_collection.payments[0]
@@ -213,10 +215,10 @@ medusaIntegrationTestRunner({
             const checkoutBothSellers = () =>
                 checkout([sellerA.offer.id, sellerB.offer.id])
 
-            const capture = (paymentId: string) =>
+            const capture = (paymentId: string, amount?: number) =>
                 api.post(
                     `/admin/payments/${paymentId}/capture`,
-                    {},
+                    { amount },
                     adminHeaders
                 )
 
@@ -230,6 +232,34 @@ medusaIntegrationTestRunner({
                         (await orderPayment(orderB))?.captured_at
                     ).toBeTruthy()
                 })
+            }
+
+            const raiseOrderB = async (orderId: string) => {
+                const {
+                    data: [order],
+                } = await query().graph({
+                    entity: "order",
+                    filters: { id: orderId },
+                    fields: ["items.id"],
+                })
+                await api.post(
+                    `/vendor/order-edits`,
+                    { order_id: orderId },
+                    sellerB.headers
+                )
+                await api.post(
+                    `/vendor/order-edits/${orderId}/items/item/${order.items![0]!.id}`,
+                    { quantity: 2 },
+                    sellerB.headers
+                )
+                await api.post(
+                    `/vendor/order-edits/${orderId}/confirm`,
+                    {},
+                    sellerB.headers
+                )
+                expect(Number((await getOrder(orderId)).total)).toBeGreaterThan(
+                    SELLER_B_TOTAL
+                )
             }
 
             describe("vendor list", () => {
@@ -529,6 +559,20 @@ medusaIntegrationTestRunner({
             })
 
             describe("capture", () => {
+                it("splits by the totals at checkout when an order was raised before the capture", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+                    await raiseOrderB(orderB)
+
+                    await captureEverything(orderA, orderB)
+
+                    expect(amounts((await orderPayment(orderA)).captures)).toEqual([
+                        SELLER_A_TOTAL,
+                    ])
+                    expect(amounts((await orderPayment(orderB)).captures)).toEqual([
+                        SELLER_B_TOTAL,
+                    ])
+                })
+
                 it("gives every order its own captured payment collection", async () => {
                     const { orderA, orderB } = await checkoutBothSellers()
 
@@ -853,6 +897,59 @@ medusaIntegrationTestRunner({
                     expect(
                         transactionsOf(await getOrder(orderB), "capture")
                     ).toEqual([SELLER_B_TOTAL])
+                })
+
+                it("refunds the canceled share in full when another order was raised before the capture", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+
+                    await api.post(
+                        `/admin/orders/${orderA}/cancel`,
+                        {},
+                        adminHeaders
+                    )
+                    await raiseOrderB(orderB)
+
+                    await capture((await cartPayment(orderA)).id)
+
+                    await eventually(async () => {
+                        expect(
+                            amounts((await orderPayment(orderB))?.captures)
+                        ).toEqual([SELLER_B_TOTAL])
+                        expect(
+                            amounts((await cartPayment(orderA)).refunds)
+                        ).toEqual([SELLER_A_TOTAL])
+                    })
+                })
+
+                it("refunds the rest of the canceled share when another order was raised between two captures", async () => {
+                    const { orderA, orderB } = await checkoutBothSellers()
+
+                    await api.post(
+                        `/admin/orders/${orderA}/cancel`,
+                        {},
+                        adminHeaders
+                    )
+                    const paymentId = (await cartPayment(orderA)).id
+                    await capture(paymentId, SELLER_B_TOTAL + 500)
+                    await eventually(async () => {
+                        expect(
+                            amounts((await cartPayment(orderA)).refunds)
+                        ).toEqual([500])
+                    })
+
+                    await raiseOrderB(orderB)
+                    await capture(paymentId, SELLER_A_TOTAL - 500)
+
+                    await eventually(async () => {
+                        expect(
+                            amounts((await cartPayment(orderA)).refunds).sort(
+                                (a, b) => a - b
+                            )
+                        ).toEqual([500, SELLER_A_TOTAL - 500])
+                    })
+                    expect(amounts((await orderPayment(orderB)).captures)).toEqual([
+                        SELLER_B_TOTAL,
+                    ])
                 })
 
                 it("refunds an order whose share was split onto it while it was being canceled", async () => {

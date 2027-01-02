@@ -53,6 +53,10 @@ export type SplitOrderGroupOrder = {
   id: string
   status: string
   canceled_at?: Date | string | null
+  /**
+   * To plan a split, the order's total at checkout: the cart payment covers
+   * that one, not what later edits or returns make of it.
+   */
   total: BigNumberInput
   payment_collections?: SplitOrderGroupCollection[] | null
 }
@@ -319,7 +323,7 @@ export const planCartPaymentSplit = (
   // Capture can leave canceled orders out; anything above the open total is refunded.
   // What a canceled order held was refunded on its own payment, so it is not available.
   const hasCanceled = orders.some(isOrderCanceled)
-  const openWeights = orders.map((order) => (isOrderCanceled(order) ? 0 : order.total))
+  const openWeights = orders.map((order, index) => (isOrderCanceled(order) ? 0 : shares[index]))
   const openTotal = openWeights.reduce<BigNumberInput>((acc, weight) => MathBN.add(acc, weight), 0)
   const heldByCanceled = orders
     .filter(isOrderCanceled)
@@ -327,8 +331,10 @@ export const planCartPaymentSplit = (
       (acc, order) => MathBN.add(acc, sum(getOrderCollection(order, cartCollection.id)?.payments?.[0]?.captures)),
       0
     )
+  // Nor is what the cart payment has already given back to the buyer.
+  const available = MathBN.sub(captured, heldByCanceled, sum(cartPayment.refunds))
   const targets = allocateProportionally({
-    amount: hasCanceled ? MathBN.min(MathBN.sub(captured, heldByCanceled), openTotal) : captured,
+    amount: hasCanceled ? MathBN.min(available, openTotal) : available,
     weights: hasCanceled ? openWeights : weights,
     decimalDigits,
   })

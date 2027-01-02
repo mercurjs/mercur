@@ -308,6 +308,34 @@ describe("planCartPaymentSplit", () => {
     expect(plan.refunds).toEqual([])
   })
 
+  it("credits nothing that the cart payment already refunded", () => {
+    const collection = cartCollection([200])
+    collection.payments![0].refunds = [{ id: "ref_cart", amount: 50 }]
+
+    const plan = planCartPaymentSplit(collection, [
+      order("order_a", 100),
+      order("order_b", 100),
+    ])
+
+    expect(amountsOf(plan.captures)).toEqual([75, 75])
+    expect(plan.refunds).toEqual([])
+  })
+
+  it("never captures more than an order's payment when totals are finer than the currency", () => {
+    const collection = cartCollection([1115.08325])
+    collection.payments![0].amount = 1115.08325
+
+    const plan = planCartPaymentSplit(collection, [
+      order("order_a", 552.107475, { status: "canceled" }),
+      order("order_b", 562.975775),
+    ])
+
+    expect(amountsOf(plan.captures)).toEqual(amountsOf(plan.payments))
+    expect(
+      amountsOf([...plan.captures, ...plan.refunds]).reduce((a, b) => a + b, 0)
+    ).toBeCloseTo(1115.08325, 6)
+  })
+
   it("reuses a collection left without a payment", () => {
     const plan = planCartPaymentSplit(cartCollection([200]), [
       order("order_a", 98, {
